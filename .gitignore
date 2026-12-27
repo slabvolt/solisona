@@ -37,6 +37,13 @@ fp-info-cache
 # Recorded audio from bench tests (keep raw captures out of git)
 *.wav
 !docs/**/*.wav
+!sim/dsp/output/*.wav
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
 
 # OS and editor files
 .DS_Store

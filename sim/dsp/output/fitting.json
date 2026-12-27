@@ -1,0 +1,192 @@
+{
+  "left": {
+    "ear": "left",
+    "audiogram": "mild-sloping-hf",
+    "method": "Open NAL-NL2-inspired research approximation (NAL-R base at 65 dB SPL plus level-dependent compression). Not licensed NAL-NL2.",
+    "bands": [
+      {
+        "centre_hz": 250.0,
+        "threshold_db_hl": 15.0,
+        "gain_soft_db": 3.75,
+        "gain_conv_db": 0.0,
+        "gain_loud_db": 0.0,
+        "compression_ratio": 1.33,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 100.0
+      },
+      {
+        "centre_hz": 500.0,
+        "threshold_db_hl": 20.0,
+        "gain_soft_db": 4.82,
+        "gain_conv_db": 0.2,
+        "gain_loud_db": 0.0,
+        "compression_ratio": 1.44,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 100.0
+      },
+      {
+        "centre_hz": 1000.0,
+        "threshold_db_hl": 25.0,
+        "gain_soft_db": 16.11,
+        "gain_conv_db": 10.75,
+        "gain_loud_db": 5.39,
+        "compression_ratio": 1.56,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 100.6
+      },
+      {
+        "centre_hz": 2000.0,
+        "threshold_db_hl": 35.0,
+        "gain_soft_db": 18.41,
+        "gain_conv_db": 11.85,
+        "gain_loud_db": 5.29,
+        "compression_ratio": 1.78,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 101.8
+      },
+      {
+        "centre_hz": 3000.0,
+        "threshold_db_hl": 45.0,
+        "gain_soft_db": 21.45,
+        "gain_conv_db": 13.95,
+        "gain_loud_db": 6.45,
+        "compression_ratio": 2.0,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 103.0
+      },
+      {
+        "centre_hz": 4000.0,
+        "threshold_db_hl": 55.0,
+        "gain_soft_db": 25.3,
+        "gain_conv_db": 17.05,
+        "gain_loud_db": 8.8,
+        "compression_ratio": 2.22,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 104.2
+      },
+      {
+        "centre_hz": 6000.0,
+        "threshold_db_hl": 60.0,
+        "gain_soft_db": 27.17,
+        "gain_conv_db": 18.6,
+        "gain_loud_db": 10.03,
+        "compression_ratio": 2.33,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 104.8
+      },
+      {
+        "centre_hz": 8000.0,
+        "threshold_db_hl": 65.0,
+        "gain_soft_db": 29.01,
+        "gain_conv_db": 20.15,
+        "gain_loud_db": 11.29,
+        "compression_ratio": 2.44,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 105.4
+      }
+    ]
+  },
+  "right": {
+    "ear": "right",
+    "audiogram": "mild-sloping-hf",
+    "method": "Open NAL-NL2-inspired research approximation (NAL-R base at 65 dB SPL plus level-dependent compression). Not licensed NAL-NL2.",
+    "bands": [
+      {
+        "centre_hz": 250.0,
+        "threshold_db_hl": 15.0,
+        "gain_soft_db": 3.75,
+        "gain_conv_db": 0.0,
+        "gain_loud_db": 0.0,
+        "compression_ratio": 1.33,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 100.0
+      },
+      {
+        "centre_hz": 500.0,
+        "threshold_db_hl": 20.0,
+        "gain_soft_db": 5.07,
+        "gain_conv_db": 0.45,
+        "gain_loud_db": 0.0,
+        "compression_ratio": 1.44,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 100.0
+      },
+      {
+        "centre_hz": 1000.0,
+        "threshold_db_hl": 25.0,
+        "gain_soft_db": 16.36,
+        "gain_conv_db": 11.0,
+        "gain_loud_db": 5.64,
+        "compression_ratio": 1.56,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 100.6
+      },
+      {
+        "centre_hz": 2000.0,
+        "threshold_db_hl": 40.0,
+        "gain_soft_db": 20.71,
+        "gain_conv_db": 13.65,
+        "gain_loud_db": 6.59,
+        "compression_ratio": 1.89,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 102.4
+      },
+      {
+        "centre_hz": 3000.0,
+        "threshold_db_hl": 50.0,
+        "gain_soft_db": 23.64,
+        "gain_conv_db": 15.75,
+        "gain_loud_db": 7.86,
+        "compression_ratio": 2.11,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 103.6
+      },
+      {
+        "centre_hz": 4000.0,
+        "threshold_db_hl": 55.0,
+        "gain_soft_db": 25.55,
+        "gain_conv_db": 17.3,
+        "gain_loud_db": 9.05,
+        "compression_ratio": 2.22,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 104.2
+      },
+      {
+        "centre_hz": 6000.0,
+        "threshold_db_hl": 65.0,
+        "gain_soft_db": 29.26,
+        "gain_conv_db": 20.4,
+        "gain_loud_db": 11.54,
+        "compression_ratio": 2.44,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 105.4
+      },
+      {
+        "centre_hz": 8000.0,
+        "threshold_db_hl": 70.0,
+        "gain_soft_db": 31.08,
+        "gain_conv_db": 21.95,
+        "gain_loud_db": 12.82,
+        "compression_ratio": 2.56,
+        "kneepoint_db_spl": 50.0,
+        "expansion_threshold_db_spl": 40.0,
+        "mpo_db_spl": 106.0
+      }
+    ]
+  }
+}

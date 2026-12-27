@@ -50,6 +50,7 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 - [docs/bom-sa.md](docs/bom-sa.md): staged parts list with supplier links and ZAR prices checked on 27 December 2026.
 - [docs/power-budget.md](docs/power-budget.md): per-ear current estimates and runtime for zinc-air and Li-ion batteries.
 - [docs/decisions/](docs/decisions/): ADR-001 to ADR-003.
+- [sim/dsp/](sim/dsp/): software DSP simulator (48 kHz) for the hearing-aid chain, with the NAL-NL2-inspired fitting, beamformer, WDRC, feedback suppressor and hard MPO limiter.
 - [firmware/teensy-bench/README.md](firmware/teensy-bench/README.md): starter sketch for Stage 1, with wiring, build steps, and serial commands.
 
 ## Licence

@@ -1,0 +1,20 @@
+{
+  "audiogram": "mild-sloping-hf",
+  "beamformer": "cardioid",
+  "mpo_ceiling_db_spl": 100.0,
+  "left_peak_before_limiter_db_spl": 117.41232166660551,
+  "left_peak_after_limiter_db_spl": 100.0,
+  "right_peak_after_limiter_db_spl": 100.0,
+  "latency": {
+    "group_delay_250hz_ms": 3.886192750714085,
+    "group_delay_500hz_ms": 2.582419194917196,
+    "group_delay_1000hz_ms": 1.4373949552268228,
+    "group_delay_2000hz_ms": 0.8439128107922134,
+    "group_delay_4000hz_ms": 0.42240670544668735,
+    "group_delay_8000hz_ms": 0.16870474706831562,
+    "energy_centroid_ms": 2.154744627779946,
+    "algorithmic_block_latency_ms": 0.0,
+    "limiter_latency_ms": 0.0
+  },
+  "feedback_detections_left": 222
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every Solisona Rev A.1 Slabvolt proof-of-concept circuit and save the output under results/.
+# Run every Solisona Rev A.1/A.2 Slabvolt proof-of-concept circuit and save the output under results/.
 # Usage: SLABVOLT=/path/to/slabvolt SLABVOLT_PARTS=/path/to/slabvolt/parts ./run-all.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"

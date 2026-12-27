@@ -1,0 +1,16 @@
+* Solisona Rev A.2 - receiver output AS WIRED in the exported Rev A.2 netlist (differential / bridge-tied):
+* RIC_P = FB1.2, J2.1, LS1 POS, D4.1, TP8;  RIC_N = FB2.2, J2.2, LS1 NEG, D5.2;  neither leg is on GND.
+* (Rev A.1 had FB2.2, J2.2 and LS1.NEG on GND; see receiver-load-as-wired.cir.)
+* HPOUTP0 -> R9 22R -> FB1 -> RIC_P -> J2.1 / LS1 POS;  LS1 NEG / J2.2 -> RIC_N -> FB2 -> R10 22R -> HPOUTN0
+VBP bp 0 DC 0.9
+VBN bn 0 DC 0.9
+VP drv_p bp AC 0.5
+VN drv_n bn AC 0.5 180
+R9 drv_p fb1a 22
+RFB1 fb1a ric_p 0.1
+RLS1 ric_p ric_n 50
+RFB2 ric_n fb2a 0.1
+R10 fb2a drv_n 22
+.op
+.ac dec 10 20 20k
+.end

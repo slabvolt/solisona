@@ -1,4 +1,4 @@
-# Solisona Stage 2 Wearable — Rev A.1 Hardware Design
+# Solisona Stage 2 Wearable — Rev A.2 Hardware Design
 
 This document specifies the Stage 2 per-ear wearable PCB schematic (`hardware/wearable-revA/solisona-wearable.kicad_pro`), modular board partition, verified power tree, pin allocations, BOM, 6-layer HDI stackup, and Gate 5 bring-up plan.
 
@@ -93,7 +93,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `A7, A6` | `XTALI, XTALO` | `DSP_XTALI, DSP_XTALO` | `24.576 MHz` crystal (`Y1`), `18 pF` load caps, `1.0 kΩ` damping (`R8`) |
 | `F6, E5` | `AIN0, AIN1` | `MIC_F6, MIC_E5` | Front `IM73A135` (`MK1`) `OUT+`/`OUT-` via `1 µF` AC coupling |
 | `F5, E4` | `AIN2, AIN3` | `MIC_F5, MIC_E4` | Rear `IM73A135` (`MK2`) `OUT+`/`OUT-` via `1 µF` AC coupling |
-| `E2, F1` | `HPOUTP0, HPOUTN0` | `RIC_OUT_P / N` | Differential drive via `22 Ω` (`R9, R10`) + `600 Ω` ferrite (`FB1, FB2`) to `J2` |
+| `E2, F1` | `HPOUTP0, HPOUTN0` | `RIC_P / RIC_N` | Differential (bridge-tied) drive via `22 Ω` (`R9, R10`) + `600 Ω` ferrite (`FB1, FB2`) to `J2.1`/`J2.2` and `LS1` POS/NEG. Neither leg is grounded; `D4`/`D5` (`TPD1E10B06`) clamp `RIC_P`/`RIC_N` to `GND` only through the ESD diodes (fixed in Rev A.2) |
 | `A1, B1, A2, B2` | `SDATAO_0, SDATAI_0, BCLK_0, FSYNC_0` | `I2S_SDOUT, I2S_SDIN, I2S_BCLK, I2S_LRCLK` | Bidirectional I²S audio & raw PCM link to `nRF5340` |
 | `D7, E6, C1, D2, C3..C5, D5, B3..B5, C2` | Unused `MICBIAS, HPOUT1, SPT1, DMIC` | `NC` | Clean no-connects |
 
@@ -134,7 +134,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `Y3` | 32.768 kHz crystal | nRF5340 LFXO (`CL=9 pF`, `±50 ppm`) | SMD 2012-2P | 1 | Nordic Config. 3 spec |
 | `L1–L3` | 2.2 µH shielded inductor | Boost/buck power inductors (≥0.8 A Isat) | 0603 (1608) | 3 | Standard JLCPCB / DigiKey |
 | `L4, L5` | 10 µH chip inductor | nRF5340 DCDC (`VREGRADIO`, `VREGMAIN`) | 0603 (1608) | 2 | Nordic Config. 3 spec |
-| `Q1` | Vishay `Si2365EDS` | Reverse-polarity P-FET (`VGS(th) -0.4..-1.0 V`, `<2 mV` drop @ 10 mA) | SOT-23 | 1 | Verified (Vishay datasheet) |
+| `Q1` | Vishay `Si2365EDS` | Reverse-polarity P-FET (`VGS(th) -0.4..-1.0 V`, `<2 mV` drop @ 10 mA). **Locked in Rev A.2: must be a low-threshold P-FET, `\|Vgs(th)\| <= 0.7 V`; do not substitute `AO3401A`** | SOT-23 | 1 | Verified (Vishay datasheet) |
 | `Q2` | Diodes `DMG1012T` | Low-Vth N-FET status LED driver (`VBUS_INT` -> isolates `1.8 V` GPIO) | SOT-523 | 1 | Verified (KiCad `Transistor_FET`) |
 | `D1` | Red AlGaInP LED (`Vf ≈ 1.75 V`) | Status indicator driven from `2.10 V VBUS_INT` via `Q2` | 0402 | 1 | Replaces 1.8 V green LED (would not turn on) |
 | `D2–D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
@@ -168,7 +168,7 @@ The `ADAU1787` 0.35 mm pitch 6×7 WLCSP has inner rows that **cannot** be dog-bo
 1. Power from a current-limited bench supply (`1.40 V`, `25 mA` limit) on `J1` before connecting any receiver.
 2. Probe `TP1 (VBUS_INT = 2.10 V ±2%)`, `TP2 (1V8_DIG = 1.80 V)`, `TP3 (0V9_CORE = 0.90 V)`, `TP4 (1V8_ANA = 1.80 V)` relative to `TP5 (GND)`.
 3. Connect J-Link/nRF5340 DK SWD to `J3`, flash minimal I²C scanner, verify `ADAU1787` ACKs at `0x28` on `TP6/TP7` after asserting `DSP_PD_N` high.
-4. Load SafeMute-capped test sine into `ADAU1787`, verify differential waveform on `TP8 (RIC_OUT_P)`, then attach `Knowles RAB-32257-000` inside the **IEC 711 ear simulator** to calibrate and lock the hard MPO ceiling before any human ear test.
+4. Load SafeMute-capped test sine into `ADAU1787`, verify the differential waveform between `TP8 (RIC_P)` and `J2.2` (`RIC_N`; `TP8` is the only receiver test point, so probe `RIC_N` at the `J2` pad), then attach `Knowles RAB-32257-000` inside the **IEC 711 ear simulator** to calibrate and lock the hard MPO ceiling before any human ear test.
 
 ---
 
@@ -206,3 +206,14 @@ A net-by-net datasheet audit of Rev A (cross-checking the exported KiCad netlist
 1. ~~Update `docs/bom-sa.md` to match Rev A.1~~ (done — synced with `TPS62841YBGR`, `TPS7A2018PDQNR`, `Si2365EDS`, `DMG1012T`, and `TPD1E10B06DPYR`).
 2. Build and visually verify the custom `.pretty` footprint library for `ADAU1787` (42-WLCSP) and TI `YBG/YFF` (6-DSBGA).
 3. Lock the 3D-printed BTE shell outline and sled contact geometry, then place and route the 6-layer HDI PCB in KiCad.
+
+## 9. Rev A.2 Fixes from the Slabvolt Check (27 Dec 2026)
+
+Running the Rev A.1 analog blocks in Slabvolt (`sim/slabvolt/`) exposed two issues. Both are fixed in Rev A.2.
+
+| Sev | Sheet / Ref | Finding & Evidence | Fix Applied in Rev A.2 |
+| --- | --- | --- | --- |
+| **Critical** | `dsp_audio` / `D5, FB2, J2, LS1` | The exported Rev A.1 netlist put `FB2` pin 2, `J2.2` and `LS1.NEG` on `GND`, so the receiver was driven single-ended. Cause: on the negative leg, a wire ran from `D5`'s top pin (the RIC negative line) straight down through `D5`'s body to its bottom pin, and the `GND` symbol `#PWR052` was placed on `D5`'s centre, which that wire crossed. That shorted both `D5` pins together and tied the negative leg to `GND`. With the `ADAU1787` outputs biased at `0.9 V`, Slabvolt showed about `12.5 mA` DC through the receiver and `40.7 mA` DC from `HPOUTN0` into ground through `R10` + `FB2`, plus about `3.7 dB` less signal. | Removed the two wire segments that ran through `D5` and moved `#PWR052` below `D5`'s bottom pin, joined by a short wire. `D5` now clamps the negative leg to `GND` only through the ESD diode, the same way `D4` does on the positive leg. The negative leg is labelled `RIC_N`, and `RIC_OUT_P` is renamed `RIC_P`. Netlist after the fix: `/RIC_P` = `FB1.2, J2.1, LS1.POS, D4.1, TP8`; `/DSP, Dual MEMS Mics & RIC/RIC_N` = `FB2.2, J2.2, LS1.NEG, D5.2`; `GND` contains `D4.2` and `D5.1` only from this group. The receiver is driven purely differentially: `HPOUTP0 -> R9 -> FB1 -> RIC_P -> J2.1 / LS1.POS` and `HPOUTN0 -> R10 -> FB2 -> RIC_N -> J2.2 / LS1.NEG`. |
+| **Major** | `power` / `Q1` | Slabvolt showed that the low-threshold `Si2365EDS` stand-in passes `0.896 V` to `VBAT_IN` from a `0.9 V` end-of-life zinc-air cell, while a standard `AO3401A` (`Vgs(th)` about `-0.9 V`) collapses `VBAT_IN` to `0.231 V`. | Locked the requirement: `Q1` **must** be a low-threshold P-FET with `\|Vgs(th)\| <= 0.7 V` (for example `Si2365EDS` or `SI2333CDS`), rated for `0.9 V` zinc-air end-of-life operation. **Do not substitute** a standard `-0.9 V` threshold P-FET such as `AO3401A`. Recorded as a hidden `Requirement` field on `Q1` and a visible note in the battery-sled block of `power.kicad_sch`, and in `docs/bom-sa.md`. |
+
+KiCad 9 ERC on Rev A.2: 0 errors, 0 warnings (all severities).

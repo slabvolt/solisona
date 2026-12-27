@@ -1,8 +1,10 @@
-# Solisona Rev A.1 in Slabvolt: feasibility check and proof of concept
+# Solisona Rev A.1 / A.2 in Slabvolt: feasibility check and proof of concept
 
 This folder holds the parts of the Solisona Stage 2 Wearable Rev A.1 schematic (`hardware/wearable-revA/`) that can run in **Slabvolt** today, plus the simulation output that was recorded from them.
 
 Checked on 27 December 2026 against the local Slabvolt checkout at commit `086cc1c` (27 Dec 2026, 18:26 SAST). Slabvolt was only read. The CLI was built from that checkout into a separate target folder.
+
+> **Rev A.2 update (27 Dec 2026).** Both findings below were fixed in the schematic (Wearable Rev A.2). The receiver is now driven purely differentially: the exported Rev A.2 netlist has `RIC_P` = `FB1.2, J2.1, LS1.POS, D4.1, TP8` and `RIC_N` = `FB2.2, J2.2, LS1.NEG, D5.2`, and neither is on `GND`. See "Receiver load" under Recorded results. `Q1` is now locked to a low-threshold P-FET (`|Vgs(th)| <= 0.7 V`, for example `Si2365EDS` or `SI2333CDS`); `AO3401A` must not be substituted. The Rev A.1 text below is kept as the record of what was found.
 
 ## Short answer
 
@@ -122,7 +124,7 @@ With the datasheet timings (LDO enable above 0.9 V, `tSTR` 750 µs; buck EN thre
 
 So in this model `AVDD` is up before `IOVDD` and `DVDD` start, which is the order the `ADAU1787` requires. This is a timing sketch built from thresholds, not a simulation of the regulators.
 
-### Receiver load: netlist does not match the documented differential drive
+### Receiver load: Rev A.1 netlist did not match the documented differential drive (fixed in Rev A.2)
 
 The exported KiCad netlist of Rev A.1 connects `LS1.NEG` and `J2.2` to **GND**, and `FB2` pin 2 to **GND**. `HPOUTN0` therefore goes through `R10` and `FB2` into ground, and the receiver is driven single-ended from `HPOUTP0`. The docs (`docs/hardware-wearable-revA.md`, pin table row `E2, F1`) say "Differential drive ... to J2".
 
@@ -131,7 +133,16 @@ The exported KiCad netlist of Rev A.1 connects `LS1.NEG` and `J2.2` to **GND**, 
 | As wired in the netlist | 12.5 mA | **40.7 mA** | 0.347 V peak | 22.6 mA peak |
 | As documented (receiver between P and N legs) | ~0 | ~0 | 0.531 V peak | 10.6 mA peak |
 
-As wired, the biased outputs put DC through the receiver and into a 22 Ω path to ground, and the receiver gets about 3.7 dB less signal. This depends on the `ADAU1787` outputs sitting at a DC bias, which is normal for headphone outputs but was not checked against the datasheet here. **The schematic was not changed.** It should be reviewed: either `J2.2`/`LS1.NEG` should go to the `FB2` leg instead of GND, or the docs should say single-ended.
+As wired, the biased outputs put DC through the receiver and into a 22 Ω path to ground, and the receiver gets about 3.7 dB less signal. This depends on the `ADAU1787` outputs sitting at a DC bias, which is normal for headphone outputs but was not checked against the datasheet here. **Fixed in Rev A.2.** The cause was on `dsp_audio.kicad_sch`: a wire ran from the top pin of `D5` (the `TPD1E10B06` ESD diode on the negative leg) straight down through `D5`'s body to its bottom pin, and the `GND` symbol `#PWR052` sat on `D5`'s centre, on that wire. That shorted `D5` and tied `FB2.2`, `J2.2` and `LS1.NEG` to `GND`. Rev A.2 removes that wire and moves `#PWR052` below `D5`, so `D5` clamps `RIC_N` to `GND` only through the ESD diode.
+
+Re-run against the Rev A.2 wiring (`spice/receiver-load-revA2-differential.cir`, same model as the documented differential case):
+
+| Model (outputs biased at 0.9 V, 1 V peak differential drive) | DC current from HPOUTP0 | DC current from HPOUTN0 | DC current through receiver | DC dump to GND |
+| --- | --- | --- | --- | --- |
+| Rev A.1 as wired (`receiver-load-as-wired.cir`) | 12.5 mA | 40.7 mA | 12.5 mA | 40.7 mA through `R10` + `FB2` |
+| **Rev A.2 as wired (`receiver-load-revA2-differential.cir`)** | **~0 (5.8e-16 A)** | **~0 (6.7e-16 A)** | **0 mA** | **0 mA** |
+
+Both receiver legs sit at the 0.9 V bias at DC, so there is no DC offset current through the receiver and no DC path from `RIC_N` to `GND`.
 
 ## Where Slabvolt helps Solisona now
 

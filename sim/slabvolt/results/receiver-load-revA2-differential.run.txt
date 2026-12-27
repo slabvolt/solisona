@@ -1,0 +1,2 @@
+* Solisona Rev A.2 - receiver output AS WIRED in the exported Rev A.2 netlist (differential / bridge-tied):: 12 unknowns
+wrote /workspace/solisona/sim/slabvolt/results/receiver-load-revA2-differential.csv

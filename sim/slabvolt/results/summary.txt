@@ -1,4 +1,4 @@
-# Slabvolt check + run of sim/slabvolt (2026-12-27 22:04 SAST)
+# Slabvolt check + run of sim/slabvolt (2026-12-27 22:10 SAST)
 Slabvolt: slabvolt 0.0.1
 battery-sled-q1-forward-endoflife-0v9-ao3401a | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,8.995042227557e-1,2.313519175630e-1,7.711730604902e-2,-1.652590814188e-3
 battery-sled-q1-forward-endoflife-0v9 | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,8.980807117366e-1,8.956260603612e-1,2.985420208742e-1,-6.397627544620e-3
@@ -12,3 +12,4 @@ mic-frontend-im73a135-ac-coupling | run=0 | 0 output lines
 power-sequencing-behavioural | run=0 | 0 output lines
 receiver-load-as-documented-differential | run=0 | 13 output lines
 receiver-load-as-wired | run=0 | 12 output lines
+receiver-load-revA2-differential | run=0 | 13 output lines

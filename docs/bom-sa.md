@@ -83,7 +83,7 @@ Core silicon and transducers for one ear. Passives, crystals, antenna, connector
 | [TI TPS62840YBGR](https://www.digikey.com/en/products/detail/texas-instruments/TPS62840YBGR/10445095) | Nano-quiescent 1.8 V buck (`1V8_DIG`, `VSET=GND`) | 1 | DigiKey | $2.15 (R38.14) | R38.14 | 10,257 in stock |
 | [TI TPS62841YBGR](https://www.digikey.com/en/products/detail/texas-instruments/TPS62841YBGR/10445096) | Nano-quiescent 0.90 V buck (`0V9_CORE`, `RSET=1.74 kΩ`) | 1 | DigiKey | $2.15 (R38.14) | R38.14 | Check stock at order |
 | [TI TPS7A2018PDQNR](https://www.digikey.com/en/products/detail/texas-instruments/TPS7A2018PDQNR/12168796) | 1.8 V ultra-low-noise LDO (`1V8_ANA`, `6.5 µVrms`, `95 dB PSRR`) | 1 | DigiKey | ~$0.45 (~R8.00) | ~R8.00 | Standard TI stock |
-| Vishay `Si2365EDS` | Reverse-polarity protection P-FET (`Q1`, SOT-23) | 1 | DigiKey / Mouser | ~$0.35 (~R6.20) | ~R6.20 | Standard stock |
+| Vishay `Si2365EDS` | Reverse-polarity protection P-FET (`Q1`, SOT-23). **Must be a low-threshold P-FET: `\|Vgs(th)\| <= 0.7 V`, for `0.9 V` zinc-air end-of-life. Do not substitute `AO3401A`** | 1 | DigiKey / Mouser | ~$0.35 (~R6.20) | ~R6.20 | Standard stock |
 | Diodes `DMG1012T` | Low-Vth N-FET status LED driver (`Q2`, SOT-523) | 1 | DigiKey / Mouser | ~$0.25 (~R4.40) | ~R4.40 | Standard stock |
 | TI `TPD1E10B06DPYR` | Bidirectional `±30 kV` ESD diodes (`D2–D10`, `1 nA` typ) | 9 | DigiKey / Mouser | ~$0.15 (~R2.65) | ~R23.85 | Standard TI stock |
 | **Core + protection subtotal per ear** | | | | | **~R1,369.76** (~$77.22) | |
@@ -104,6 +104,7 @@ For comparison, the [EVAL-ADAU1787Z](https://www.digikey.com/en/products/detail/
 
 | Part | Risk | Alternative or mitigation |
 | --- | --- | --- |
+| `Q1` Vishay `Si2365EDS` (reverse-polarity P-FET) | A standard P-FET with `Vgs(th)` around `-0.9 V`, such as `AO3401A`, barely turns on at the `0.9 V` end-of-life voltage of a zinc-air cell. Slabvolt showed `VBAT_IN` collapsing to `0.231 V` with an `AO3401A` stand-in, against `0.896 V` with the `Si2365EDS` stand-in. | Keep `Q1` a low-threshold P-FET with `\|Vgs(th)\| <= 0.7 V`. `SI2333CDS` is an acceptable alternate. Do not substitute `AO3401A` or any similar standard-threshold P-FET. |
 | ADAU1787BCBZRL | 42-ball WLCSP, 0.35 mm pitch. Cannot be hand soldered, and escape routing needs fine traces and vias. | Have the board assembled by JLCPCB Standard PCBA, likely with an HDI stack-up. Confirm the part is in JLCPCB's assembly library or can be supplied as consigned parts before laying out the board. |
 | TPS61099YFFR | DSBGA package, also fine pitch. The easier 2 x 2 mm WSON version, [TPS61099DRVR](https://www.digikey.com/en/products/detail/texas-instruments/TPS61099DRVR/13283327), showed 0 in stock, with 2,608 expected on 31 December 2026. | Use the WSON version if it is back in stock when ordering, or have the DSBGA assembled with the rest of the board. |
 | TPS62840YBGR | DSBGA package. | Same assembly route as the ADAU1787. |

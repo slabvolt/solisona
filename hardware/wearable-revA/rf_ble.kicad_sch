@@ -5,9 +5,9 @@
   (uuid "ff4b6774-5258-5f8c-8165-aacf3baa3bad")
   (paper "A3")
   (title_block
-    (title "Solisona Wearable Rev A.1 — nRF5340 BLE LE Audio & 2.4 GHz RF")
+    (title "Solisona Wearable Rev A.2 — nRF5340 BLE LE Audio & 2.4 GHz RF")
     (date "2026-12-27")
-    (rev "Rev A")
+    (rev "Rev A.2")
     (company "Solisona Open Hardware (AGPL-3.0-or-later)")
     (comment 1 "Stage 2 Wearable BTE/RIC Hearing Aid — Research Prototype, NOT a Medical Device")
     (comment 2 "IEC 711 Coupler MPO verification mandatory before any in-ear test")

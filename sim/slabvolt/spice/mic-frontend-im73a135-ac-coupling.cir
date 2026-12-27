@@ -1,0 +1,12 @@
+* Solisona Rev A.1 - MK1 IM73A135 pseudo-differential AC-coupling front end into ADAU1787 AIN0/AIN1
+* MK1 outputs are modelled as ideal differential voltage sources (output impedance neglected).
+* ADAU1787 AIN inputs are modelled as Rin to the internal bias (AC ground).
+* Rin = 0.97 kohm is the worst case at maximum PGA gain (35.25 dB), from docs/hardware-wearable-revA.md.
+VP outp 0 AC 0.5
+VN outn 0 AC 0.5 180
+C19 outp ain0 2.2u
+C20 outn ain1 2.2u
+RIN0 ain0 0 0.97k
+RIN1 ain1 0 0.97k
+.ac dec 20 1 20k
+.end

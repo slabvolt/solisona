@@ -1,0 +1,35 @@
+* Solisona Rev A.1 - behavioural power-sequencing model (NOT switching models of the regulators)
+* Question: does 1V8_ANA (ADAU1787 AVDD/HPVDD) come up before 1V8_DIG (IOVDD) and 0V9_CORE (DVDD),
+* given that U2.EN and U3.EN are driven from 1V8_ANA?
+*
+* VBUS_INT: ideal 0 -> 2.10 V ramp in 200 us from t = 0.5 ms (boost / sled bring-up not modelled).
+* U4 TPS7A2018 (1V8_ANA): EN tied to VBUS_INT, enables above VEN(HI) = 0.9 V (datasheet max threshold),
+*   then ramps 0 -> 1.8 V in tSTR = 750 us (datasheet typ). Starts at t = 0.586 ms.
+* U2 TPS62840 / U3 TPS62841: EN = 1V8_ANA. EN high threshold VIH_TH = 1.1 V (datasheet; the actual
+*   threshold is <= 1.1 V). 1V8_ANA reaches 1.1 V at 0.586 + 0.750*1.1/1.8 = 1.044 ms.
+*   Start-up delay tSTARTUP_DELAY = 200 us, soft-start tSS = 120 us, so each buck starts switching at
+*   1.244 ms and reaches regulation at 1.364 ms. Output caps and loads are the Rev A.1 values.
+VBUS vbus 0 PWL(0 0 0.5m 0 0.7m 2.1 6m 2.1)
+VANA v_ana 0 PWL(0 0 0.586m 0 1.336m 1.8 6m 1.8)
+* enable signal = 1V8_ANA delayed by tSTARTUP_DELAY (200 us RC)
+RDLY1 v_ana en_d1 200k
+CDLY1 en_d1 0 1n
+RDLY2 v_ana en_d2 200k
+CDLY2 en_d2 0 1n
+* U2 -> 1V8_DIG
+V18 v18src 0 1.8
+S_U2 v18src dig_sw en_d1 0 SEN
+.model SEN SW(VT=1.1 VH=0.02 RON=0.1 ROFF=10meg)
+RSS2 dig_sw v_dig 3
+* 1V8_DIG caps: C5 10u + C14 100n + C27 4.7u + C43 1u + C28 C29 C44..C47 6x100n = 16.5 uF
+CDIG v_dig 0 16.5u
+RDIG v_dig 0 4k
+* U3 -> 0V9_CORE
+V09 v09src 0 0.9
+S_U3 v09src core_sw en_d2 0 SEN
+RSS3 core_sw v_core 1.5
+* 0V9_CORE caps: C7 10u + C15 1u + C16 100n = 11.1 uF
+CCOR v_core 0 11.1u
+RCOR v_core 0 320
+.tran 2u 6m
+.end

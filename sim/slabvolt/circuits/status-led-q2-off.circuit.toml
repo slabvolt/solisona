@@ -1,0 +1,89 @@
+format = 1
+
+[circuit]
+name = "Solisona Rev A.1 status LED driver Q2, LED off"
+ground = "gnd"
+description = "VBUS_INT 2.10 V -> R11 1.0 kohm -> D1 red LED -> Q2 low-side N-FET -> GND. R14 100 kohm pulls the gate down. LED_STATUS is driven by a 1.8 V GPIO model (0 V here). Q2 is Slabvolt's AO3400A (Vto 1.05 V) standing in for the DMG1012T, which is not in the Slabvolt parts library."
+
+[sim]
+max_step = 1e-5
+
+[[component]]
+ref = "V1"
+part = "bench.psu"
+at = [40, 80]
+params = { current_limit = 0.5, on = true, series_r = 0.01, volts = 2.1 }
+
+[[component]]
+ref = "V2"
+part = "bench.psu"
+at = [40, 240]
+params = { current_limit = 0.1, on = true, series_r = 0.01, volts = 0 }
+
+[[component]]
+ref = "R11"
+part = "generic.resistor"
+at = [160, 60]
+params = { resistance = 1000 }
+
+[[component]]
+ref = "D1"
+part = "generic.led-red-0603"
+at = [260, 100]
+
+[[component]]
+ref = "Q2"
+part = "aos.ao3400a"
+at = [260, 180]
+
+[[component]]
+ref = "R14"
+part = "generic.resistor"
+at = [160, 220]
+params = { resistance = 100000 }
+
+[[symbol]]
+ref = "GND1"
+kind = "ground"
+at = [300, 320]
+body = [0, 0, 24, 12]
+pins = [
+  { pin = "1", at = [12, 0], dir = "N" },
+]
+
+[[net]]
+name = "vbus_int"
+kind = "power"
+pins = ["V1.+", "R11.1"]
+
+[[net]]
+name = "led_a"
+kind = "signal"
+pins = ["R11.2", "D1.A"]
+
+[[net]]
+name = "led_k"
+kind = "signal"
+pins = ["D1.K", "Q2.D"]
+
+[[net]]
+name = "led_status"
+kind = "signal"
+pins = ["V2.+", "Q2.G", "R14.1"]
+
+[[net]]
+name = "gnd"
+kind = "ground"
+pins = ["V1.-", "V2.-", "Q2.S", "R14.2", "GND1.1"]
+
+[[probe]]
+name = "LED current"
+signal = "i(R11)"
+
+[[probe]]
+name = "LED anode"
+signal = "v(led_a)"
+
+[[probe]]
+name = "Q2 drain"
+signal = "v(led_k)"

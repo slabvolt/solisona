@@ -1,0 +1,2 @@
+ok  /workspace/solisona/sim/slabvolt/circuits/battery-sled-q1-forward-liion-4v2.circuit.toml
+checked 1 circuit file(s)

@@ -1,0 +1,17 @@
+* Solisona Rev A.1 - receiver output AS WIRED in the exported netlist:
+* HPOUTP0 -> R9 22R -> FB1 -> J2.1 -> LS1 POS;  LS1 NEG -> J2.2 -> GND
+* HPOUTN0 -> R10 22R -> FB2 -> GND   (FB2 pin 2 is on the GND net)
+* Drive: ADAU1787 headphone outputs modelled as ideal sources, 0.9 V bias, differential 1 V peak (0.5 V each).
+* Ferrite beads modelled as 0.1 ohm DCR at audio (impedance is specified at 100 MHz).
+VBP bp 0 DC 0.9
+VBN bn 0 DC 0.9
+VP drv_p bp AC 0.5
+VN drv_n bn AC 0.5 180
+R9 drv_p fb1a 22
+RFB1 fb1a ric_p 0.1
+RLS1 ric_p 0 50
+R10 drv_n fb2a 22
+RFB2 fb2a 0 0.1
+.op
+.ac dec 10 20 20k
+.end

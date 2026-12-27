@@ -1,0 +1,2 @@
+* Solisona Rev A.1 - receiver output AS WIRED in the exported netlist:: 11 unknowns
+wrote /workspace/solisona/sim/slabvolt/results/receiver-load-as-wired.csv

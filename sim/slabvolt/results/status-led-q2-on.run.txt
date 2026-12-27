@@ -1,0 +1,1 @@
+Solisona Rev A.1 status LED driver Q2, LED on: 501 samples to 0.050000 s

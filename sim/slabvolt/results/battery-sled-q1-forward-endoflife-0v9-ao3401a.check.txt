@@ -1,0 +1,2 @@
+ok  /workspace/solisona/sim/slabvolt/circuits/battery-sled-q1-forward-endoflife-0v9-ao3401a.circuit.toml
+checked 1 circuit file(s)

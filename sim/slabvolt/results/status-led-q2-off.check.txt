@@ -1,0 +1,2 @@
+ok  /workspace/solisona/sim/slabvolt/circuits/status-led-q2-off.circuit.toml
+checked 1 circuit file(s)

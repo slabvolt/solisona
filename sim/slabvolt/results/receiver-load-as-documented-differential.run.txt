@@ -1,0 +1,2 @@
+* Solisona Rev A.1 - receiver output AS DOCUMENTED (differential / bridge-tied):: 12 unknowns
+wrote /workspace/solisona/sim/slabvolt/results/receiver-load-as-documented-differential.csv

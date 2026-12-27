@@ -1,0 +1,2 @@
+* Solisona Rev A.1 - MK1 IM73A135 pseudo-differential AC-coupling front end into ADAU1787 AIN0/AIN1: 6 unknowns
+wrote /workspace/solisona/sim/slabvolt/results/mic-frontend-im73a135-ac-coupling.csv

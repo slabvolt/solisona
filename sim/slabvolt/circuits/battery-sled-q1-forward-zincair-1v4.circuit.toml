@@ -1,0 +1,95 @@
+format = 1
+
+[circuit]
+name = "Solisona Rev A.1 battery sled: Q1 forward, zinc-air 1.4 V"
+ground = "gnd"
+description = "J1 cell 1.4 V (series_r 0.3 ohm stands in for cell ESR) -> Q1 reverse-polarity P-FET (Si2365EDS approx stand-in, drain on VBAT_RAW, source on VBAT_IN, gate to GND) -> C1 10 uF, BATT_ADC 1:3 divider R4 2.00 Mohm / R5 1.00 Mohm with C10 100 nF, and RL 140 ohm standing in for the TPS61099 boost input at about 10 mA."
+
+[sim]
+max_step = 1e-5
+
+[[component]]
+ref = "V1"
+part = "bench.psu"
+at = [40, 100]
+params = { current_limit = 0.5, on = true, series_r = 0.3, volts = 1.4 }
+
+[[component]]
+ref = "Q1"
+part = "solisona.si2365eds-approx"
+at = [160, 60]
+
+[[component]]
+ref = "C1"
+part = "generic.capacitor-mlcc"
+at = [240, 120]
+params = { capacitance = 1e-5 }
+
+[[component]]
+ref = "R4"
+part = "generic.resistor"
+at = [320, 120]
+params = { resistance = 2000000 }
+
+[[component]]
+ref = "R5"
+part = "generic.resistor"
+at = [320, 220]
+params = { resistance = 1000000 }
+
+[[component]]
+ref = "C10"
+part = "generic.capacitor-mlcc"
+at = [400, 220]
+params = { capacitance = 1e-7 }
+
+[[component]]
+ref = "RL"
+part = "generic.resistor"
+at = [480, 120]
+params = { resistance = 140 }
+
+[[symbol]]
+ref = "GND1"
+kind = "ground"
+at = [300, 320]
+body = [0, 0, 24, 12]
+pins = [
+  { pin = "1", at = [12, 0], dir = "N" },
+]
+
+[[net]]
+name = "vbat_raw"
+kind = "power"
+pins = ["V1.+", "Q1.D"]
+
+[[net]]
+name = "vbat_in"
+kind = "power"
+pins = ["Q1.S", "C1.1", "R4.1", "RL.1"]
+
+[[net]]
+name = "batt_adc"
+kind = "signal"
+pins = ["R4.2", "R5.1", "C10.1"]
+
+[[net]]
+name = "gnd"
+kind = "ground"
+pins = ["V1.-", "Q1.G", "C1.2", "R5.2", "C10.2", "RL.2", "GND1.1"]
+
+[[probe]]
+name = "VBAT_RAW"
+signal = "v(vbat_raw)"
+
+[[probe]]
+name = "VBAT_IN"
+signal = "v(vbat_in)"
+
+[[probe]]
+name = "BATT_ADC"
+signal = "v(batt_adc)"
+
+[[probe]]
+name = "Battery current"
+signal = "i(V1)"

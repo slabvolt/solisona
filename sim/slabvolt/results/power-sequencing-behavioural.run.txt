@@ -1,0 +1,3 @@
+* Solisona Rev A.1 - behavioural power-sequencing model (NOT switching models of the regulators): 14 unknowns
+transient: 3038 points, 2 LTE and 0 Newton rejections, 5 breakpoints, 6084 Newton iterations
+wrote /workspace/solisona/sim/slabvolt/results/power-sequencing-behavioural.csv

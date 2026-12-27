@@ -1,0 +1,118 @@
+# Si2365EDS stand-in for Slabvolt: Slabvolt's AO3401A level-1 P-MOSFET model with the
+# threshold moved to Vto = -0.7 V, the middle of the Vishay Si2365EDS VGS(th) range (-0.4 to -1.0 V).
+# kp, lambda, rd, rs and capacitances are still the AO3401A fit, so on-resistance and dynamics are approximate.
+# Not a vendor model. Symbol artwork is the AO3401A symbol from the Slabvolt parts library (CC-BY-SA-4.0).
+
+format = 1
+
+[part]
+id = "solisona.si2365eds-approx"
+name = "Si2365EDS reverse-polarity P-MOSFET (approximate stand-in)"
+category = "discrete/mosfet/pmos"
+datasheet = "Vishay Si2365EDS datasheet (VGS(th) -0.4 to -1.0 V, as cited in docs/hardware-wearable-revA.md)"
+model = "rust:mosfet"
+verification = "datasheet"
+api = 1
+capabilities = ["analog.mosfet", "symbol.schematic"]
+
+[[pin]]
+number = "1"
+name = "G"
+kind = "input"
+[[pin]]
+number = "2"
+name = "S"
+kind = "passive"
+[[pin]]
+number = "3"
+name = "D"
+kind = "passive"
+
+[electrical]
+vds_max = { max = 30.0, unit = "V", note = "AO3401A Rev. 4 (magnitude)" }
+id_max = { max = 4.0, unit = "A" }
+vgs_th = { min = -1.0, typ = -0.7, max = -0.4, unit = "V", note = "Vishay Si2365EDS VGS(th) range; typ is the midpoint used for Vto" }
+rds_on = { typ = 50e-3, max = 85e-3, unit = "ohm", note = "VGS = -2.5..-4.5 V" }
+
+[analog]
+kind = "pmos"
+pins = ["D", "G", "S"]
+params = { level = 1.0, vto = -0.7, kp = 15.0, lambda = 0.01, rd = 0.025, rs = 0.02, cbd = 120e-12, cgso = 4e-6, cgdo = 1e-6 }
+
+[[variant]]
+label = "SOT-23"
+mpn = "Si2365EDS"
+manufacturer = "Vishay"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+
+[license]
+data = "CC-BY-SA-4.0"
+artwork = "CC-BY-SA-4.0"
+
+[symbol]
+class = "pmos"
+frame = "pins"
+axis = ["D", "S"]
+body = [0.0, 0.0, 40.0, 48.0]
+[[symbol.anchor]]
+pin = "D"
+at = [28.0, 0.0]
+dir = "N"
+[[symbol.anchor]]
+pin = "S"
+at = [28.0, 48.0]
+dir = "S"
+[[symbol.anchor]]
+pin = "G"
+at = [0.0, 24.0]
+dir = "W"
+# u runs from the drain down to the source, v to the right of it. The gate
+# plate sits left of a broken (enhancement) channel; drain, body and source
+# stubs leave the channel to the right, and the body arrow points in (N).
+[[symbol.shape]]
+kind = "segment"
+points = [[-10.0, -6.0], [10.0, -6.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[0.0, -6.0], [0.0, -20.0]]
+stroke = { role = "wire" }
+lead = true
+[[symbol.shape]]
+kind = "segment"
+points = [[-12.0, -2.0], [-6.0, -2.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[-3.0, -2.0], [3.0, -2.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[6.0, -2.0], [12.0, -2.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "line"
+points = [[-9.0, -2.0], [-9.0, 8.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[-9.0, 8.0], [0.0, 0.0, -1.0]]
+stroke = { role = "wire" }
+lead = true
+[[symbol.shape]]
+kind = "line"
+points = [[9.0, -2.0], [9.0, 8.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[9.0, 8.0], [0.0, 0.0, 1.0]]
+stroke = { role = "wire" }
+lead = true
+[[symbol.shape]]
+kind = "line"
+points = [[0.0, -2.0], [0.0, 8.0], [9.0, 8.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "line"
+points = [[-2.5, 2.0], [0.0, -1.0], [2.5, 2.0]]
+stroke = { role = "wire" }

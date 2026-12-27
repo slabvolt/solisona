@@ -1,0 +1,14 @@
+# Slabvolt check + run of sim/slabvolt (2026-12-27 22:04 SAST)
+Slabvolt: slabvolt 0.0.1
+battery-sled-q1-forward-endoflife-0v9-ao3401a | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,8.995042227557e-1,2.313519175630e-1,7.711730604902e-2,-1.652590814188e-3
+battery-sled-q1-forward-endoflife-0v9 | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,8.980807117366e-1,8.956260603612e-1,2.985420208742e-1,-6.397627544620e-3
+battery-sled-q1-forward-liion-4v2 | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,4.191022927817e0,4.189104860701e0,1.396368290426e0,-2.992357394469e-2
+battery-sled-q1-forward-zincair-1v4 | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,1.397009275785e0,1.395606171857e0,4.652020584603e-1,-9.969080715318e-3
+battery-sled-q1-reversed-liion-4v2 | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,-4.199999999999e0,-5.893724958670e-10,-1.964574991183e-10,-4.203415393533e-12
+battery-sled-q1-reversed-zincair-1v4 | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,-1.400000000000e0,-1.973907884020e-10,-6.579692963346e-11,-1.405653371478e-12
+status-led-q2-off | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,2.100000000000e0,2.099999998589e0,1.402790396119e0,-2.500075722291e-16,1.410551231373e-12
+status-led-q2-on | check=0 fmt_check=0 run=0 | last: 5.000000000000e-2,2.099996359260e0,1.735922380789e0,2.924764162970e-5,1.799999820000e0,3.640739784716e-4
+mic-frontend-im73a135-ac-coupling | run=0 | 0 output lines
+power-sequencing-behavioural | run=0 | 0 output lines
+receiver-load-as-documented-differential | run=0 | 13 output lines
+receiver-load-as-wired | run=0 | 12 output lines

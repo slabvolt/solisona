@@ -80,9 +80,14 @@ Core silicon and transducers for one ear. Passives, crystals, antenna, connector
 | [Infineon IM73A135V01XTSA1](https://www.digikey.com/en/products/detail/infineon-technologies/IM73A135V01XTSA1/15776498) | Analog MEMS microphone, 20 Hz to 20 kHz | 2 | DigiKey | $2.71 (R48.08) | R96.15 | 74,329 in stock |
 | [Knowles RAB-32257-000](https://www.digikey.com/en/products/detail/knowles/RAB-32257-000/4895297) | Balanced armature receiver | 1 | DigiKey | $22.44 (R398.09) | R398.09 | 79 in stock |
 | [TI TPS61099YFFR](https://www.digikey.com/en/products/detail/texas-instruments/TPS61099YFFR/6207348) | Boost from zinc-air, operates from 0.7 V input | 1 | DigiKey | $2.09 (R37.08) | R37.08 | 5,800 in stock |
-| [TI TPS62840YBGR](https://www.digikey.com/en/products/detail/texas-instruments/TPS62840YBGR/10445095) | Nano-quiescent buck for digital and core rails | 2 | DigiKey | $2.15 (R38.14) | R76.28 | 10,257 in stock |
-| **Core subtotal per ear** | | | | | **R1,327.31** ($74.82) | |
-| **Core subtotal per pair** | | | | | **R2,654.61** | |
+| [TI TPS62840YBGR](https://www.digikey.com/en/products/detail/texas-instruments/TPS62840YBGR/10445095) | Nano-quiescent 1.8 V buck (`1V8_DIG`, `VSET=GND`) | 1 | DigiKey | $2.15 (R38.14) | R38.14 | 10,257 in stock |
+| [TI TPS62841YBGR](https://www.digikey.com/en/products/detail/texas-instruments/TPS62841YBGR/10445096) | Nano-quiescent 0.90 V buck (`0V9_CORE`, `RSET=1.74 kΩ`) | 1 | DigiKey | $2.15 (R38.14) | R38.14 | Check stock at order |
+| [TI TPS7A2018PDQNR](https://www.digikey.com/en/products/detail/texas-instruments/TPS7A2018PDQNR/12168796) | 1.8 V ultra-low-noise LDO (`1V8_ANA`, `6.5 µVrms`, `95 dB PSRR`) | 1 | DigiKey | ~$0.45 (~R8.00) | ~R8.00 | Standard TI stock |
+| Vishay `Si2365EDS` | Reverse-polarity protection P-FET (`Q1`, SOT-23) | 1 | DigiKey / Mouser | ~$0.35 (~R6.20) | ~R6.20 | Standard stock |
+| Diodes `DMG1012T` | Low-Vth N-FET status LED driver (`Q2`, SOT-523) | 1 | DigiKey / Mouser | ~$0.25 (~R4.40) | ~R4.40 | Standard stock |
+| TI `TPD1E10B06DPYR` | Bidirectional `±30 kV` ESD diodes (`D2–D10`, `1 nA` typ) | 9 | DigiKey / Mouser | ~$0.15 (~R2.65) | ~R23.85 | Standard TI stock |
+| **Core + protection subtotal per ear** | | | | | **~R1,369.76** (~$77.22) | |
+| **Core + protection subtotal per pair** | | | | | **~R2,739.52** | |
 
 Battery options:
 

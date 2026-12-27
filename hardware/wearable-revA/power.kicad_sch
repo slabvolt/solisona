@@ -5,7 +5,7 @@
   (uuid "f8329a1a-4326-527f-a473-010a34a7768c")
   (paper "A3")
   (title_block
-    (title "Solisona Wearable Rev A — Power Tree & Battery Sled")
+    (title "Solisona Wearable Rev A.1 — Power Tree & Battery Sled")
     (date "2026-12-27")
     (rev "Rev A")
     (company "Solisona Open Hardware (AGPL-3.0-or-later)")
@@ -285,6 +285,156 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Device:D_TVS"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "D"
+			(at 0 2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "D_TVS"
+			(at 0 -2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Bidirectional transient-voltage-suppression diode"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "diode TVS thyrector"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "D_TVS_0_1"
+			(polyline
+				(pts
+					(xy -2.54 1.27) (xy -2.54 -1.27) (xy 2.54 1.27) (xy 2.54 -1.27) (xy -2.54 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.508 1.27) (xy 0 1.27) (xy 0 -1.27) (xy -0.508 -1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 0) (xy -1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "D_TVS_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "A1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 (symbol "power:GND"
 		(power)
 		(pin_numbers
@@ -376,6 +526,428 @@
 					)
 				)
 				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Transistor_FET:TP0610T"
+		(pin_names
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "Q"
+			(at 5.08 1.905 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TP0610T"
+			(at 5.08 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 5.08 -1.905 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(italic yes)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "http://www.vishay.com/docs/70209/70209.pdf"
+			(at 5.08 -3.81 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Description" "-0.18A Id, -60V Vds, P-Channel MOSFET, SOT-23"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "P-Channel MOSFET"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "SOT?23*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "TP0610T_0_1"
+			(polyline
+				(pts
+					(xy 0.254 1.905) (xy 0.254 -1.905)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.254 0) (xy -2.54 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 2.286) (xy 0.762 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 1.778) (xy 3.302 1.778) (xy 3.302 -1.778) (xy 0.762 -1.778)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 0.508) (xy 0.762 -0.508)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 -1.27) (xy 0.762 -2.286)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 1.651 0)
+				(radius 2.794)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.286 0) (xy 1.27 0.381) (xy 1.27 -0.381) (xy 2.286 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 2.54) (xy 2.54 1.778)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 2.54 1.778)
+				(radius 0.254)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center 2.54 -1.778)
+				(radius 0.254)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.794 -0.508) (xy 2.921 -0.381) (xy 3.683 -0.381) (xy 3.81 -0.254)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.302 -0.381) (xy 2.921 0.254) (xy 3.683 0.254) (xy 3.302 -0.381)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "TP0610T_1_1"
+			(pin input line
+				(at -5.08 0 0)
+				(length 2.54)
+				(name "G"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 2.54 5.08 270)
+				(length 2.54)
+				(name "D"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 2.54 -5.08 90)
+				(length 2.54)
+				(name "S"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:R"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "R"
+			(at 2.032 0 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "R"
+			(at 0 0 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at -1.778 0 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -730,130 +1302,6 @@
       )
     )
   )
-(symbol "Device:R"
-		(pin_numbers
-			(hide yes)
-		)
-		(pin_names
-			(offset 0)
-		)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(property "Reference" "R"
-			(at 2.032 0 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "R"
-			(at 0 0 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at -1.778 0 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "ki_keywords" "R res resistor"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "ki_fp_filters" "R_*"
-			(at 0 0 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(symbol "R_0_1"
-			(rectangle
-				(start -1.016 -2.54)
-				(end 1.016 2.54)
-				(stroke
-					(width 0.254)
-					(type default)
-				)
-				(fill
-					(type none)
-				)
-			)
-		)
-		(symbol "R_1_1"
-			(pin passive line
-				(at 0 3.81 270)
-				(length 1.27)
-				(name "~"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "1"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 0 -3.81 90)
-				(length 1.27)
-				(name "~"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "2"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-		)
-		(embedded_fonts no)
-	)
 (symbol "solisona-wearable:TPS62840YBG"
     (pin_names (offset 1.016))
     (exclude_from_sim no)
@@ -1142,7 +1590,7 @@
       )
     )
   )
-  (label "VBAT_IN" (at 24.13 63.50 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1edfec94-f3b1-54bf-ac42-11936b5faef5"))
+  (label "VBAT_RAW" (at 24.13 63.50 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0caaff22-4b8f-5a57-8cf8-946fff93fe8b"))
   (symbol
     (lib_id "power:PWR_FLAG")
     (at 27.94 58.42 0)
@@ -1166,7 +1614,173 @@
       )
     )
   )
-  (hierarchical_label "SLED_ID" (shape output) (at 24.13 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2a27d524-f5f5-53af-8731-f604e444b34c"))
+  (symbol
+    (lib_id "Device:D_TVS")
+    (at 45.72 52.07 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "25f7c4e6-e4b8-5193-a45b-dcf5f092b950")
+    (property "Reference" "D2" (at 40.72 51.07 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TPD1E10B06" (at 50.72 53.07 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_0402_1005Metric" (at 45.72 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 45.72 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "70c06881-1bb5-5857-8ff0-c27ac4007040"))
+    (pin "2" (uuid "f34faf5e-e76e-5301-adff-659f02f0e87c"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "D2")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 45.72 44.45 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "42250269-963c-505a-b8e1-d3b8da5162b2")
+    (property "Reference" "#PWR004" (at 45.72 40.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 45.72 47.45 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 45.72 44.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 45.72 44.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "b4992384-4dd0-5a3e-a52d-a85c00ceab88"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "#PWR004")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Transistor_FET:TP0610T")
+    (at 59.69 62.23 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "35cd19b4-8310-5d72-ad34-e911a2c9b6bc")
+    (property "Reference" "Q1" (at 56.69 55.23 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "Si2365EDS" (at 56.69 58.23 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "b7ce0900-1e7c-501d-ad14-5a2a7511b44f"))
+    (pin "3" (uuid "ac0dcf5b-fe01-562d-8eb3-f928bcee1450"))
+    (pin "2" (uuid "d182b0b0-ce2b-5e73-bbf8-b51c1727257d"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "Q1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 59.69 72.39 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "4084e09f-3934-5c7b-b682-6671c0eb9770")
+    (property "Reference" "#PWR006" (at 59.69 68.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 59.69 75.39 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 59.69 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 59.69 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "c26e812f-fbab-5a48-afa1-37a3eb07e3cc"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "#PWR006")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:R")
+    (at 30.48 96.52 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "b5095594-7028-5096-88d6-44424bace8de")
+    (property "Reference" "R12" (at 30.48 93.02 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "10k" (at 30.48 100.02 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 30.48 96.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 30.48 96.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "82255e20-316e-5cba-82c0-d8cb5c422806"))
+    (pin "2" (uuid "23474053-d81c-5cd1-a087-44e38864a1d2"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "R12")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:D_TVS")
+    (at 41.91 107.95 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8cc00bc0-0fed-5eb5-98f3-18d4d2c27871")
+    (property "Reference" "D3" (at 36.91 106.95 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "TPD1E10B06" (at 47.91 108.95 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Diode_SMD:D_0402_1005Metric" (at 41.91 107.95 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 41.91 107.95 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "70af3df4-0fe7-5b86-b6e0-847ed600c858"))
+    (pin "2" (uuid "5128eb24-3441-5281-9454-9c17bde22dde"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "D3")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 41.91 106.68 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "a2613025-6741-538c-99c3-f4e71f6007f2")
+    (property "Reference" "#PWR009" (at 41.91 102.87 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 41.91 109.68 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 41.91 106.68 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 41.91 106.68 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "552c00bc-2419-5f81-94de-267b7283256f"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "#PWR009")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "SLED_ID" (shape output) (at 20.32 96.52 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2129157e-a256-5a34-99f1-3771d145d26b"))
   (symbol
     (lib_id "power:GND")
     (at 33.02 73.66 0)
@@ -1175,16 +1789,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "dfc12bd3-6d81-557e-aafc-81221065ef79")
-    (property "Reference" "#PWR003" (at 33.02 69.85 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "78fdd353-97d2-5ca2-a9aa-26b79a899a8e")
+    (property "Reference" "#PWR010" (at 33.02 69.85 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 33.02 76.66 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 33.02 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 33.02 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "35b577c0-8028-5c83-bb7c-091556ce1e85"))
+    (pin "1" (uuid "94399fe8-033d-57e9-9225-53c895bb64e9"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR003")
+          (reference "#PWR010")
           (unit 1)
         )
       )
@@ -1198,16 +1812,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "36710d2f-0506-5cdc-803b-449162e04c2d")
-    (property "Reference" "#FLG004" (at 33.02 69.85 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "72d03479-ac6c-5310-adcb-ba74d1fd879b")
+    (property "Reference" "#FLG011" (at 33.02 69.85 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "PWR_FLAG" (at 33.02 70.66 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 33.02 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 33.02 73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "460541c3-9914-5d82-baa8-3d828d9274fb"))
+    (pin "1" (uuid "f509d1d8-f170-563c-8bc1-f9343b77a470"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#FLG004")
+          (reference "#FLG011")
           (unit 1)
         )
       )
@@ -1215,19 +1829,19 @@
   )
   (symbol
     (lib_id "Device:C")
-    (at 58.42 76.20 0)
+    (at 73.66 76.20 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "3a46aa9b-91a2-5b19-b8f0-7281c210fc26")
-    (property "Reference" "C1" (at 61.42 74.70 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "10uF 6.3V" (at 61.42 77.70 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 58.42 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "~" (at 58.42 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "8b9862cd-e82e-5264-92e9-44aa707cb762"))
-    (pin "2" (uuid "2b4bdfd4-984c-57ec-8779-458f2cfb70bd"))
+    (uuid "e9b276a7-c114-55d8-b607-7a7bfafd8279")
+    (property "Reference" "C1" (at 76.66 74.70 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "10uF 6.3V" (at 76.66 77.70 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 73.66 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 73.66 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "6d334020-bc84-5acc-ac62-4c5a8a773d1b"))
+    (pin "2" (uuid "5fbc1280-f58c-5c4e-b67e-4974be6e8216"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1237,24 +1851,48 @@
       )
     )
   )
+  (label "VBAT_IN" (at 68.58 59.69 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c6e73db0-d1da-5c7c-a69a-7bbaca5fbeed"))
   (symbol
-    (lib_id "power:GND")
-    (at 58.42 83.82 0)
+    (lib_id "power:PWR_FLAG")
+    (at 68.58 54.61 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "4084e09f-3934-5c7b-b682-6671c0eb9770")
-    (property "Reference" "#PWR006" (at 58.42 80.01 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Value" "GND" (at 58.42 86.82 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 58.42 83.82 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (property "Datasheet" "~" (at 58.42 83.82 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "c26e812f-fbab-5a48-afa1-37a3eb07e3cc"))
+    (uuid "d170cef5-4525-5e3d-9fc6-e36b106afce1")
+    (property "Reference" "#FLG013" (at 68.58 50.80 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "PWR_FLAG" (at 68.58 51.61 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 68.58 54.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 68.58 54.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "32cfac9a-af96-5cea-8f11-4c260ddd0eed"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR006")
+          (reference "#FLG013")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 73.66 83.82 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "c3f7e3b7-b786-50cd-8f5b-fed35911580f")
+    (property "Reference" "#PWR014" (at 73.66 80.01 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 73.66 86.82 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 73.66 83.82 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 73.66 83.82 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "b33faba6-9ab7-5bfc-ae0d-97c063808a9c"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
+          (reference "#PWR014")
           (unit 1)
         )
       )
@@ -1268,13 +1906,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "0567810c-a99e-54c4-af98-681443dc70b5")
+    (uuid "62260dae-9b92-5dd8-b261-965aff2f7587")
     (property "Reference" "L1" (at 86.36 48.07 0) (effects (font (size 1.27 1.27))))
     (property "Value" "2.2uH 1A" (at 86.36 56.07 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Inductor_SMD:L_0603_1608Metric" (at 86.36 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 86.36 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "899505ef-b5c3-5219-ac84-671697dd859d"))
-    (pin "2" (uuid "e4ceb349-6ffa-51a1-bea7-937bd60c6644"))
+    (pin "1" (uuid "1a834de1-2e65-562b-a602-eb794f3c3624"))
+    (pin "2" (uuid "0fe66852-294f-5dc3-aa7b-567a572d22f1"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1292,17 +1930,17 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "bf10b479-e1b0-5c6c-a137-b69db253cebb")
+    (uuid "b2b9dc0a-1928-5a08-8b30-2186be37bbaf")
     (property "Reference" "U1" (at 96.14 61.39 0) (effects (font (size 1.27 1.27))))
     (property "Value" "TPS61099YFF" (at 112.14 61.39 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Footprint" "Package_BGA:Texas_DSBGA-6_0.855x1.255mm_Layout2x3_P0.4mm_LevelC" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "A1" (uuid "e3cc9b01-c512-5328-b4ed-01dc6dcf3fb2"))
-    (pin "C1" (uuid "526dba46-c969-52d3-b2d8-810795269d6a"))
-    (pin "B1" (uuid "0c40a65f-6f83-5ec8-b363-9ce0b48f97d0"))
-    (pin "B2" (uuid "8bbab5b9-6f8a-5279-8141-04d43dbd2253"))
-    (pin "C2" (uuid "6f84c8c2-7ac3-50fc-9d28-17226207a211"))
-    (pin "A2" (uuid "ef5a3e0a-da4f-552d-ad7f-5c1422c313b7"))
+    (pin "A1" (uuid "b16855c1-0fbb-5a5a-a6ab-8e88acd4e594"))
+    (pin "C1" (uuid "4221b2ba-6f18-51ea-a216-9935941db33e"))
+    (pin "B1" (uuid "4f913fc8-4141-53e8-9637-a8b1b92d6772"))
+    (pin "B2" (uuid "d3ad2cf3-944d-5d5c-875c-54ce1bf56931"))
+    (pin "C2" (uuid "5fe3f21d-f3cd-574d-a8e9-13439914eea0"))
+    (pin "A2" (uuid "912d316c-8c2e-5e98-a297-d903a4652734"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1320,22 +1958,22 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "a2613025-6741-538c-99c3-f4e71f6007f2")
-    (property "Reference" "#PWR009" (at 104.14 83.82 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "5df1f84f-500d-50d2-bdf3-3ae3c15dd0be")
+    (property "Reference" "#PWR017" (at 104.14 83.82 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 104.14 90.63 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 104.14 87.63 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 104.14 87.63 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "552c00bc-2419-5f81-94de-267b7283256f"))
+    (pin "1" (uuid "ac907074-dab2-5a58-92b8-6521e776549a"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR009")
+          (reference "#PWR017")
           (unit 1)
         )
       )
     )
   )
-  (hierarchical_label "VBUS_INT" (shape output) (at 167.64 69.85 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b236e0f0-d9d8-5d4c-a137-d5b94655ee33"))
+  (hierarchical_label "VBUS_INT" (shape output) (at 167.64 69.85 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "28545f16-b508-5736-9898-c9fb0d2a4e30"))
   (symbol
     (lib_id "Device:R")
     (at 128.27 82.55 0)
@@ -1344,13 +1982,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "88f97c43-d39f-531c-9eb1-39f8d64fa501")
+    (uuid "ec67b398-6e79-5c59-9753-d6f1a66985e6")
     (property "Reference" "R1" (at 131.27 81.55 0) (effects (font (size 1.27 1.27))))
     (property "Value" "1.10M 1%" (at 131.27 84.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 128.27 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 128.27 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "b95dab80-4e31-5357-815a-b20c6e8bb159"))
-    (pin "2" (uuid "49bc6912-d6b1-561a-9ef3-559b46470a49"))
+    (pin "1" (uuid "500e14fc-147b-55cd-a30b-47281ebeea70"))
+    (pin "2" (uuid "f81bb1bf-8aa4-5a3b-bca9-d29705590af8"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1368,13 +2006,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "2dd61b15-df53-54fd-9678-a7ac8e183d6b")
+    (uuid "0a35d207-6f42-54c1-9f6f-7dc126cc2b65")
     (property "Reference" "R2" (at 131.27 96.79 0) (effects (font (size 1.27 1.27))))
     (property "Value" "1.00M 1%" (at 131.27 99.79 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 128.27 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 128.27 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "99519a6e-fdf8-578e-94db-399a0192278f"))
-    (pin "2" (uuid "2360e49f-040a-5082-8421-f473c266d1ed"))
+    (pin "1" (uuid "a1ba4d02-d754-5d75-a6b4-1d03031deb49"))
+    (pin "2" (uuid "64a1fde1-efb9-5376-a7a2-d267e36ebf9b"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1392,16 +2030,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "be44379b-c532-51b4-a3b3-a314da14c0e3")
-    (property "Reference" "#PWR012" (at 128.27 101.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "1cb5838d-da49-5859-acb2-8b235e223006")
+    (property "Reference" "#PWR020" (at 128.27 101.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 128.27 108.41 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 128.27 105.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 128.27 105.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "4a097d57-a2e2-5df2-92a3-b3c4fb7d2008"))
+    (pin "1" (uuid "8f6895b1-1c89-53dd-aca4-686a3378c3fb"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR012")
+          (reference "#PWR020")
           (unit 1)
         )
       )
@@ -1415,13 +2053,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "2dc2d79d-70d3-5908-8140-f4a081c20efd")
+    (uuid "9194e0c3-3c5e-5f70-bb19-3f0ecf6a8cf7")
     (property "Reference" "C2" (at 151.59 81.55 0) (effects (font (size 1.27 1.27))))
     (property "Value" "10uF 6.3V" (at 151.59 84.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 148.59 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 148.59 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "4d3486c0-d409-5ffa-8ed0-0a94c8f1ab19"))
-    (pin "2" (uuid "2fad5490-2234-5332-9395-d1b450ed3688"))
+    (pin "1" (uuid "fac53819-9fd4-5097-92d6-d973f1faa0fc"))
+    (pin "2" (uuid "f26bda14-9734-5439-b89b-7f0826e91125"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1439,13 +2077,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "ceac9b9e-c5bc-5468-93d6-27c63320aed6")
+    (uuid "9de8f5db-47d6-5ae9-ac28-0d4759e2d0e9")
     (property "Reference" "C3" (at 165.56 81.55 0) (effects (font (size 1.27 1.27))))
     (property "Value" "22uF 6.3V" (at 165.56 84.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0603_1608Metric" (at 162.56 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 162.56 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "f41321fe-ad33-5d5c-8158-851f74124646"))
-    (pin "2" (uuid "5f173c74-885b-52a0-8530-ec0ae720a6ff"))
+    (pin "1" (uuid "b5e59195-5a76-5deb-a903-9a459c356181"))
+    (pin "2" (uuid "92d7c462-cba7-5c51-9ade-94887865e400"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1463,16 +2101,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "158a1785-f81c-59c2-96cb-fd52be856bb0")
-    (property "Reference" "#PWR015" (at 148.59 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "42aef64c-a79e-5938-8dd4-e6a2e557167b")
+    (property "Reference" "#PWR023" (at 148.59 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 148.59 93.17 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 148.59 90.17 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 148.59 90.17 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "8f18f28d-31ba-566d-831a-a4eee23d5f16"))
+    (pin "1" (uuid "59101aa7-3c1b-538a-9b81-f3ee6d890936"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR015")
+          (reference "#PWR023")
           (unit 1)
         )
       )
@@ -1486,23 +2124,23 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "8d27f3a2-8a61-5dc3-8c8a-ce6f1628c2fe")
-    (property "Reference" "#PWR016" (at 162.56 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "1c2c5546-93bd-516a-876f-805a395b32b1")
+    (property "Reference" "#PWR024" (at 162.56 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 162.56 93.17 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 162.56 90.17 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 162.56 90.17 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "48f3919f-eeee-53dc-bce1-fa3388dd0852"))
+    (pin "1" (uuid "9c3e7de3-428d-539e-a58a-e22992241445"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR016")
+          (reference "#PWR024")
           (unit 1)
         )
       )
     )
   )
-  (rectangle (start 195.58 30.48) (end 396.24 110.49) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "f10af68b-4e18-55f8-a737-938a8eea2548"))
-  (text "2. 1.8V DIGITAL / RF RAIL — TPS62840YBG (60 nA Iq, VSET=GND -> 1.80V)" (exclude_from_sim no) (at 199.39 33.02 0) (effects (font (size 1.45 1.45) (bold yes)) (justify left top)) (uuid "0ad0db6d-a461-5fa4-8fc9-f597101fa02e"))
+  (rectangle (start 195.58 30.48) (end 396.24 110.49) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "52af5327-3d09-57ae-b6c8-9a0074ce1b6e"))
+  (text "2. 1.8V DIGITAL / RF RAIL — TPS62840YBG (60 nA Iq, VSET=GND -> 1.80V)" (exclude_from_sim no) (at 199.39 33.02 0) (effects (font (size 1.45 1.45) (bold yes)) (justify left top)) (uuid "76f5efff-1197-5573-ad08-b7d2b6bb8651"))
   (symbol
     (lib_id "solisona-wearable:TPS62840YBG")
     (at 260.35 66.04 0)
@@ -1511,17 +2149,17 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "0db47843-7efa-5ca8-9246-ec1e41701761")
+    (uuid "11b7b7ca-419c-575d-8da1-88a1c3560ca3")
     (property "Reference" "U2" (at 252.35 56.04 0) (effects (font (size 1.27 1.27))))
     (property "Value" "TPS62840YBG" (at 268.35 56.04 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Footprint" "Package_BGA:Texas_DSBGA-6_0.855x1.255mm_Layout2x3_P0.4mm_LevelC" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "B1" (uuid "c8402b75-cc90-5832-b6b8-c48afac9eaf6"))
-    (pin "C1" (uuid "8a413f9f-4a51-5e44-a741-87dc2fcabb80"))
-    (pin "B2" (uuid "9b5fd524-dc7b-5474-872f-2a316b3f628a"))
-    (pin "A2" (uuid "3c35d78f-0d8b-5bdd-98e0-473cae490653"))
-    (pin "C2" (uuid "0e12bfb1-4020-538a-bbfd-fc60cadf21ba"))
-    (pin "A1" (uuid "ba062886-5cf6-5073-9013-57744370ef6f"))
+    (pin "B1" (uuid "64b8fbfc-9de6-54fd-acdc-b516b1f1b550"))
+    (pin "C1" (uuid "925cb603-cf98-5d50-a7f1-0f4076a3d1c4"))
+    (pin "B2" (uuid "1d15664b-716c-5b81-b462-0f4b782b3de9"))
+    (pin "A2" (uuid "80b5ddfc-d2ac-500a-848c-6346a547fc32"))
+    (pin "C2" (uuid "4b615665-23e5-50b5-8a54-0b4bf20d8995"))
+    (pin "A1" (uuid "fec9b355-5d92-5911-8be4-ff94ad574e07"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1531,7 +2169,8 @@
       )
     )
   )
-  (label "VBUS_INT" (at 209.55 63.50 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "69a05dd8-4801-5437-abf0-5c336776cc8a"))
+  (label "VBUS_INT" (at 209.55 63.50 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2889d47c-9201-55e4-b6a1-142539eb1d03"))
+  (label "1V8_ANA" (at 236.22 68.58 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8f1f6fbc-76df-585d-937a-a859a6d3793c"))
   (symbol
     (lib_id "Device:C")
     (at 223.52 77.47 0)
@@ -1540,13 +2179,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "cd747468-fac5-5b68-ae85-fe79b2092f3a")
+    (uuid "f1160dfc-ce0f-591a-a075-a3573223e554")
     (property "Reference" "C4" (at 226.52 76.47 0) (effects (font (size 1.27 1.27))))
     (property "Value" "4.7uF 6.3V" (at 226.52 79.47 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 223.52 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "554b608d-6e1f-522d-b6d9-7d7e0e1d3d04"))
-    (pin "2" (uuid "3cce618b-b033-59b6-8f1f-3b9a3cce6492"))
+    (pin "1" (uuid "f5ce9110-20b3-55ad-bea2-73dd846847c9"))
+    (pin "2" (uuid "018168e0-9a2d-51a4-842d-0a3c909e24cd"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1564,16 +2203,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "6a3da458-da0e-5f82-a0ee-f726fd937afe")
-    (property "Reference" "#PWR019" (at 223.52 81.28 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "485fdb75-dec5-5cf0-a697-5fb5dbd212b7")
+    (property "Reference" "#PWR027" (at 223.52 81.28 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 223.52 88.09 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 223.52 85.09 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 85.09 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "80f5331a-a17c-5a8e-9f17-6d2a23e2b3b0"))
+    (pin "1" (uuid "5455992d-f94c-52c0-a0eb-3a1115b58174"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR019")
+          (reference "#PWR027")
           (unit 1)
         )
       )
@@ -1587,16 +2226,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "1cb5838d-da49-5859-acb2-8b235e223006")
-    (property "Reference" "#PWR020" (at 260.35 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "526fb39f-e572-587f-9425-8c0d30098697")
+    (property "Reference" "#PWR028" (at 260.35 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 260.35 84.28 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 260.35 81.28 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 260.35 81.28 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "8f6895b1-1c89-53dd-aca4-686a3378c3fb"))
+    (pin "1" (uuid "2184ac89-bee8-5986-ba22-054cab3989cd"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR020")
+          (reference "#PWR028")
           (unit 1)
         )
       )
@@ -1610,13 +2249,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "2b89d407-fa60-5322-b6c9-0fcc949074c3")
+    (uuid "cc6c1e09-8aa0-5a81-82dd-93212925d41b")
     (property "Reference" "L2" (at 294.64 59.50 0) (effects (font (size 1.27 1.27))))
     (property "Value" "2.2uH 0.8A" (at 294.64 67.50 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Inductor_SMD:L_0603_1608Metric" (at 294.64 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 294.64 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "33a3ade2-1dea-51ac-9e5e-f1496b5b327a"))
-    (pin "2" (uuid "026c2823-5e09-511c-90fa-d5b5f7258829"))
+    (pin "1" (uuid "f7e70533-1194-54d8-9ced-0e03d00d9f7c"))
+    (pin "2" (uuid "d48e86c6-e0e9-5c4c-b1fc-4bfd4901470a"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1626,7 +2265,7 @@
       )
     )
   )
-  (hierarchical_label "1V8_DIG" (shape output) (at 365.76 63.50 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "cb366c23-2fc7-562a-812f-98bb4e9c9e79"))
+  (hierarchical_label "1V8_DIG" (shape output) (at 365.76 63.50 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "14145fba-4658-5d59-8486-91e9d6baa7e9"))
   (symbol
     (lib_id "power:PWR_FLAG")
     (at 358.14 58.42 0)
@@ -1635,16 +2274,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "1eb863f4-1268-5aaa-8e72-e29d4d35ef65")
-    (property "Reference" "#FLG022" (at 358.14 54.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "a41a8d43-77e4-5359-b08b-747c384cae5a")
+    (property "Reference" "#FLG030" (at 358.14 54.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "PWR_FLAG" (at 358.14 55.42 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 358.14 58.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 358.14 58.42 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "d48e10a3-65a1-5c83-a60f-b83f6f790861"))
+    (pin "1" (uuid "e4b85a77-5bc4-5238-92f5-f22d7bd11344"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#FLG022")
+          (reference "#FLG030")
           (unit 1)
         )
       )
@@ -1658,16 +2297,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "42aef64c-a79e-5938-8dd4-e6a2e557167b")
-    (property "Reference" "#PWR023" (at 270.51 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "557ec0cf-f286-5cec-8fb1-431c8907c4bb")
+    (property "Reference" "#PWR031" (at 270.51 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 270.51 79.20 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 270.51 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 270.51 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "59101aa7-3c1b-538a-9b81-f3ee6d890936"))
+    (pin "1" (uuid "a783616d-71c8-51ab-bc18-b965503c9555"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR023")
+          (reference "#PWR031")
           (unit 1)
         )
       )
@@ -1681,13 +2320,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "84e82d98-cc54-5f0f-8b56-bd0fa9d43f8b")
+    (uuid "8863c1f0-c11e-5eba-8648-312d97477744")
     (property "Reference" "C5" (at 339.55 76.47 0) (effects (font (size 1.27 1.27))))
     (property "Value" "10uF 6.3V" (at 339.55 79.47 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 336.55 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 336.55 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "7d534ada-0faa-59ff-816a-374cfcaf8ed6"))
-    (pin "2" (uuid "bc249580-2df4-51a7-961d-7ef73aa0f691"))
+    (pin "1" (uuid "7d5a2f0a-f09a-5dca-81c6-57f13b962629"))
+    (pin "2" (uuid "32afa781-961e-5e21-aa8b-88c6b7a9cdb1"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1705,23 +2344,23 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "e5d84e5b-ab59-52ce-a281-0a1e2b043e16")
-    (property "Reference" "#PWR025" (at 336.55 81.28 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "e4b7fadf-5541-579b-9f80-6dbb2a1f57f9")
+    (property "Reference" "#PWR033" (at 336.55 81.28 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 336.55 88.09 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 336.55 85.09 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 336.55 85.09 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "b91be9e5-2f6a-5d11-bc33-9bdfb25a6d90"))
+    (pin "1" (uuid "c09c00cb-a714-5bc3-beef-daf6d0347a54"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR025")
+          (reference "#PWR033")
           (unit 1)
         )
       )
     )
   )
-  (rectangle (start 195.58 119.38) (end 396.24 199.39) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "c573700a-cd5c-5cd3-afa1-5a325795af68"))
-  (text "3. 0.9V ADAU1787 CORE RAIL — TPS62841YBG (60 nA Iq, R3=1.74k -> 0.90V)" (exclude_from_sim no) (at 199.39 123.19 0) (effects (font (size 1.45 1.45) (bold yes)) (justify left top)) (uuid "634eb2be-d704-525b-96e6-d4eba73059e5"))
+  (rectangle (start 195.58 119.38) (end 396.24 199.39) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "78e9af43-74cb-5c4d-9ec9-2d4efb578961"))
+  (text "3. 0.9V ADAU1787 CORE RAIL — TPS62841YBG (60 nA Iq, R3=1.74k -> 0.90V)" (exclude_from_sim no) (at 199.39 123.19 0) (effects (font (size 1.45 1.45) (bold yes)) (justify left top)) (uuid "f874dea8-f076-5728-a904-714a4c65307f"))
   (symbol
     (lib_id "solisona-wearable:TPS62841YBG")
     (at 260.35 156.21 0)
@@ -1730,17 +2369,17 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "d7720de6-46e9-5ec6-bb07-78e804f9e8e2")
+    (uuid "ecbd16ac-77b0-55b4-9249-63fe8fd7acfc")
     (property "Reference" "U3" (at 252.35 146.21 0) (effects (font (size 1.27 1.27))))
     (property "Value" "TPS62841YBG" (at 268.35 146.21 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Footprint" "Package_BGA:Texas_DSBGA-6_0.855x1.255mm_Layout2x3_P0.4mm_LevelC" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "B1" (uuid "49d94b06-c9cc-5bf6-9aa2-4a925964deee"))
-    (pin "C1" (uuid "6c05c99c-9dc5-5a96-8a6f-3d71304209f6"))
-    (pin "B2" (uuid "ad732582-c528-58cc-93f5-b5bfd21645a0"))
-    (pin "A2" (uuid "7bb1a6ef-8820-58ed-8758-d78820e1a05f"))
-    (pin "C2" (uuid "bdc9f88c-d095-5bd9-9d5f-91a239facf3c"))
-    (pin "A1" (uuid "c8821538-2b79-54d9-a6d5-07a8c0313024"))
+    (pin "B1" (uuid "8406ced7-edbd-57e6-84cf-dd5761d06f05"))
+    (pin "C1" (uuid "ede43558-c5e5-53b9-b455-1133cffce50c"))
+    (pin "B2" (uuid "8a600389-c985-56bf-990c-acbbbfa86ad7"))
+    (pin "A2" (uuid "be3fbc96-b945-5f46-8986-82cf2fcbffc2"))
+    (pin "C2" (uuid "c4d5bc8a-6d58-561d-ae8d-f217eb516f83"))
+    (pin "A1" (uuid "3446bf0d-8fb3-59b5-a703-991f464de0d3"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1750,7 +2389,8 @@
       )
     )
   )
-  (label "VBUS_INT" (at 209.55 153.67 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "62e2c63e-dcef-56ab-9572-f30b3ee0471e"))
+  (label "VBUS_INT" (at 209.55 153.67 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1de22cc0-712d-50c3-b4c7-c515fcc495cf"))
+  (label "1V8_ANA" (at 236.22 158.75 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3721a7f8-9249-52a0-b59d-f0a5df5bb2af"))
   (symbol
     (lib_id "Device:C")
     (at 223.52 167.64 0)
@@ -1759,13 +2399,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "b04eae5c-7967-51b2-8d5b-51420e0ce565")
+    (uuid "a53b84ef-f576-5ebc-8180-6b2e1d9ff207")
     (property "Reference" "C6" (at 226.52 166.64 0) (effects (font (size 1.27 1.27))))
     (property "Value" "4.7uF 6.3V" (at 226.52 169.64 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 223.52 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "56730341-da31-515e-873d-8e80b69972a1"))
-    (pin "2" (uuid "dc0b4ad0-ab65-5c31-b7f6-557f67b591bd"))
+    (pin "1" (uuid "32bebf39-995c-56ff-acc5-43de17f2b088"))
+    (pin "2" (uuid "e49ff69d-e9ac-5e68-a2be-33585210b654"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1783,16 +2423,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "526fb39f-e572-587f-9425-8c0d30098697")
-    (property "Reference" "#PWR028" (at 223.52 171.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "ae158c4d-c4f9-5884-a32f-7398bc1306b1")
+    (property "Reference" "#PWR036" (at 223.52 171.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 223.52 178.26 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 223.52 175.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 175.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "2184ac89-bee8-5986-ba22-054cab3989cd"))
+    (pin "1" (uuid "4e0928e7-a3f3-5f08-992e-f733064610de"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR028")
+          (reference "#PWR036")
           (unit 1)
         )
       )
@@ -1806,16 +2446,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "9b4ecda3-fdc3-5376-99d3-0ad3e6f1e759")
-    (property "Reference" "#PWR029" (at 260.35 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "11a10f81-a4cd-5ea6-ac1a-ae826d66387b")
+    (property "Reference" "#PWR037" (at 260.35 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 260.35 174.45 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 260.35 171.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 260.35 171.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "8ffc8e0f-9da8-5cd4-ade6-54d3a2da4686"))
+    (pin "1" (uuid "239b30bf-49db-5a21-9696-797e7014159e"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR029")
+          (reference "#PWR037")
           (unit 1)
         )
       )
@@ -1829,13 +2469,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "eeed88f7-77cd-598b-ae71-a8a6d4ac3653")
+    (uuid "8c688171-78f1-5944-b184-8ea20e8c8a64")
     (property "Reference" "L3" (at 294.64 149.67 0) (effects (font (size 1.27 1.27))))
     (property "Value" "2.2uH 0.8A" (at 294.64 157.67 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Inductor_SMD:L_0603_1608Metric" (at 294.64 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 294.64 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "c44c9197-f6ef-586e-91e6-e1c2ac472e5c"))
-    (pin "2" (uuid "7b179203-72a2-5ac1-866a-c9b3ae86ba6b"))
+    (pin "1" (uuid "59b1d5e4-ac8e-590c-8842-237c5d4e6893"))
+    (pin "2" (uuid "59ac48b6-e680-5ed2-a402-b120a50d5ffc"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1845,7 +2485,7 @@
       )
     )
   )
-  (hierarchical_label "0V9_CORE" (shape output) (at 365.76 153.67 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d9156c71-2cdd-5dfb-b0ff-502e2bbb7dd3"))
+  (hierarchical_label "0V9_CORE" (shape output) (at 365.76 153.67 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c8104058-6e36-5be4-9821-c2ffc7460b5d"))
   (symbol
     (lib_id "power:PWR_FLAG")
     (at 358.14 148.59 0)
@@ -1854,16 +2494,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "d8f59953-e384-5004-8f8c-c8370d848c0d")
-    (property "Reference" "#FLG031" (at 358.14 144.78 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "4220b2e4-7d9c-5bb8-9c02-85bd609d99ec")
+    (property "Reference" "#FLG039" (at 358.14 144.78 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "PWR_FLAG" (at 358.14 145.59 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 358.14 148.59 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 358.14 148.59 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "36a99103-d10d-5130-82f9-10e1ffef7b44"))
+    (pin "1" (uuid "7941fcf7-1f98-5fdd-ad4c-ff20d397e4da"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#FLG031")
+          (reference "#FLG039")
           (unit 1)
         )
       )
@@ -1877,13 +2517,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "7a17b1c6-6dfa-5ed9-a42e-32356bde0a06")
+    (uuid "8af5bffa-1dde-52fd-b79d-7f25587cefb8")
     (property "Reference" "R3" (at 288.75 172.99 0) (effects (font (size 1.27 1.27))))
     (property "Value" "1.74k 1%" (at 288.75 175.99 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 285.75 173.99 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 285.75 173.99 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "bd89385b-06d6-5196-96a6-508432ba9f04"))
-    (pin "2" (uuid "a1a8187d-885c-5cf2-8102-e33095047b4a"))
+    (pin "1" (uuid "e35ba8a7-673a-55e0-b6a2-2ed6794c5c15"))
+    (pin "2" (uuid "11166b40-33f3-51fa-bc38-e7f8253a054e"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1901,16 +2541,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "e4b7fadf-5541-579b-9f80-6dbb2a1f57f9")
-    (property "Reference" "#PWR033" (at 285.75 177.80 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "6d287571-0961-5bf9-9a5f-0f7c3a1fea81")
+    (property "Reference" "#PWR041" (at 285.75 177.80 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 285.75 184.61 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 285.75 181.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 285.75 181.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "c09c00cb-a714-5bc3-beef-daf6d0347a54"))
+    (pin "1" (uuid "e30fe0d7-8019-5905-8afd-a499013692c5"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR033")
+          (reference "#PWR041")
           (unit 1)
         )
       )
@@ -1924,13 +2564,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "57bb9b83-04f4-576b-8194-224cb0ee32d6")
+    (uuid "4e356783-1ae9-5eb1-8805-020b2d76032e")
     (property "Reference" "C7" (at 339.55 166.64 0) (effects (font (size 1.27 1.27))))
     (property "Value" "10uF 6.3V" (at 339.55 169.64 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 336.55 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 336.55 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "fbecc3b1-2f14-56d0-bde6-258cdcadc15a"))
-    (pin "2" (uuid "8019c967-2192-5840-a54e-95cd6ee8aa4f"))
+    (pin "1" (uuid "e33deba8-0db0-5740-b409-a7217681206f"))
+    (pin "2" (uuid "e7c352fd-7e25-569a-95ed-b2c698121dea"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1948,23 +2588,23 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "8ee51fc1-c453-5a3d-bcad-5b1ca2bd95ee")
-    (property "Reference" "#PWR035" (at 336.55 171.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "fec8bd2f-f8f4-5e0f-830c-aef162f7ebbf")
+    (property "Reference" "#PWR043" (at 336.55 171.45 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 336.55 178.26 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 336.55 175.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 336.55 175.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "81420a3a-397b-52df-b1b8-636e0be57b5e"))
+    (pin "1" (uuid "432548be-61ef-5a91-bae8-28176c323749"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR035")
+          (reference "#PWR043")
           (unit 1)
         )
       )
     )
   )
-  (rectangle (start 16.51 144.78) (end 177.80 234.95) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "89fc9493-1477-5784-b7c3-9da48f342179"))
-  (text "4. 1.8V ULTRA-LOW-NOISE ANALOG RAIL — TPS7A2018 (6.5 uVrms, 95 dB PSRR)" (exclude_from_sim no) (at 20.32 148.59 0) (effects (font (size 1.4 1.4) (bold yes)) (justify left top)) (uuid "a1d1885c-7daa-5cab-b6fa-88bc8d7b4f40"))
+  (rectangle (start 16.51 144.78) (end 177.80 234.95) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "c48a7bf1-bc35-5a30-89a8-54769582f9be"))
+  (text "4. 1.8V ULTRA-LOW-NOISE ANALOG RAIL — TPS7A2018 (6.5 uVrms, 95 dB PSRR)" (exclude_from_sim no) (at 20.32 148.59 0) (effects (font (size 1.4 1.4) (bold yes)) (justify left top)) (uuid "a23a1bae-9313-506e-b005-4288c4e8d119"))
   (symbol
     (lib_id "Regulator_Linear:TPS7A20xxxDQN")
     (at 80.01 180.34 0)
@@ -1973,16 +2613,16 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "38f09cf0-676a-5d99-b19c-0ec123a7d621")
+    (uuid "414a4eb8-0cca-54b5-bff5-06e2eaadaba3")
     (property "Reference" "U4" (at 72.01 170.34 0) (effects (font (size 1.27 1.27))))
     (property "Value" "TPS7A2018PDQNR" (at 88.01 170.34 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm" (at 80.01 180.34 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 80.01 180.34 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "4" (uuid "7813af80-1539-5251-a99b-a7543f70c017"))
-    (pin "3" (uuid "de9bc0f9-3edb-51ff-bc8f-5b7c95041ec5"))
-    (pin "2" (uuid "19cec50c-7407-5cb5-9e9e-8755c3276059"))
-    (pin "1" (uuid "718ebbd1-fb25-57a1-a2b7-9e82cbcc1a71"))
-    (pin "5" (uuid "d315095b-cfdb-5313-80dc-e57accef3013"))
+    (pin "4" (uuid "1aaecdc6-8c05-5d58-90e6-65e9ce31e1c7"))
+    (pin "3" (uuid "12e37f41-7cef-5d09-b464-029af3c2c3e2"))
+    (pin "2" (uuid "2d68d940-28be-5bf6-b399-e56d9ac09243"))
+    (pin "1" (uuid "d174e26e-0422-5e25-83b0-afc210e29b80"))
+    (pin "5" (uuid "885b63e7-a230-54e8-b100-0d7d6415f30f"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -1992,7 +2632,7 @@
       )
     )
   )
-  (label "VBUS_INT" (at 30.48 177.80 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1c9b6883-8d12-56ac-8f8c-b162e47aaf45"))
+  (label "VBUS_INT" (at 30.48 177.80 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "72736bc4-9c74-5050-86e3-13959a7b9f34"))
   (symbol
     (lib_id "Device:C")
     (at 44.45 191.77 0)
@@ -2001,13 +2641,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "edac96a8-0cb9-5743-8b47-4f78a319084d")
+    (uuid "67422eba-4a1b-504f-8aef-4562d70a6145")
     (property "Reference" "C8" (at 47.45 190.77 0) (effects (font (size 1.27 1.27))))
     (property "Value" "1uF 6.3V" (at 47.45 193.77 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 44.45 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 44.45 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "7d65034e-276b-57fe-a050-dd36e674f72b"))
-    (pin "2" (uuid "e2744f28-9eb2-5dd4-8c42-5cdc05f5c8a1"))
+    (pin "1" (uuid "0a38a325-5a52-5bf4-b174-bfaa1458a48a"))
+    (pin "2" (uuid "c632a125-e0ad-5535-a764-d3f93d24269c"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -2025,16 +2665,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "05b20302-78b5-5d62-bcb0-034cdfa5de3e")
-    (property "Reference" "#PWR038" (at 44.45 195.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "07414ceb-c1fc-5cc3-abc5-a34700d2b7f4")
+    (property "Reference" "#PWR046" (at 44.45 195.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 44.45 202.39 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 44.45 199.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 44.45 199.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "2afad946-5d7b-5c4b-b6f8-40809847dacc"))
+    (pin "1" (uuid "bbd2e489-46e9-54c7-b47d-728ea6320042"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR038")
+          (reference "#PWR046")
           (unit 1)
         )
       )
@@ -2048,16 +2688,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "e81dd930-c0e0-555c-90a0-564577fe8511")
-    (property "Reference" "#PWR039" (at 80.01 189.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "6576d2d3-1f13-539c-b0a1-55014c3f4f82")
+    (property "Reference" "#PWR047" (at 80.01 189.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 80.01 196.04 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 80.01 193.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 80.01 193.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "fc3c723d-5f18-51f1-9aba-8823a2f01b1a"))
+    (pin "1" (uuid "713c25e0-546d-5a3c-abc3-ee173a6ddcfa"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR039")
+          (reference "#PWR047")
           (unit 1)
         )
       )
@@ -2071,22 +2711,22 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "bff921ed-9b14-5f4d-8f12-1ec3848bdafd")
-    (property "Reference" "#PWR040" (at 82.55 189.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "e9a692d3-0607-57e7-9a92-c17a9fc00ea7")
+    (property "Reference" "#PWR048" (at 82.55 189.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 82.55 196.04 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 82.55 193.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 82.55 193.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "0b15f496-5de5-531f-828d-c84c51266dec"))
+    (pin "1" (uuid "b887c5c2-e6b8-5108-bfee-a4e374e29219"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR040")
+          (reference "#PWR048")
           (unit 1)
         )
       )
     )
   )
-  (hierarchical_label "1V8_ANA" (shape output) (at 162.56 177.80 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "e6e43311-6078-52d1-b287-3d9590139b86"))
+  (hierarchical_label "1V8_ANA" (shape output) (at 162.56 177.80 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c5df7a94-2a77-5014-b86b-489f014d6922"))
   (symbol
     (lib_id "Device:C")
     (at 111.76 191.77 0)
@@ -2095,13 +2735,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "2509376a-2615-5c52-84ed-e0f6af37ee8a")
+    (uuid "6fd419e0-1d3a-5c18-8157-7628cea34525")
     (property "Reference" "C9" (at 114.76 190.77 0) (effects (font (size 1.27 1.27))))
     (property "Value" "1uF 6.3V" (at 114.76 193.77 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 111.76 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 111.76 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "987c625e-52e2-52fd-9fc4-99b72d307519"))
-    (pin "2" (uuid "baf6cd6a-3faa-566e-8705-cdfe59c86844"))
+    (pin "1" (uuid "4ff605ec-1f1a-58b3-883f-664bd684bb70"))
+    (pin "2" (uuid "20c99b06-c209-532b-a4f5-bda2e0bd34d2"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -2119,23 +2759,23 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "5f8d475b-c992-54e7-92f2-2a323715365d")
-    (property "Reference" "#PWR042" (at 111.76 195.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "f3c10dbd-1841-53b1-833f-a8d9f8790c1d")
+    (property "Reference" "#PWR050" (at 111.76 195.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 111.76 202.39 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 111.76 199.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 111.76 199.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "27544d18-c0c2-5b7b-b7d8-c6c46b860665"))
+    (pin "1" (uuid "587145ec-e285-505a-a9e8-44bd25f5f822"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR042")
+          (reference "#PWR050")
           (unit 1)
         )
       )
     )
   )
-  (rectangle (start 195.58 209.55) (end 295.91 271.78) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "32fc9333-bebc-5f99-8cdb-39697b8fb472"))
-  (text "5. BATTERY VOLTAGE SENSE (LOW-BATTERY SAFEMUTE TRIGGER)" (exclude_from_sim no) (at 199.39 213.36 0) (effects (font (size 1.45 1.45) (bold yes)) (justify left top)) (uuid "313a62bc-bc4c-55bb-835e-b8bcc4453349"))
+  (rectangle (start 195.58 209.55) (end 295.91 271.78) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "ede1ecea-32f0-5c90-bf9d-a834fec2527c"))
+  (text "5. BATTERY VOLTAGE SENSE (LOW-BATTERY SAFEMUTE TRIGGER)" (exclude_from_sim no) (at 199.39 213.36 0) (effects (font (size 1.45 1.45) (bold yes)) (justify left top)) (uuid "ccb0fab1-541a-58c7-a68e-9c87eca748ee"))
   (symbol
     (lib_id "Device:R")
     (at 250.19 232.41 0)
@@ -2144,13 +2784,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "835a8663-e17d-58ab-90e6-5aa254efde1c")
+    (uuid "ae6959af-79fe-52af-9926-8ccf4fc70281")
     (property "Reference" "R4" (at 253.19 231.41 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "1.00M 1%" (at 253.19 234.41 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "2.00M 1%" (at 253.19 234.41 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 250.19 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 250.19 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "1b35d6a4-90a3-5294-baae-6ae3417fab13"))
-    (pin "2" (uuid "a541ce31-de8c-55d3-b741-78ede037756e"))
+    (pin "1" (uuid "42c83cd6-66f4-5bcc-81e9-e6546e27db52"))
+    (pin "2" (uuid "fbff3628-4556-5310-b6ff-7cdfb762a6bf"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -2168,13 +2808,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "9f83ab56-2050-5dab-ba63-d2714a1e39fa")
+    (uuid "bfe000d1-227f-59b2-8002-b56303b75217")
     (property "Reference" "R5" (at 253.19 249.19 0) (effects (font (size 1.27 1.27))))
     (property "Value" "1.00M 1%" (at 253.19 252.19 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 250.19 250.19 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 250.19 250.19 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "da68efaf-19ab-51a3-a095-4627476c752d"))
-    (pin "2" (uuid "6896ae2e-e958-5858-a1c0-d024d865a1d2"))
+    (pin "1" (uuid "da9a9a37-7f96-5eea-bc30-725c9447564e"))
+    (pin "2" (uuid "090576a9-3b15-592c-9590-a24c87ef358f"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -2184,8 +2824,8 @@
       )
     )
   )
-  (label "VBAT_IN" (at 224.79 228.60 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8e0989d3-65dd-5349-b5b8-55038f130ba6"))
-  (hierarchical_label "BATT_ADC" (shape output) (at 288.29 241.30 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "7e05216f-5438-5efd-a5a5-3e8c06be35f0"))
+  (label "VBAT_IN" (at 224.79 228.60 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d9b1aa63-8244-5e05-9bec-979c846fe7b0"))
+  (hierarchical_label "BATT_ADC" (shape output) (at 288.29 241.30 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3dd07d61-e66c-5343-b545-5367a9a4a4dd"))
   (symbol
     (lib_id "Device:C")
     (at 271.78 251.46 0)
@@ -2194,13 +2834,13 @@
     (in_bom yes)
     (on_board yes)
     (dnp no)
-    (uuid "fd63ed7d-3f26-51d3-89f0-8b32171686bf")
+    (uuid "5a11e758-ed9c-5387-aa1b-f6e39165f1a7")
     (property "Reference" "C10" (at 274.78 250.46 0) (effects (font (size 1.27 1.27))))
     (property "Value" "100nF" (at 274.78 253.46 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 271.78 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 271.78 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "52fc2243-92cc-5175-956d-ad52ab962707"))
-    (pin "2" (uuid "4990c582-1af2-58fd-b9a8-82358cd3c931"))
+    (pin "1" (uuid "f254c27a-ffe5-589e-85d2-d64192cf0983"))
+    (pin "2" (uuid "77b77c3b-43c9-5f8d-bbcc-28dd6182028c"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
@@ -2218,16 +2858,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "07414ceb-c1fc-5cc3-abc5-a34700d2b7f4")
-    (property "Reference" "#PWR046" (at 271.78 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "4aa1eecf-1216-56b9-ac5b-fa49b5578cea")
+    (property "Reference" "#PWR054" (at 271.78 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 271.78 262.08 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 271.78 259.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 271.78 259.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "bbd2e489-46e9-54c7-b47d-728ea6320042"))
+    (pin "1" (uuid "7a22c965-e7e9-5723-8403-35b5dbb1f14a"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR046")
+          (reference "#PWR054")
           (unit 1)
         )
       )
@@ -2241,16 +2881,16 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "6576d2d3-1f13-539c-b0a1-55014c3f4f82")
-    (property "Reference" "#PWR047" (at 250.19 254.00 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (uuid "e144186d-6444-5958-a25b-478a80fad750")
+    (property "Reference" "#PWR055" (at 250.19 254.00 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "GND" (at 250.19 260.81 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 250.19 257.81 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 250.19 257.81 0) (effects (font (size 1.27 1.27)) (hide yes)))
-    (pin "1" (uuid "713c25e0-546d-5a3c-abc3-ee173a6ddcfa"))
+    (pin "1" (uuid "99fea2ac-437c-58bd-a5bd-d09969cbde1b"))
     (instances
       (project "solisona-wearable"
         (path "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c"
-          (reference "#PWR047")
+          (reference "#PWR055")
           (unit 1)
         )
       )
@@ -2259,119 +2899,128 @@
   (wire (pts (xy 24.13 63.50) (xy 27.94 63.50)) (stroke (width 0) (type default)) (uuid "c654bf66-921d-5cee-8e66-c642048dd41f"))
   (wire (pts (xy 27.94 63.50) (xy 33.02 63.50)) (stroke (width 0) (type default)) (uuid "64227299-f768-5bb3-8da6-00166d9b50e2"))
   (wire (pts (xy 27.94 58.42) (xy 27.94 63.50)) (stroke (width 0) (type default)) (uuid "7d86b420-4b3d-5734-b9d2-2ea532f34d35"))
-  (wire (pts (xy 24.13 66.04) (xy 33.02 66.04)) (stroke (width 0) (type default)) (uuid "34e333d2-4603-5465-9aad-a742e5550b14"))
-  (wire (pts (xy 33.02 68.58) (xy 33.02 73.66)) (stroke (width 0) (type default)) (uuid "26552230-6552-5e08-a6ae-fb198f5372e6"))
-  (wire (pts (xy 33.02 63.50) (xy 58.42 63.50)) (stroke (width 0) (type default)) (uuid "e9ef3c99-fd94-544c-835b-0e4a6ee329f3"))
-  (wire (pts (xy 58.42 63.50) (xy 58.42 72.39)) (stroke (width 0) (type default)) (uuid "ac8c5bd6-1432-5714-a7bc-d53c23eb77e1"))
-  (wire (pts (xy 58.42 80.01) (xy 58.42 83.82)) (stroke (width 0) (type default)) (uuid "82a4d238-779d-5dfa-9225-f8c947bd99e1"))
-  (wire (pts (xy 58.42 52.07) (xy 58.42 63.50)) (stroke (width 0) (type default)) (uuid "936cf6fe-9f58-56bf-92d2-72fb97fa3e5b"))
-  (wire (pts (xy 58.42 52.07) (xy 82.55 52.07)) (stroke (width 0) (type default)) (uuid "f7e62c63-ceaf-5405-8bc3-2bcc114443ed"))
-  (wire (pts (xy 90.17 52.07) (xy 104.14 52.07)) (stroke (width 0) (type default)) (uuid "77ffa771-82be-5baf-983d-04d61eeacae7"))
-  (wire (pts (xy 104.14 52.07) (xy 104.14 62.23)) (stroke (width 0) (type default)) (uuid "508460fa-a4a8-57ba-9aca-e1056f9ba28d"))
-  (wire (pts (xy 58.42 63.50) (xy 88.90 63.50)) (stroke (width 0) (type default)) (uuid "12be621a-67fa-5419-8a27-2292141ea421"))
-  (wire (pts (xy 88.90 63.50) (xy 88.90 69.85)) (stroke (width 0) (type default)) (uuid "ec448a11-9942-515a-a6ab-2c91dd0a6d04"))
-  (wire (pts (xy 88.90 69.85) (xy 88.90 74.93)) (stroke (width 0) (type default)) (uuid "0f4bf10c-f5ff-502e-8a6d-01c5a6907d52"))
-  (wire (pts (xy 88.90 69.85) (xy 93.98 69.85)) (stroke (width 0) (type default)) (uuid "0d9627c0-63ec-5fa4-9be0-d283e6b71147"))
-  (wire (pts (xy 88.90 74.93) (xy 93.98 74.93)) (stroke (width 0) (type default)) (uuid "87e83d97-2381-578f-8d16-d2ca2dda6ca8"))
-  (wire (pts (xy 104.14 82.55) (xy 104.14 87.63)) (stroke (width 0) (type default)) (uuid "57934f0d-e7b2-52ef-bafd-f71dd2ffbab0"))
-  (wire (pts (xy 114.30 69.85) (xy 128.27 69.85)) (stroke (width 0) (type default)) (uuid "2463aade-9526-5ce6-90dc-3b4a8e7c614e"))
-  (wire (pts (xy 128.27 69.85) (xy 148.59 69.85)) (stroke (width 0) (type default)) (uuid "2ec40a6a-e383-54cd-bd43-25e625fe020e"))
-  (wire (pts (xy 148.59 69.85) (xy 162.56 69.85)) (stroke (width 0) (type default)) (uuid "1d548ef3-186e-5126-8e61-ae9368f12d0a"))
-  (wire (pts (xy 162.56 69.85) (xy 167.64 69.85)) (stroke (width 0) (type default)) (uuid "76823dd0-8385-5a8e-9178-8ec440cf4f1b"))
-  (wire (pts (xy 128.27 69.85) (xy 128.27 74.93)) (stroke (width 0) (type default)) (uuid "3c6f0807-865e-5e9c-8df8-8851447f163f"))
-  (wire (pts (xy 128.27 74.93) (xy 128.27 78.74)) (stroke (width 0) (type default)) (uuid "1c380094-2f6c-5fe6-9e6e-5c8b2bb40440"))
-  (wire (pts (xy 128.27 86.36) (xy 128.27 90.17)) (stroke (width 0) (type default)) (uuid "c2041785-625b-5262-ad42-775d86c3eb88"))
-  (wire (pts (xy 128.27 90.17) (xy 128.27 93.98)) (stroke (width 0) (type default)) (uuid "d9d1efed-6b94-5679-a0ba-de3de5512f6c"))
-  (wire (pts (xy 114.30 74.93) (xy 128.27 74.93)) (stroke (width 0) (type default)) (uuid "8943f737-9eda-57a2-8ff1-5c602a37c46b"))
-  (wire (pts (xy 128.27 78.74) (xy 128.27 86.36)) (stroke (width 0) (type default)) (uuid "bc997175-530f-5089-b39e-0072138aea40"))
-  (wire (pts (xy 128.27 101.60) (xy 128.27 105.41)) (stroke (width 0) (type default)) (uuid "1a0ad64f-183d-5fd7-8edb-c6dd829a8a8d"))
-  (wire (pts (xy 148.59 69.85) (xy 148.59 78.74)) (stroke (width 0) (type default)) (uuid "9f4423bf-0efd-5cfd-a101-cf734ae6ca08"))
-  (wire (pts (xy 148.59 86.36) (xy 148.59 90.17)) (stroke (width 0) (type default)) (uuid "4d1938ce-b06f-50d4-b510-4359cb8ee5fd"))
-  (wire (pts (xy 162.56 69.85) (xy 162.56 78.74)) (stroke (width 0) (type default)) (uuid "69aeff9f-9829-535a-b204-1c9c36082d77"))
-  (wire (pts (xy 162.56 86.36) (xy 162.56 90.17)) (stroke (width 0) (type default)) (uuid "66b7a678-dabb-5d67-bb33-8816cbf2d5dd"))
-  (wire (pts (xy 209.55 63.50) (xy 223.52 63.50)) (stroke (width 0) (type default)) (uuid "fbd96c20-a170-5af8-9f41-b12902f9a944"))
-  (wire (pts (xy 223.52 63.50) (xy 245.11 63.50)) (stroke (width 0) (type default)) (uuid "e70160c0-dc18-5bf9-8592-78f508a9d16f"))
-  (wire (pts (xy 245.11 63.50) (xy 250.19 63.50)) (stroke (width 0) (type default)) (uuid "b0a18e34-f536-5104-892a-c4f4c3bdf0ab"))
-  (wire (pts (xy 245.11 63.50) (xy 245.11 68.58)) (stroke (width 0) (type default)) (uuid "c174df8b-1280-5709-b6de-3be199911328"))
-  (wire (pts (xy 245.11 68.58) (xy 250.19 68.58)) (stroke (width 0) (type default)) (uuid "82f0b9fc-3b8d-5d91-b7d9-119cd035983d"))
-  (wire (pts (xy 223.52 63.50) (xy 223.52 73.66)) (stroke (width 0) (type default)) (uuid "69678828-afb0-5a0e-8bb2-ecc3ee40bd7e"))
-  (wire (pts (xy 223.52 81.28) (xy 223.52 85.09)) (stroke (width 0) (type default)) (uuid "5e02420e-dec1-5d1d-b6c6-8726dd0558fe"))
-  (wire (pts (xy 260.35 76.20) (xy 260.35 81.28)) (stroke (width 0) (type default)) (uuid "e04a8946-6a2f-581e-95ed-369d32104b60"))
-  (wire (pts (xy 270.51 63.50) (xy 290.83 63.50)) (stroke (width 0) (type default)) (uuid "cf3a11bd-1155-570b-8eab-144bf0031273"))
-  (wire (pts (xy 298.45 63.50) (xy 320.04 63.50)) (stroke (width 0) (type default)) (uuid "6f6ffc4d-765d-5f73-9443-40a3259cb15b"))
-  (wire (pts (xy 320.04 63.50) (xy 336.55 63.50)) (stroke (width 0) (type default)) (uuid "3ddbc729-7fac-5c59-8c62-469e4cb04f15"))
-  (wire (pts (xy 336.55 63.50) (xy 358.14 63.50)) (stroke (width 0) (type default)) (uuid "de7cd2f3-f5f7-5a2d-9bf4-5eeb3263abc7"))
-  (wire (pts (xy 358.14 63.50) (xy 365.76 63.50)) (stroke (width 0) (type default)) (uuid "a2a0b696-2dd2-522f-9c81-0ab3fddb713f"))
-  (wire (pts (xy 358.14 58.42) (xy 358.14 63.50)) (stroke (width 0) (type default)) (uuid "1236d690-a244-51b7-abf6-86117fc270ee"))
-  (wire (pts (xy 270.51 66.04) (xy 320.04 66.04)) (stroke (width 0) (type default)) (uuid "4be4f8ff-104e-5bfd-950a-a827b23f9de2"))
-  (wire (pts (xy 320.04 63.50) (xy 320.04 66.04)) (stroke (width 0) (type default)) (uuid "8179df46-34c1-5a41-afd6-803023137602"))
-  (wire (pts (xy 270.51 68.58) (xy 270.51 76.20)) (stroke (width 0) (type default)) (uuid "2812e4dc-540d-57ab-99b4-d10c4a35ef63"))
-  (wire (pts (xy 336.55 63.50) (xy 336.55 73.66)) (stroke (width 0) (type default)) (uuid "f139b63d-bad5-5a62-a705-15d628b5d9af"))
-  (wire (pts (xy 336.55 81.28) (xy 336.55 85.09)) (stroke (width 0) (type default)) (uuid "392e5e08-337f-5524-b68c-0e9ed058ef5f"))
-  (wire (pts (xy 209.55 153.67) (xy 223.52 153.67)) (stroke (width 0) (type default)) (uuid "7039ca94-3bd4-5ff2-95fd-f2a1fb7d2373"))
-  (wire (pts (xy 223.52 153.67) (xy 245.11 153.67)) (stroke (width 0) (type default)) (uuid "2e985ac5-4666-56ec-a82b-34f5f6154e2f"))
-  (wire (pts (xy 245.11 153.67) (xy 250.19 153.67)) (stroke (width 0) (type default)) (uuid "fd995851-e917-5065-a652-62506c167efc"))
-  (wire (pts (xy 245.11 153.67) (xy 245.11 158.75)) (stroke (width 0) (type default)) (uuid "3047729e-3dc6-5202-94a0-2748f04c2266"))
-  (wire (pts (xy 245.11 158.75) (xy 250.19 158.75)) (stroke (width 0) (type default)) (uuid "56a15618-6bc9-57ed-930e-0fdf6fc35423"))
-  (wire (pts (xy 223.52 153.67) (xy 223.52 163.83)) (stroke (width 0) (type default)) (uuid "6488866b-a3cf-5cc7-bf86-9ca6c9a0b23d"))
-  (wire (pts (xy 223.52 171.45) (xy 223.52 175.26)) (stroke (width 0) (type default)) (uuid "79befe72-7e66-51ed-a839-c6c4ba9fc8d0"))
-  (wire (pts (xy 260.35 166.37) (xy 260.35 171.45)) (stroke (width 0) (type default)) (uuid "90f11ef2-7b9e-5d49-b0eb-f6a3670db923"))
-  (wire (pts (xy 270.51 153.67) (xy 290.83 153.67)) (stroke (width 0) (type default)) (uuid "5e96e159-d546-542a-a463-ff4df3ed0c0d"))
-  (wire (pts (xy 298.45 153.67) (xy 320.04 153.67)) (stroke (width 0) (type default)) (uuid "3e8651f1-a992-5d10-a5c8-e759e0c869b3"))
-  (wire (pts (xy 320.04 153.67) (xy 336.55 153.67)) (stroke (width 0) (type default)) (uuid "9ae42798-24ac-51fc-87d7-e668bca8a9b5"))
-  (wire (pts (xy 336.55 153.67) (xy 358.14 153.67)) (stroke (width 0) (type default)) (uuid "c80ce151-32d1-5bee-97c8-e53f6c91076a"))
-  (wire (pts (xy 358.14 153.67) (xy 365.76 153.67)) (stroke (width 0) (type default)) (uuid "714055b0-9684-5a0f-8b8a-ea1e8458a7b2"))
-  (wire (pts (xy 358.14 148.59) (xy 358.14 153.67)) (stroke (width 0) (type default)) (uuid "a1ce0f76-75bb-5a90-8e95-5758d144dc83"))
-  (wire (pts (xy 270.51 156.21) (xy 320.04 156.21)) (stroke (width 0) (type default)) (uuid "a76785ba-9de5-5f75-b58f-640490205cf4"))
-  (wire (pts (xy 320.04 153.67) (xy 320.04 156.21)) (stroke (width 0) (type default)) (uuid "5e9de390-f36e-53b1-9f26-ba577a13feba"))
-  (wire (pts (xy 270.51 158.75) (xy 285.75 158.75)) (stroke (width 0) (type default)) (uuid "72211e06-f64a-547e-89dd-4c76cf5cb48e"))
-  (wire (pts (xy 285.75 158.75) (xy 285.75 170.18)) (stroke (width 0) (type default)) (uuid "147ea7ee-898d-584d-8519-bbc92a8aa01d"))
-  (wire (pts (xy 285.75 177.80) (xy 285.75 181.61)) (stroke (width 0) (type default)) (uuid "ee6a4b65-c230-53e7-b09a-4da98befcac0"))
-  (wire (pts (xy 336.55 153.67) (xy 336.55 163.83)) (stroke (width 0) (type default)) (uuid "32c2fdc4-d2e7-5a56-b554-4896775613e4"))
-  (wire (pts (xy 336.55 171.45) (xy 336.55 175.26)) (stroke (width 0) (type default)) (uuid "bcfa8f70-5059-588c-a1f6-ce75db03992a"))
-  (wire (pts (xy 30.48 177.80) (xy 44.45 177.80)) (stroke (width 0) (type default)) (uuid "f8210f36-3a3b-5d90-9ae7-881bb8e25590"))
-  (wire (pts (xy 44.45 177.80) (xy 67.31 177.80)) (stroke (width 0) (type default)) (uuid "4a13ddb1-d22f-5602-a82a-59959af0c1de"))
-  (wire (pts (xy 67.31 177.80) (xy 72.39 177.80)) (stroke (width 0) (type default)) (uuid "f9e386d3-5846-5022-af47-fe0ab8ac09cd"))
-  (wire (pts (xy 67.31 177.80) (xy 67.31 180.34)) (stroke (width 0) (type default)) (uuid "e23efa37-0f6a-5242-b514-41463a210ead"))
-  (wire (pts (xy 67.31 180.34) (xy 72.39 180.34)) (stroke (width 0) (type default)) (uuid "41f117ac-d65f-55e6-83e3-e881008b3a53"))
-  (wire (pts (xy 44.45 177.80) (xy 44.45 187.96)) (stroke (width 0) (type default)) (uuid "d0b7b845-7a91-5618-a397-fe3d6be6c10f"))
-  (wire (pts (xy 44.45 195.58) (xy 44.45 199.39)) (stroke (width 0) (type default)) (uuid "01ceb1fc-487a-5059-8e99-23b7b5da09e0"))
-  (wire (pts (xy 80.01 187.96) (xy 80.01 193.04)) (stroke (width 0) (type default)) (uuid "4dbeafd5-76a9-52e5-a4b0-8e898386c21b"))
-  (wire (pts (xy 82.55 187.96) (xy 82.55 193.04)) (stroke (width 0) (type default)) (uuid "53171ddf-fdca-5967-97f2-beeda7c6c5fb"))
-  (wire (pts (xy 87.63 177.80) (xy 111.76 177.80)) (stroke (width 0) (type default)) (uuid "c317c904-ddcf-5a79-9106-011fbad9ce61"))
-  (wire (pts (xy 111.76 177.80) (xy 162.56 177.80)) (stroke (width 0) (type default)) (uuid "72f81b06-5f7a-52a4-9e87-7803a66bb7e9"))
-  (wire (pts (xy 111.76 177.80) (xy 111.76 187.96)) (stroke (width 0) (type default)) (uuid "5d4acc98-4f07-53f1-afc7-7a1e32eead6e"))
-  (wire (pts (xy 111.76 195.58) (xy 111.76 199.39)) (stroke (width 0) (type default)) (uuid "694ac57a-70c1-57a6-9126-73fa7c728a7b"))
-  (wire (pts (xy 224.79 228.60) (xy 250.19 228.60)) (stroke (width 0) (type default)) (uuid "ad6e99f5-5c91-5091-ba96-623330e7a902"))
-  (wire (pts (xy 250.19 236.22) (xy 250.19 241.30)) (stroke (width 0) (type default)) (uuid "bc033a84-7f32-5ff6-8a88-a773cadc7b0f"))
-  (wire (pts (xy 250.19 241.30) (xy 250.19 246.38)) (stroke (width 0) (type default)) (uuid "eff496a6-6d3c-5c1a-a547-d6a74a5882d7"))
-  (wire (pts (xy 250.19 241.30) (xy 271.78 241.30)) (stroke (width 0) (type default)) (uuid "044d274b-7689-53f5-a8ea-e5d930c71547"))
-  (wire (pts (xy 271.78 241.30) (xy 288.29 241.30)) (stroke (width 0) (type default)) (uuid "9df43071-3341-5c3e-9bdf-55e2d601c5c8"))
-  (wire (pts (xy 271.78 241.30) (xy 271.78 247.65)) (stroke (width 0) (type default)) (uuid "629c54f4-cdcd-5996-9680-25a6ffd5aca9"))
-  (wire (pts (xy 271.78 255.27) (xy 271.78 259.08)) (stroke (width 0) (type default)) (uuid "2bac2d7f-ea48-511c-bd06-55c56ffad8da"))
-  (wire (pts (xy 250.19 254.00) (xy 250.19 257.81)) (stroke (width 0) (type default)) (uuid "9d9ffdc5-93ab-501b-b373-c050fe720520"))
+  (wire (pts (xy 33.02 63.50) (xy 45.72 63.50)) (stroke (width 0) (type default)) (uuid "8774b030-0662-50d0-8fee-af263b9143e6"))
+  (wire (pts (xy 45.72 55.88) (xy 45.72 63.50)) (stroke (width 0) (type default)) (uuid "857f79e7-b0b6-5bc2-85df-5c8afe7e653c"))
+  (wire (pts (xy 45.72 44.45) (xy 45.72 48.26)) (stroke (width 0) (type default)) (uuid "c1b2dd54-95cf-5aa6-a1d7-d3d1b3a2191e"))
+  (wire (pts (xy 45.72 63.50) (xy 54.61 63.50)) (stroke (width 0) (type default)) (uuid "ec9541e9-e92a-5260-94e0-6b9df57ab5cc"))
+  (wire (pts (xy 54.61 59.69) (xy 54.61 63.50)) (stroke (width 0) (type default)) (uuid "44a8a5e2-ae2e-5a80-ab46-07d92fd6a6b3"))
+  (wire (pts (xy 59.69 67.31) (xy 59.69 72.39)) (stroke (width 0) (type default)) (uuid "291af4a4-455a-5a41-86ef-67e9e4dd10c9"))
+  (wire (pts (xy 33.02 66.04) (xy 34.29 66.04)) (stroke (width 0) (type default)) (uuid "b751564a-c20c-5b90-af00-d0ce8cea1bab"))
+  (wire (pts (xy 34.29 66.04) (xy 34.29 96.52)) (stroke (width 0) (type default)) (uuid "fdaf833a-c6ff-5110-9107-5c9252f850fb"))
+  (wire (pts (xy 41.91 96.52) (xy 41.91 104.14)) (stroke (width 0) (type default)) (uuid "b77e08bf-5682-58ac-b851-41b186eded38"))
+  (wire (pts (xy 41.91 104.14) (xy 41.91 106.68)) (stroke (width 0) (type default)) (uuid "5166e392-1a55-5f08-809a-3739b710d64a"))
+  (wire (pts (xy 41.91 106.68) (xy 41.91 111.76)) (stroke (width 0) (type default)) (uuid "4f6b17d4-bb87-52d8-9891-d95d929268df"))
+  (wire (pts (xy 20.32 96.52) (xy 26.67 96.52)) (stroke (width 0) (type default)) (uuid "ae157200-fddc-545e-9581-a5d52daa09b6"))
+  (wire (pts (xy 33.02 68.58) (xy 33.02 73.66)) (stroke (width 0) (type default)) (uuid "515a8958-f058-5a04-9ea4-241daa1c1295"))
+  (wire (pts (xy 64.77 59.69) (xy 68.58 59.69)) (stroke (width 0) (type default)) (uuid "d548fa84-e975-58c6-a581-f7b4cc072df2"))
+  (wire (pts (xy 68.58 59.69) (xy 73.66 59.69)) (stroke (width 0) (type default)) (uuid "83dac86e-d267-5e61-8e11-dde5fb5393eb"))
+  (wire (pts (xy 68.58 54.61) (xy 68.58 59.69)) (stroke (width 0) (type default)) (uuid "1c7da3ad-ab85-535d-8f7f-89829d57f358"))
+  (wire (pts (xy 73.66 59.69) (xy 73.66 72.39)) (stroke (width 0) (type default)) (uuid "b2878bc6-101c-5857-932a-4d7df1685625"))
+  (wire (pts (xy 73.66 80.01) (xy 73.66 83.82)) (stroke (width 0) (type default)) (uuid "0096decc-ef51-5594-8bfb-d41fa61c89e8"))
+  (wire (pts (xy 73.66 52.07) (xy 73.66 59.69)) (stroke (width 0) (type default)) (uuid "4df91bc3-3d8a-5d47-8b0e-b4863c356716"))
+  (wire (pts (xy 73.66 52.07) (xy 82.55 52.07)) (stroke (width 0) (type default)) (uuid "53f96c78-61bc-58d9-a1d2-4f6bf461f065"))
+  (wire (pts (xy 90.17 52.07) (xy 104.14 52.07)) (stroke (width 0) (type default)) (uuid "5ba3622f-0617-5944-ad51-8e5aefbf32b9"))
+  (wire (pts (xy 104.14 52.07) (xy 104.14 62.23)) (stroke (width 0) (type default)) (uuid "c9680d4a-b258-5810-ad52-c2140834da7c"))
+  (wire (pts (xy 73.66 59.69) (xy 88.90 59.69)) (stroke (width 0) (type default)) (uuid "bee96de9-6853-5270-947e-e515c558c6f9"))
+  (wire (pts (xy 88.90 59.69) (xy 88.90 69.85)) (stroke (width 0) (type default)) (uuid "423ac154-d913-5545-81d8-b6ec1e32ca8e"))
+  (wire (pts (xy 88.90 69.85) (xy 88.90 74.93)) (stroke (width 0) (type default)) (uuid "77a03fda-a290-5217-8098-b254db8ed833"))
+  (wire (pts (xy 88.90 69.85) (xy 93.98 69.85)) (stroke (width 0) (type default)) (uuid "148f6067-715e-524a-8379-101a21dfc538"))
+  (wire (pts (xy 88.90 74.93) (xy 93.98 74.93)) (stroke (width 0) (type default)) (uuid "fa9bf23f-cdda-5702-a1cb-61d0ba81fce0"))
+  (wire (pts (xy 104.14 82.55) (xy 104.14 87.63)) (stroke (width 0) (type default)) (uuid "b4207fbb-87f7-53a3-99ea-0a029f063053"))
+  (wire (pts (xy 114.30 69.85) (xy 128.27 69.85)) (stroke (width 0) (type default)) (uuid "e44f5810-06c8-5b3d-a0b2-005dc3c854b1"))
+  (wire (pts (xy 128.27 69.85) (xy 148.59 69.85)) (stroke (width 0) (type default)) (uuid "4dd62a5c-931c-511b-8cfa-7ba41c83991e"))
+  (wire (pts (xy 148.59 69.85) (xy 162.56 69.85)) (stroke (width 0) (type default)) (uuid "304a4af9-a47a-5c31-8acc-64a27f9b6c32"))
+  (wire (pts (xy 162.56 69.85) (xy 167.64 69.85)) (stroke (width 0) (type default)) (uuid "c5883be2-bd98-55fe-a201-3cbbcf7d4aeb"))
+  (wire (pts (xy 128.27 69.85) (xy 128.27 78.74)) (stroke (width 0) (type default)) (uuid "95c73623-a656-54f3-841e-354ed6634f3f"))
+  (wire (pts (xy 128.27 86.36) (xy 128.27 90.17)) (stroke (width 0) (type default)) (uuid "005f5134-b59f-5d53-a56e-d1f04c995702"))
+  (wire (pts (xy 128.27 90.17) (xy 128.27 93.98)) (stroke (width 0) (type default)) (uuid "b3357daa-3b09-5e9a-8e22-0117145dc17a"))
+  (wire (pts (xy 114.30 74.93) (xy 114.30 90.17)) (stroke (width 0) (type default)) (uuid "8346f248-a023-5b5d-9981-c854fffa28b6"))
+  (wire (pts (xy 114.30 90.17) (xy 128.27 90.17)) (stroke (width 0) (type default)) (uuid "6ec33c62-1755-58a3-b02a-1ab64f482bc1"))
+  (wire (pts (xy 128.27 101.60) (xy 128.27 105.41)) (stroke (width 0) (type default)) (uuid "644bfb72-33de-5a55-9ad5-d2b0a545c342"))
+  (wire (pts (xy 148.59 69.85) (xy 148.59 78.74)) (stroke (width 0) (type default)) (uuid "679f0ae9-94e8-5744-acd6-ea27e620e865"))
+  (wire (pts (xy 148.59 86.36) (xy 148.59 90.17)) (stroke (width 0) (type default)) (uuid "658b858f-7b7c-5ca6-8f21-3ac3b62b4082"))
+  (wire (pts (xy 162.56 69.85) (xy 162.56 78.74)) (stroke (width 0) (type default)) (uuid "fa4228f8-700d-50ec-8f2c-531b9a56865b"))
+  (wire (pts (xy 162.56 86.36) (xy 162.56 90.17)) (stroke (width 0) (type default)) (uuid "6d5df5c4-b462-5536-aeb9-7271debf9214"))
+  (wire (pts (xy 209.55 63.50) (xy 223.52 63.50)) (stroke (width 0) (type default)) (uuid "fa00f949-876d-5983-ac7a-8127319dee01"))
+  (wire (pts (xy 223.52 63.50) (xy 250.19 63.50)) (stroke (width 0) (type default)) (uuid "ab757a08-adf5-5955-8c15-a0bf4999aa0a"))
+  (wire (pts (xy 236.22 68.58) (xy 250.19 68.58)) (stroke (width 0) (type default)) (uuid "6f4f2b26-a23c-558c-95c0-cea7e00cf5a9"))
+  (wire (pts (xy 223.52 63.50) (xy 223.52 73.66)) (stroke (width 0) (type default)) (uuid "8ee65ecb-5856-5dcd-be25-366cfde8d738"))
+  (wire (pts (xy 223.52 81.28) (xy 223.52 85.09)) (stroke (width 0) (type default)) (uuid "ea094731-d9c0-5a7a-8fdd-89bcc585dde1"))
+  (wire (pts (xy 260.35 76.20) (xy 260.35 81.28)) (stroke (width 0) (type default)) (uuid "27da3902-6887-5e8c-bf86-63cb378245a1"))
+  (wire (pts (xy 270.51 63.50) (xy 290.83 63.50)) (stroke (width 0) (type default)) (uuid "5bbad6e2-736e-56ab-9af5-c8480c732d86"))
+  (wire (pts (xy 298.45 63.50) (xy 320.04 63.50)) (stroke (width 0) (type default)) (uuid "e46621dc-9a31-5aa1-9423-d30354340639"))
+  (wire (pts (xy 320.04 63.50) (xy 336.55 63.50)) (stroke (width 0) (type default)) (uuid "447ccb4d-5e8e-5742-b1d7-4020b6e94557"))
+  (wire (pts (xy 336.55 63.50) (xy 358.14 63.50)) (stroke (width 0) (type default)) (uuid "9bf2d05b-48a2-56aa-9c58-a9204aff975a"))
+  (wire (pts (xy 358.14 63.50) (xy 365.76 63.50)) (stroke (width 0) (type default)) (uuid "9b93d411-0d4f-5f8a-8606-6362a01d3bbc"))
+  (wire (pts (xy 358.14 58.42) (xy 358.14 63.50)) (stroke (width 0) (type default)) (uuid "a121c49c-0bf4-52bc-8ed6-2be9a7ddeae3"))
+  (wire (pts (xy 270.51 66.04) (xy 320.04 66.04)) (stroke (width 0) (type default)) (uuid "c0b1a425-c7f4-5e97-8aaf-a838f2b1d1ee"))
+  (wire (pts (xy 320.04 63.50) (xy 320.04 66.04)) (stroke (width 0) (type default)) (uuid "5ac67075-f307-54f5-a6d9-59b5a8590333"))
+  (wire (pts (xy 270.51 68.58) (xy 270.51 76.20)) (stroke (width 0) (type default)) (uuid "0b50cc4b-5eda-5e30-a577-3a38f5827793"))
+  (wire (pts (xy 336.55 63.50) (xy 336.55 73.66)) (stroke (width 0) (type default)) (uuid "998ddbf3-7f9b-50a0-a985-3a738d84525c"))
+  (wire (pts (xy 336.55 81.28) (xy 336.55 85.09)) (stroke (width 0) (type default)) (uuid "1cf78644-5859-5724-a451-8fa7b64f35bd"))
+  (wire (pts (xy 209.55 153.67) (xy 223.52 153.67)) (stroke (width 0) (type default)) (uuid "f9318f80-2d57-5c5a-a4d3-34a63034498b"))
+  (wire (pts (xy 223.52 153.67) (xy 250.19 153.67)) (stroke (width 0) (type default)) (uuid "a3d604d0-6db1-5077-b22e-196dd5803be0"))
+  (wire (pts (xy 236.22 158.75) (xy 250.19 158.75)) (stroke (width 0) (type default)) (uuid "56a87145-34b0-5541-ae64-ad30c7755751"))
+  (wire (pts (xy 223.52 153.67) (xy 223.52 163.83)) (stroke (width 0) (type default)) (uuid "936fcb2f-ad0c-50c2-b34d-86dca6932d98"))
+  (wire (pts (xy 223.52 171.45) (xy 223.52 175.26)) (stroke (width 0) (type default)) (uuid "1c079894-bb72-582c-9d33-778da09ae6a2"))
+  (wire (pts (xy 260.35 166.37) (xy 260.35 171.45)) (stroke (width 0) (type default)) (uuid "9cdb3f48-de71-596a-b43d-34d0d7ed6450"))
+  (wire (pts (xy 270.51 153.67) (xy 290.83 153.67)) (stroke (width 0) (type default)) (uuid "381538e7-3f0a-59d6-ac62-f124ddf09114"))
+  (wire (pts (xy 298.45 153.67) (xy 320.04 153.67)) (stroke (width 0) (type default)) (uuid "2acf40fe-6029-5962-b353-a1e2477b7728"))
+  (wire (pts (xy 320.04 153.67) (xy 336.55 153.67)) (stroke (width 0) (type default)) (uuid "527cd486-036c-5829-a271-77983a5dca13"))
+  (wire (pts (xy 336.55 153.67) (xy 358.14 153.67)) (stroke (width 0) (type default)) (uuid "fdb17e66-2103-5097-b234-b84bc3f742e2"))
+  (wire (pts (xy 358.14 153.67) (xy 365.76 153.67)) (stroke (width 0) (type default)) (uuid "725569e9-0cfa-5978-ab38-c60ce927e02d"))
+  (wire (pts (xy 358.14 148.59) (xy 358.14 153.67)) (stroke (width 0) (type default)) (uuid "599ce6c4-0512-519c-86f4-e0709e186a8d"))
+  (wire (pts (xy 270.51 156.21) (xy 320.04 156.21)) (stroke (width 0) (type default)) (uuid "7f9455e1-2c0f-529c-a1b5-cb5c7609a46a"))
+  (wire (pts (xy 320.04 153.67) (xy 320.04 156.21)) (stroke (width 0) (type default)) (uuid "b39918e7-897c-5a1b-aa2f-cbf4d3b82807"))
+  (wire (pts (xy 270.51 158.75) (xy 285.75 158.75)) (stroke (width 0) (type default)) (uuid "9b3132d1-e747-5916-b727-c9a42da1dde5"))
+  (wire (pts (xy 285.75 158.75) (xy 285.75 170.18)) (stroke (width 0) (type default)) (uuid "ec64c4a4-4ea5-53ee-a7fb-eaed369e97ac"))
+  (wire (pts (xy 285.75 177.80) (xy 285.75 181.61)) (stroke (width 0) (type default)) (uuid "fa34b207-012c-5908-ba48-1d7ed8e2ce31"))
+  (wire (pts (xy 336.55 153.67) (xy 336.55 163.83)) (stroke (width 0) (type default)) (uuid "fb9dad17-83c7-5ac2-8449-0ed62e6c6df4"))
+  (wire (pts (xy 336.55 171.45) (xy 336.55 175.26)) (stroke (width 0) (type default)) (uuid "f10417b2-52f2-5f43-a519-babd19c74b9e"))
+  (wire (pts (xy 30.48 177.80) (xy 44.45 177.80)) (stroke (width 0) (type default)) (uuid "8115402c-864d-5a19-8edc-b8c04d7c5fd2"))
+  (wire (pts (xy 44.45 177.80) (xy 67.31 177.80)) (stroke (width 0) (type default)) (uuid "e53bbdea-887a-5ff8-80eb-4d3e1447ca61"))
+  (wire (pts (xy 67.31 177.80) (xy 72.39 177.80)) (stroke (width 0) (type default)) (uuid "5f93a47e-328f-582d-953e-3ee75e27f141"))
+  (wire (pts (xy 67.31 177.80) (xy 67.31 180.34)) (stroke (width 0) (type default)) (uuid "95d0d216-4f5d-5c9e-ad84-4e8c54fb7ef6"))
+  (wire (pts (xy 67.31 180.34) (xy 72.39 180.34)) (stroke (width 0) (type default)) (uuid "5171cf02-5062-5fef-804f-f5734373de5b"))
+  (wire (pts (xy 44.45 177.80) (xy 44.45 187.96)) (stroke (width 0) (type default)) (uuid "4393ae59-5e4d-5688-a85d-8d636c70b665"))
+  (wire (pts (xy 44.45 195.58) (xy 44.45 199.39)) (stroke (width 0) (type default)) (uuid "79d912bd-1503-5fcc-abe8-f2ca7e7a0874"))
+  (wire (pts (xy 80.01 187.96) (xy 80.01 193.04)) (stroke (width 0) (type default)) (uuid "ccb70ee3-fb8b-5945-8dc5-faf6fcbe56e2"))
+  (wire (pts (xy 82.55 187.96) (xy 82.55 193.04)) (stroke (width 0) (type default)) (uuid "2b7d6274-b006-5d9f-86c8-a6e19032f9d3"))
+  (wire (pts (xy 87.63 177.80) (xy 111.76 177.80)) (stroke (width 0) (type default)) (uuid "66dab23b-51e1-503c-936b-4dbd1795a352"))
+  (wire (pts (xy 111.76 177.80) (xy 162.56 177.80)) (stroke (width 0) (type default)) (uuid "a06c5fd6-0338-5c9f-9143-9e1da3968a71"))
+  (wire (pts (xy 111.76 177.80) (xy 111.76 187.96)) (stroke (width 0) (type default)) (uuid "8a129529-1146-510f-953a-a24f35a1d935"))
+  (wire (pts (xy 111.76 195.58) (xy 111.76 199.39)) (stroke (width 0) (type default)) (uuid "2d09af51-18a7-59cf-9b70-a9123a84224b"))
+  (wire (pts (xy 224.79 228.60) (xy 250.19 228.60)) (stroke (width 0) (type default)) (uuid "4b118b92-0021-5c58-858e-e3dd7fd42abf"))
+  (wire (pts (xy 250.19 236.22) (xy 250.19 241.30)) (stroke (width 0) (type default)) (uuid "cba78b37-f025-55e3-a26d-6574accd6315"))
+  (wire (pts (xy 250.19 241.30) (xy 250.19 246.38)) (stroke (width 0) (type default)) (uuid "7030ad09-8191-57be-91be-9f504697d7c6"))
+  (wire (pts (xy 250.19 241.30) (xy 271.78 241.30)) (stroke (width 0) (type default)) (uuid "c48b4352-447d-5775-af4b-65ac21fdf44e"))
+  (wire (pts (xy 271.78 241.30) (xy 288.29 241.30)) (stroke (width 0) (type default)) (uuid "4fe24cc7-fdb7-551c-94cc-b6d1bee2ed33"))
+  (wire (pts (xy 271.78 241.30) (xy 271.78 247.65)) (stroke (width 0) (type default)) (uuid "4d51f77c-a6c7-5c4a-aaf9-990655c27aee"))
+  (wire (pts (xy 271.78 255.27) (xy 271.78 259.08)) (stroke (width 0) (type default)) (uuid "e5f58800-590f-5816-88e6-0bfb0d18335b"))
+  (wire (pts (xy 250.19 254.00) (xy 250.19 257.81)) (stroke (width 0) (type default)) (uuid "ed1350af-f6ba-551f-b290-be50379d02ae"))
   (junction (at 27.94 63.50) (diameter 0) (color 0 0 0 0) (uuid "253b8076-b3a1-57fe-9174-49cf3586c651"))
-  (junction (at 44.45 177.80) (diameter 0) (color 0 0 0 0) (uuid "2fc81227-82cd-5798-a831-aa57c0f12ad2"))
-  (junction (at 58.42 63.50) (diameter 0) (color 0 0 0 0) (uuid "9e10bdd1-dcb6-5ea3-8535-e3d4355d19d1"))
-  (junction (at 67.31 177.80) (diameter 0) (color 0 0 0 0) (uuid "6383e0c9-4e8b-5135-adc3-14136f4a61e3"))
-  (junction (at 88.90 69.85) (diameter 0) (color 0 0 0 0) (uuid "1a9e156f-4642-511a-ac38-ec5b04653736"))
-  (junction (at 111.76 177.80) (diameter 0) (color 0 0 0 0) (uuid "578a156b-c4bd-591e-afed-89293213a9ee"))
-  (junction (at 128.27 69.85) (diameter 0) (color 0 0 0 0) (uuid "f8817b8e-f348-5eba-af77-289f5a3975cb"))
-  (junction (at 128.27 90.17) (diameter 0) (color 0 0 0 0) (uuid "bed32289-033e-514a-8a46-3b1011ecabf2"))
-  (junction (at 148.59 69.85) (diameter 0) (color 0 0 0 0) (uuid "a05d0037-1701-5e35-b030-9d7472214f54"))
-  (junction (at 162.56 69.85) (diameter 0) (color 0 0 0 0) (uuid "aaf4fc04-22e5-5f87-b9f6-d9e2c5b45fa7"))
-  (junction (at 223.52 63.50) (diameter 0) (color 0 0 0 0) (uuid "fcaab1cb-5908-5ad8-9108-67a1bf8de3cf"))
-  (junction (at 223.52 153.67) (diameter 0) (color 0 0 0 0) (uuid "a5d60ef9-ef7e-5be5-b500-2362c9038626"))
-  (junction (at 245.11 63.50) (diameter 0) (color 0 0 0 0) (uuid "01d9c934-1a35-5c32-986e-00e53faefd54"))
-  (junction (at 245.11 153.67) (diameter 0) (color 0 0 0 0) (uuid "8f24a90e-95c5-5201-9a68-baa555a3740d"))
-  (junction (at 250.19 241.30) (diameter 0) (color 0 0 0 0) (uuid "68e0d2a7-22cf-50c2-89ac-6f61982486ee"))
-  (junction (at 271.78 241.30) (diameter 0) (color 0 0 0 0) (uuid "e26ee8ee-373c-55a2-b785-8647709af4ba"))
-  (junction (at 320.04 63.50) (diameter 0) (color 0 0 0 0) (uuid "5e76a0dd-f2f1-5d11-9ebb-23748f774f75"))
-  (junction (at 320.04 153.67) (diameter 0) (color 0 0 0 0) (uuid "428184fe-4e0e-5f48-b986-1af72029f675"))
-  (junction (at 336.55 63.50) (diameter 0) (color 0 0 0 0) (uuid "b6993876-935c-5fea-a05a-ed2c1d5728d9"))
-  (junction (at 336.55 153.67) (diameter 0) (color 0 0 0 0) (uuid "b1ad0b62-80fa-548e-8237-4ed0872b1abb"))
-  (junction (at 358.14 63.50) (diameter 0) (color 0 0 0 0) (uuid "5bf0825a-2cfd-5968-af18-605c4bc5c570"))
-  (junction (at 358.14 153.67) (diameter 0) (color 0 0 0 0) (uuid "d426de97-3aa1-5872-af97-f1e6830f9820"))
+  (junction (at 41.91 96.52) (diameter 0) (color 0 0 0 0) (uuid "336e0905-6dc3-547a-869f-1405e7f5ff28"))
+  (junction (at 44.45 177.80) (diameter 0) (color 0 0 0 0) (uuid "9fd13cab-3ecc-53ec-92c8-503b00fcc2d2"))
+  (junction (at 45.72 63.50) (diameter 0) (color 0 0 0 0) (uuid "873e9632-a3d7-5a4f-8b9a-aa6f7b1af20c"))
+  (junction (at 67.31 177.80) (diameter 0) (color 0 0 0 0) (uuid "b6d8bdbb-323a-5f9a-b20d-340f7d7dd2b9"))
+  (junction (at 68.58 59.69) (diameter 0) (color 0 0 0 0) (uuid "a14bef3e-0029-5d39-a43b-2c19a9e0fb63"))
+  (junction (at 73.66 59.69) (diameter 0) (color 0 0 0 0) (uuid "a2e70ec6-0e97-5c54-b7d1-f2320e01eb68"))
+  (junction (at 88.90 69.85) (diameter 0) (color 0 0 0 0) (uuid "1adf3b98-e8f0-53a3-8a3c-e6fc31b7f45c"))
+  (junction (at 111.76 177.80) (diameter 0) (color 0 0 0 0) (uuid "024cee10-d701-5b11-b1ac-6c902c9c4cf2"))
+  (junction (at 128.27 69.85) (diameter 0) (color 0 0 0 0) (uuid "94acb982-e3ce-5873-9849-397425c7ac3f"))
+  (junction (at 128.27 90.17) (diameter 0) (color 0 0 0 0) (uuid "ae7472ed-f892-5c5b-9fcd-6802d8daa5e8"))
+  (junction (at 148.59 69.85) (diameter 0) (color 0 0 0 0) (uuid "0ead19bf-d6df-5925-83b7-4da8c5716eef"))
+  (junction (at 162.56 69.85) (diameter 0) (color 0 0 0 0) (uuid "626520dc-5909-589d-9c60-ba69c68663a1"))
+  (junction (at 223.52 63.50) (diameter 0) (color 0 0 0 0) (uuid "072b7663-0dfc-572c-be3e-df3a9675f926"))
+  (junction (at 223.52 153.67) (diameter 0) (color 0 0 0 0) (uuid "b465607c-ffc4-5f82-a18c-5dc403bcadba"))
+  (junction (at 250.19 241.30) (diameter 0) (color 0 0 0 0) (uuid "61c77f96-2652-5935-83a3-0c5b71354ee4"))
+  (junction (at 271.78 241.30) (diameter 0) (color 0 0 0 0) (uuid "c3528945-64ad-50cb-a3cd-5a9e11c3d4ed"))
+  (junction (at 320.04 63.50) (diameter 0) (color 0 0 0 0) (uuid "e46b34e3-dc0b-5d2a-9fa0-bfd17912fbd0"))
+  (junction (at 320.04 153.67) (diameter 0) (color 0 0 0 0) (uuid "bb02b219-9064-53ca-9082-f31948671a25"))
+  (junction (at 336.55 63.50) (diameter 0) (color 0 0 0 0) (uuid "d4a4cebc-3036-5ef9-af4d-ac4573221119"))
+  (junction (at 336.55 153.67) (diameter 0) (color 0 0 0 0) (uuid "ae14b0dc-d403-5c78-a86a-b0a183f13baa"))
+  (junction (at 358.14 63.50) (diameter 0) (color 0 0 0 0) (uuid "720040a8-2457-5151-9eda-daa25d27bf62"))
+  (junction (at 358.14 153.67) (diameter 0) (color 0 0 0 0) (uuid "a50475bc-80c4-5d76-8fff-e17bdbba8927"))
   (sheet_instances
     (path "/"
       (page "1")

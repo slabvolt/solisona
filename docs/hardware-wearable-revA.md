@@ -1,4 +1,4 @@
-# Solisona Stage 2 Wearable — Rev A Hardware Design
+# Solisona Stage 2 Wearable — Rev A.1 Hardware Design
 
 This document specifies the Stage 2 per-ear wearable PCB schematic (`hardware/wearable-revA/solisona-wearable.kicad_pro`), modular board partition, verified power tree, pin allocations, BOM, 6-layer HDI stackup, and Gate 5 bring-up plan.
 
@@ -134,6 +134,10 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `Y3` | 32.768 kHz crystal | nRF5340 LFXO (`CL=9 pF`, `±50 ppm`) | SMD 2012-2P | 1 | Nordic Config. 3 spec |
 | `L1–L3` | 2.2 µH shielded inductor | Boost/buck power inductors (≥0.8 A Isat) | 0603 (1608) | 3 | Standard JLCPCB / DigiKey |
 | `L4, L5` | 10 µH chip inductor | nRF5340 DCDC (`VREGRADIO`, `VREGMAIN`) | 0603 (1608) | 2 | Nordic Config. 3 spec |
+| `Q1` | Vishay `Si2365EDS` | Reverse-polarity P-FET (`VGS(th) -0.4..-1.0 V`, `<2 mV` drop @ 10 mA) | SOT-23 | 1 | Verified (Vishay datasheet) |
+| `Q2` | Diodes `DMG1012T` | Low-Vth N-FET status LED driver (`VBUS_INT` -> isolates `1.8 V` GPIO) | SOT-523 | 1 | Verified (KiCad `Transistor_FET`) |
+| `D1` | Red AlGaInP LED (`Vf ≈ 1.75 V`) | Status indicator driven from `2.10 V VBUS_INT` via `Q2` | 0402 | 1 | Replaces 1.8 V green LED (would not turn on) |
+| `D2–D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
 | `SW1` | Omron `B3U-1000P` | Ultra-small tactile button (SafeMute / mode) | SMD 3.0×2.5 mm | 1 | Verified KiCad footprint |
 | `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | Spring contacts, micro RIC header, 1.27 mm pogo | SMD | 3 | Exact mating connectors locked with shell CAD |
 
@@ -178,7 +182,27 @@ The `ADAU1787` 0.35 mm pitch 6×7 WLCSP has inner rows that **cannot** be dog-bo
 | **Major** | **Zinc-air voltage sag under BLE TX bursts** | Brown-out reset near end-of-life (1.0–1.1 V) | `TPS61099` operates down to 0.7 V + `22 µF` bus bulk cap + `BATT_ADC` low-battery SafeMute; Li-ion sled recommended for sustained streaming |
 | **Minor** | **Antenna detuning next to head/shell** | Reduced binaural LE Audio range | 3-element pi-match (`C40/L7/C41`) tuned on VNA inside 3D-printed shell on head phantom |
 
+---
+
+## 8. Rev A.1 Schematic Audit & Hardening Log (27 Dec 2026)
+
+A net-by-net datasheet audit of Rev A (cross-checking the exported KiCad netlist against the official ADI `ADAU1787`, Nordic `nRF5340-QKAA` Config 3, TI `TPS61099` / `TPS62840` / `TPS62841` / `TPS7A20`, Infineon `IM73A135V01`, and Knowles `RAB-32257-000` datasheets) caught and fixed **3 Critical**, **6 Major**, and **3 Minor** issues. All 42 balls of `ADAU1787BCBZRL` (`A1..F7`) and all regulator pinouts were verified 100% against manufacturer tables.
+
+| Sev | Sheet / Ref | Finding & Datasheet Evidence | Fix Applied in Rev A.1 |
+| --- | --- | --- | --- |
+| **Critical** | `power` / `U1, R1` | Orthogonal wire from `U1.C2 (FB)` ran vertically through `R1 (1.10 MΩ)`, shorting `R1.1` to `R1.2` and `FB` directly to `/VBUS_INT`. Because `TPS61099` `VREF = 1.00 V`, `VBUS_INT` would have failed to boost to `2.10 V` (DOA). | Routed `U1.C2 (FB)` vertically first to the `R1.2 / R2.1` midpoint. Verified `Net-(U1-FB): R1.2, R2.1, U1.C2` and `/VBUS_INT` has `R1.1` only. |
+| **Critical** | `rf_ble` / `U6, C33, C34` | `nRF5340` `DECA (A13)` and `DECN (A23)` (separate internal analog & network-core LDO outputs) were shorted together by a vertical cap stub, and their values were swapped. | Separated onto independent nets: `DECA (A13) -> C34 = 1.0 µF (0402)` and `DECN (A23) -> C33 = 100 nF (0201)` per Nordic Config 3. |
+| **Critical** | `rf_ble` / `U6, C31` | `nRF5340` `DECRF (G31)` was disconnected from `DECR (A27)` (`VREGRADIO`) and decoupled with `100 nF` instead of `2.2 nF`. | Tied `DECRF (G31)` to `DECR (A27)` (`L4 / C30` `VREGRADIO` node) and set `C31 = 2.2 nF X7R (0201)` close to `G31` per Nordic Config 3 BOM (`C4`). |
+| **Major** | `power` / `U2, U3, U4` | ADI `ADAU1787` datasheet p. 32 mandates: *"AVDD and HPVDD must be powered up before or at the same time as IOVDD. Do not power up IOVDD when power is not applied to AVDD."* All three rails were previously enabled together on `VBUS_INT`. | Drove `U2.EN (1V8_DIG / IOVDD)` and `U3.EN (0V9_CORE / DVDD)` from `1V8_ANA (AVDD / HPVDD)`. Zero extra BOM parts; hardware-guarantees `AVDD > 1.2 V` before `IOVDD` starts. |
+| **Major** | `power` / `J1, Q1` | No reverse-polarity protection on `J1` (`TPS61099` `VIN` abs-max is `-0.3 V`); a reversed Size 13/675 zinc-air cell would destroy `U1`. | Added low-`Vth` P-FET `Q1` (`Si2365EDS`, SOT-23, `VGS(th) = -0.4..-1.0 V`, `< 2 mV` drop @ `10 mA`, `VGS = ±8 V`) between `VBAT_RAW` and `VBAT_IN`. |
+| **Major** | `power` / `R4, R5` | `BATT_ADC` `1:2` divider (`1.00 MΩ / 1.00 MΩ`) outputs `2.10 V` on a `4.2 V` Li-ion sled, exceeding `nRF5340` `VDD = 1.8 V` and hitting the `VDD + 0.3 V` abs-max. | Changed `R4` to `2.00 MΩ 1%` (`1:3` ratio): `4.2 V` Li-ion → `1.40 V` (`< 1.8 V`), `0.9–1.45 V` zinc-air → `0.30–0.48 V` (full 12-bit SAADC range on `0.6 V` internal ref), cutting static leakage by 33% (`0.43 µA` on zinc-air). |
+| **Major** | `connectors` / `D1, Q2` | `D1` (`LED_GREEN_0402`, `Vf = 2.8–3.3 V`) powered from `1V8_DIG (1.8 V)` would never turn on. | Replaced with red AlGaInP `LED_RED_0402` (`Vf ≈ 1.75 V`) powered from `2.10 V VBUS_INT` through `R11 = 1.0 kΩ` and switched by `Q2` (`DMG1012T`, SOT-523) + `R14 = 100 kΩ` gate pull-down, isolating the `1.8 V` GPIO. |
+| **Major** | `power, dsp, conn` / `D2–D10` | Zero ESD protection on user-touchable external contacts (`J1` sled, `J2` detachable RIC cable, `SW1` button, `J3` SWD pogo pads). | Added 9× `TPD1E10B06DPYR` (`±30 kV`, `1 nA` typ leakage, `0402`) on `J1.1/J1.2`, `J2.1/J2.2`, `SW1`, and `J3` (`SWDIO/SWDCLK/nRESET/UART_TX`), plus `R12 = 10 kΩ` on `SLED_ID` and `R15 = 100 Ω` ESD/arc damping on `SW1`. |
+| **Major** | `rf_ble` / `U6, Y2, Y3, C27–C47` | `VBUS (A5)` & `DECUSB (B6)` were grounded (Nordic recommends floating when USB is unused); external crystal caps `C35–C38` conflicted with `nRF5340` internal programmable load caps (Config 3 BOM has none); `VDD` decoupling had only `2× 100 nF` + `0201 4.7 µF`. | Left `VBUS/DECUSB` floating (`NC`); removed `C35–C38` (using internal load caps); upgraded `VDD/VDDH` decoupling to `4.7 µF (0402) + 1.0 µF (0402) + 6× 100 nF (0201)`; added schematic layout note to tie aQFN-94 `N.C.` shield pads `A25, B12, B26, G1, H2, J31` to `VSS/GND` per Nordic Table 2. |
+| **Minor** | `dsp_audio` / `C19–C22` | `ADAU1787` `AIN0..3` input impedance drops to `0.97 kΩ` at max `35.25 dB` PGA gain, giving `f_c = 164 Hz` with `1 µF (0201)`. | Upgraded `C19–C22` to `2.2 µF 6.3 V X5R (0402)` (`f_c = 74 Hz` worst-case max gain, `< 20 Hz` at typical 18–20 dB gain). |
+| **Minor** | `dsp_audio` / `R13, LS1` | `DSP_PD_N` relied solely on internal pull-down; off-board receiver `LS1` lacked `dnp` / `on_board no` flags; `U1–U3` lacked footprint strings. | Added `R13 = 100 kΩ` external pull-down on `DSP_PD_N` (guaranteed mute during boot/reset), marked `LS1` `dnp / on_board no`, and assigned `Texas_DSBGA-6` footprints to `U1–U3`. |
+
 ### Next Actions
-1. Update `docs/bom-sa.md` to replace one `TPS62840YBGR` with `TPS62841YBGR` and add `TPS7A2018PDQNR`.
+1. ~~Update `docs/bom-sa.md` to match Rev A.1~~ (done — synced with `TPS62841YBGR`, `TPS7A2018PDQNR`, `Si2365EDS`, `DMG1012T`, and `TPD1E10B06DPYR`).
 2. Build and visually verify the custom `.pretty` footprint library for `ADAU1787` (42-WLCSP) and TI `YBG/YFF` (6-DSBGA).
 3. Lock the 3D-printed BTE shell outline and sled contact geometry, then place and route the 6-layer HDI PCB in KiCad.

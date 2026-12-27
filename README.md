@@ -1,16 +1,54 @@
 # open-hearing
 
-Open-source, repairable behind-the-ear (BTE/RIC) hearing aid: hardware, DSP firmware, and a self-fitting stack.
+open-hearing is an open-source, repairable behind-the-ear (BTE/RIC) hearing aid. The repository holds the hardware design, the DSP firmware, and the plans for a self-fitting stack.
 
-The full README and the human-facing documentation are being written next. The technical documents are in [`docs/`](docs/):
+I wear Phonak Audéo hearing aids. Hearing aids like mine come with paywalled, clinic-locked pricing. I started this project to build an open alternative: a customisable, repairable aid whose design anyone can study and change.
 
-- [Architecture](docs/architecture.md): system block diagram, DSP signal chain, power tree, Stage 1 bench pin map, and operating modes.
-- [Bill of materials for South Africa](docs/bom-sa.md): staged parts list with supplier links and ZAR prices checked on 27 December 2026.
-- [Power budget](docs/power-budget.md): per-ear current estimates and runtime for zinc-air and Li-ion batteries.
-- [Decision records](docs/decisions/): ADR-001 to ADR-003.
-- [Teensy 4.1 bench firmware](firmware/teensy-bench/README.md): starter sketch for Stage 1.
+> **Ear safety.** Do not put a receiver in an ear until the hard output ceiling (MPO) has been measured with the receiver in an IEC 711 ear simulator and shown to stay below the limit chosen for the fitting. This is a research project, not a certified medical device. Read [SAFETY.md](SAFETY.md) before building or testing anything.
 
-> **Ear safety.** Measure the output ceiling on an IEC 711 ear simulator before any in-ear use. This is a research project, not a certified medical device.
+## Goals
+
+- A replaceable zinc-air battery first (Size 13, with a Size 675 option), and a drop-in rechargeable Li-ion sled later.
+- A repairable shell. The design in [ADR-002](docs/decisions/0002-modular-repairable-power-and-shell.md) uses four modules held together with small screws, with no glue or potting, so the receiver, microphone filters, and battery can be replaced.
+- Binaural left/right synchronisation, so volume and program changes on one side apply to the other.
+- Bluetooth LE Audio for phone calls and music, so the aids can later work as earphones tethered to a phone.
+- Raw audio recording, tapped before beamforming and compression and kept uncompressed.
+
+## Current status
+
+The project is at the start of Stage 1. The repository contains the architecture document, three decision records, a South African parts list, a power budget, and a starter Teensy 4.1 bench sketch. Nothing on the parts list has been ordered yet. The sketch compiled for Teensy 4.1 with Teensy core 1.62.0 on 27 December 2026, but it has not been run on hardware. The power figures are estimates from datasheets and have not been measured.
+
+The starter sketch runs a 100 Hz high-pass, a delay-and-subtract beamformer, a 6-band filterbank, a per-band gain, and a hard limiter for each ear. The per-band gains are placeholders at 0 dB until an audiogram is available. Per-band compression (WDRC), adaptive feedback cancellation, and mixing of Bluetooth audio are not implemented yet. The output starts muted on every boot and stays muted until the serial `arm` command is sent. The sketch can also log the raw left front microphone signal as a 16-bit mono WAV file to a microSD card.
+
+## Stages
+
+| Stage | Hardware | Purpose |
+| --- | --- | --- |
+| Phase 0 | PC only | Map the audiogram to NAL-NL2 gain targets and try multi-band compression and EQ through wired earbuds. |
+| Stage 1 | Teensy 4.1, Audio Shield Rev D, 4x INMP441, 2x Knowles RAB receivers, IEC 711 coupler, USB audio interface | Develop and measure the DSP chain in C++ on the bench. |
+| Stage 1B | Stage 1 plus 2x nRF5340 Audio DK | Test binaural sync, calls, music mixing, and raw PCM transport. |
+| Stage 2 | Custom PCB with ADAU1787 and nRF5340 in a modular BTE/RIC shell | Wearable, repairable pair with zinc-air first and a Li-ion sled option. |
+
+The [roadmap](ROADMAP.md) lists the work planned for each stage.
+
+## How the design works
+
+On the Stage 2 wearable, each ear has two chips ([ADR-001](docs/decisions/0001-dual-chip-dsp-and-ble-architecture.md)). An Analog Devices ADAU1787 runs the hearing-aid audio path, which has to stay under 6 to 8 ms from microphone to receiver. A Nordic nRF5340 handles Bluetooth LE Audio, control, and raw audio, and can sleep between events. The Teensy 4.1 bench uses the same 600 MHz Cortex-M7 class processor as the Tympan, an existing open-source hearing-aid platform, and can run the MIT-licensed [Tympan_Library](https://github.com/Tympan/Tympan_Library).
+
+The DSP chain for each ear runs in this order: a high-pass at about 100 Hz, a dual-microphone beamformer, a 4 to 8 band filterbank, per-band WDRC following NAL-NL2 targets, an adaptive feedback canceller, a mixer for call or music audio, and a hard MPO limiter. The limiter is the last block before the Knowles RAB receiver, so streamed audio is capped at the same ceiling as the hearing-aid path. [docs/architecture.md](docs/architecture.md) has the diagrams, the power tree, and the Stage 1 pin map.
+
+For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.md) picks Bluetooth LE Audio: HAP for hearing-aid control, TMAP for calls and music, and CSIP to treat the left and right aids as one coordinated set. Raw recording uses a separate uncompressed path of 16-bit, 16 kHz PCM.
+
+## Documentation
+
+- [SAFETY.md](SAFETY.md): ear safety, the IEC 711 coupler check, output limiting, feedback, batteries, and the medical-device disclaimer.
+- [ROADMAP.md](ROADMAP.md): planned work from the Stage 1 bench to the Stage 2 wearable.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute hardware, firmware, mechanical, or audiology work.
+- [docs/architecture.md](docs/architecture.md): system block diagram, DSP signal chain, power tree, Stage 1 bench pin map, and operating modes.
+- [docs/bom-sa.md](docs/bom-sa.md): staged parts list with supplier links and ZAR prices checked on 27 December 2026.
+- [docs/power-budget.md](docs/power-budget.md): per-ear current estimates and runtime for zinc-air and Li-ion batteries.
+- [docs/decisions/](docs/decisions/): ADR-001 to ADR-003.
+- [firmware/teensy-bench/README.md](firmware/teensy-bench/README.md): starter sketch for Stage 1, with wiring, build steps, and serial commands.
 
 ## Licence
 

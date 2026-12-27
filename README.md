@@ -1,6 +1,6 @@
-# open-hearing
+# Solisona
 
-open-hearing is an open-source, repairable behind-the-ear (BTE/RIC) hearing aid. The repository holds the hardware design, the DSP firmware, and the plans for a self-fitting stack.
+Solisona is an open-source, repairable behind-the-ear (BTE/RIC) hearing aid. The repository holds the hardware design, the DSP firmware, and the plans for a self-fitting stack.
 
 I wear Phonak Audéo hearing aids. Hearing aids like mine come with paywalled, clinic-locked pricing. I started this project to build an open alternative: a customisable, repairable aid whose design anyone can study and change.
 

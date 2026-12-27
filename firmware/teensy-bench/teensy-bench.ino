@@ -1,5 +1,5 @@
 /*
- * open-hearing: Teensy 4.1 bench firmware (Stage 1)
+ * Solisona: Teensy 4.1 bench firmware (Stage 1)
  *
  * Hardware
  *   Teensy 4.1 + Teensy Audio Shield Rev D (SGTL5000)
@@ -349,7 +349,7 @@ void setup() {
   sdReady = SD.begin(BUILTIN_SDCARD);
 
   Serial.println();
-  Serial.println("open-hearing Teensy bench firmware");
+  Serial.println("Solisona Teensy bench firmware");
   Serial.println("EAR SAFETY: output is MUTED. Verify the MPO ceiling on an IEC 711");
   Serial.println("coupler before any in-ear use, then send 'arm'.");
   Serial.print("microSD: "); Serial.println(sdReady ? "ready" : "not found");

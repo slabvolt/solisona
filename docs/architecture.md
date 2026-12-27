@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the technical architecture of open-hearing: the per-ear wearable, the hearing-aid DSP chain, the power tree, the Stage 1 bench wiring, and the operating modes. The reasons behind the main choices are in the decision records:
+This document describes the technical architecture of Solisona: the per-ear wearable, the hearing-aid DSP chain, the power tree, the Stage 1 bench wiring, and the operating modes. The reasons behind the main choices are in the decision records:
 
 - [ADR-001: Two-chip DSP and Bluetooth architecture](decisions/0001-dual-chip-dsp-and-ble-architecture.md)
 - [ADR-002: Modular, repairable power and shell](decisions/0002-modular-repairable-power-and-shell.md)

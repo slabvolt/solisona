@@ -45,4 +45,4 @@ Raw recordings of conversations are personal data. The consent and storage rules
 
 ## Not a medical device
 
-open-hearing is a research and open-hardware project. It is not a certified medical device, and nothing in this repository is a diagnosis, a prescription, or a substitute for an audiologist. The individual MPO setting and the NAL-NL2 gain table both depend on an audiogram, which is listed as an open question.
+Solisona is a research and open-hardware project. It is not a certified medical device, and nothing in this repository is a diagnosis, a prescription, or a substitute for an audiologist. The individual MPO setting and the NAL-NL2 gain table both depend on an audiogram, which is listed as an open question.

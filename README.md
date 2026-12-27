@@ -16,7 +16,7 @@ I wear Phonak Audéo hearing aids. Hearing aids like mine come with paywalled, c
 
 ## Current status
 
-The project is at the start of Stage 1. The repository contains the architecture document, three decision records, a South African parts list, a power budget, and a starter Teensy 4.1 bench sketch. Nothing on the parts list has been ordered yet. The sketch compiled for Teensy 4.1 with Teensy core 1.62.0 on 27 December 2026, but it has not been run on hardware. The power figures are estimates from datasheets and have not been measured.
+The project is in Stage 1 (bench preparation) with the Stage 2 Rev A wearable schematic captured in KiCad 9 (0 ERC errors/warnings). The repository contains the architecture document, four decision records, the Stage 2 Rev A wearable hardware design and KiCad schematics, a South African parts list, a power budget, and a starter Teensy 4.1 bench sketch. Nothing on the parts list has been ordered yet. The sketch compiled for Teensy 4.1 with Teensy core 1.62.0 on 27 December 2026, but it has not been run on hardware. The power figures are estimates from datasheets and have not been measured.
 
 The starter sketch runs a 100 Hz high-pass, a delay-and-subtract beamformer, a 6-band filterbank, a per-band gain, and a hard limiter for each ear. The per-band gains are placeholders at 0 dB until an audiogram is available. Per-band compression (WDRC), adaptive feedback cancellation, and mixing of Bluetooth audio are not implemented yet. The output starts muted on every boot and stays muted until the serial `arm` command is sent. The sketch can also log the raw left front microphone signal as a 16-bit mono WAV file to a microSD card.
 
@@ -37,7 +37,9 @@ On the Stage 2 wearable, each ear has two chips ([ADR-001](docs/decisions/0001-d
 
 The DSP chain for each ear runs in this order: a high-pass at about 100 Hz, a dual-microphone beamformer, a 4 to 8 band filterbank, per-band WDRC following NAL-NL2 targets, an adaptive feedback canceller, a mixer for call or music audio, and a hard MPO limiter. The limiter is the last block before the Knowles RAB receiver, so streamed audio is capped at the same ceiling as the hearing-aid path. [docs/architecture.md](docs/architecture.md) has the diagrams, the power tree, and the Stage 1 pin map.
 
-For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.md) picks Bluetooth LE Audio: HAP for hearing-aid control, TMAP for calls and music, and CSIP to treat the left and right aids as one coordinated set. Raw recording uses a separate uncompressed path of 16-bit, 16 kHz PCM.
+For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.md)
+- [Stage 2 Wearable Rev A Hardware Design](docs/hardware-wearable-revA.md) and [KiCad 9 schematic](hardware/wearable-revA/)
+- [ADR-004: Wearable PCB stackup, board partition, and nRF5340 package](docs/decisions/0004-wearable-pcb-stackup-and-board-partition.md) picks Bluetooth LE Audio: HAP for hearing-aid control, TMAP for calls and music, and CSIP to treat the left and right aids as one coordinated set. Raw recording uses a separate uncompressed path of 16-bit, 16 kHz PCM.
 
 ## Documentation
 

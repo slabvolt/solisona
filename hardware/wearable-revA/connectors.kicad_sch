@@ -1,0 +1,1529 @@
+(kicad_sch
+  (version 20250114)
+  (generator "solisona_gen")
+  (generator_version "9.0")
+  (uuid "2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f")
+  (paper "A4")
+  (title_block
+    (title "Solisona Wearable Rev A — Controls, SWD Debug & Test Points")
+    (date "2026-12-27")
+    (rev "Rev A")
+    (company "Solisona Open Hardware (AGPL-3.0-or-later)")
+    (comment 1 "Stage 2 Wearable BTE/RIC Hearing Aid — Research Prototype, NOT a Medical Device")
+    (comment 2 "IEC 711 Coupler MPO verification mandatory before any in-ear test")
+  )
+  (lib_symbols
+(symbol "Switch:SW_Push"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "SW"
+			(at 1.27 2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "SW_Push"
+			(at 0 -1.524 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 5.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 5.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Push button switch, generic, two pins"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "switch normally-open pushbutton push-button"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "SW_Push_0_1"
+			(circle
+				(center -2.032 0)
+				(radius 0.508)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 1.27) (xy 0 3.048)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 2.032 0)
+				(radius 0.508)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 1.27) (xy -2.54 1.27)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 2.54)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 5.08 0 180)
+				(length 2.54)
+				(name "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "power:GND"
+		(power)
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "#PWR"
+			(at 0 -6.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 0 -3.81 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "global power"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "GND_0_1"
+			(polyline
+				(pts
+					(xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "GND_1_1"
+			(pin power_in line
+				(at 0 0 270)
+				(length 0)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:C"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0.254)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "C"
+			(at 0.635 2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "C"
+			(at 0.635 -2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 0.9652 -3.81 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "cap capacitor"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "C_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "C_0_1"
+			(polyline
+				(pts
+					(xy -2.032 0.762) (xy 2.032 0.762)
+				)
+				(stroke
+					(width 0.508)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.032 -0.762) (xy 2.032 -0.762)
+				)
+				(stroke
+					(width 0.508)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "C_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 2.794)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 2.794)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:R"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "R"
+			(at 2.032 0 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "R"
+			(at 0 0 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at -1.778 0 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name "~"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:LED"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "D"
+			(at 0 2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "LED"
+			(at 0 -2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Light emitting diode"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Sim.Pins" "1=K 2=A"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "LED diode"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "LED_0_1"
+			(polyline
+				(pts
+					(xy -3.048 -0.762) (xy -4.572 -2.286) (xy -3.81 -2.286) (xy -4.572 -2.286) (xy -4.572 -1.524)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.778 -0.762) (xy -3.302 -2.286) (xy -2.54 -2.286) (xy -3.302 -2.286) (xy -3.302 -1.524)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 0) (xy 1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 -1.27) (xy -1.27 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "LED_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Connector_Generic:Conn_01x06"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "J"
+			(at 0 7.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x06"
+			(at 0 -10.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x06, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "Conn_01x06_1_1"
+			(rectangle
+				(start -1.27 6.35)
+				(end 1.27 -8.89)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 5.207)
+				(end 0 4.953)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -4.953)
+				(end 0 -5.207)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -7.493)
+				(end 0 -7.747)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 5.08 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -5.08 0)
+				(length 3.81)
+				(name "Pin_5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -7.62 0)
+				(length 3.81)
+				(name "Pin_6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Connector:TestPoint"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0.762)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "TP"
+			(at 0 6.858 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TestPoint"
+			(at 0 5.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 5.08 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 5.08 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "test point"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "test point tp"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "Pin* Test*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "TestPoint_0_1"
+			(circle
+				(center 0 3.302)
+				(radius 0.762)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "TestPoint_1_1"
+			(pin passive line
+				(at 0 0 90)
+				(length 2.54)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+  )
+  (text "USER CONTROLS (SAFEMUTE BUTTON + STATUS LED), SWD POGO HEADER & BRING-UP TEST POINTS" (exclude_from_sim no) (at 15.24 13.97 0) (effects (font (size 1.95 1.95) (bold yes)) (justify left top)) (uuid "3d891291-7f45-5942-8697-837e0239f717"))
+  (rectangle (start 16.51 27.94) (end 135.89 107.95) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "f1920668-b45d-5e6f-93b5-8e1958eeb957"))
+  (text "1. MULTI-FUNCTION BUTTON (LONG-PRESS = SAFEMUTE) & LED" (exclude_from_sim no) (at 20.32 30.48 0) (effects (font (size 1.3 1.3) (bold yes)) (justify left top)) (uuid "0f715f2c-cba0-5d6a-98eb-0fd01f889f09"))
+  (symbol
+    (lib_id "Switch:SW_Push")
+    (at 62.23 55.88 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8ccaf3fa-2dc9-5172-b2b3-dba8539e6483")
+    (property "Reference" "SW1" (at 58.23 50.88 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "BTN_SAFEMUTE" (at 66.23 50.88 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Button_Switch_SMD:SW_SPST_B3U-1000P" (at 62.23 55.88 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 62.23 55.88 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "86d4d2f9-a82f-508f-a7a3-23831c4f1c7f"))
+    (pin "2" (uuid "ab9955e5-d634-50f3-a331-1cf6f68359b2"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "SW1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 57.15 60.96 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "b543958a-92a3-52b9-ae14-26963a330cb5")
+    (property "Reference" "#PWR002" (at 57.15 57.15 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 57.15 63.96 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 57.15 60.96 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 57.15 60.96 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "4aaf6855-d338-5be5-b842-18da3e294fdc"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "#PWR002")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "BTN_MODE_N" (shape output) (at 111.76 55.88 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1a444ef6-9b6c-56e7-819a-a790410f8237"))
+  (symbol
+    (lib_id "Device:C")
+    (at 87.63 68.58 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "d45835e8-682c-50aa-bb36-ebbb94042674")
+    (property "Reference" "C42" (at 90.63 67.58 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "100nF" (at 90.63 70.58 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 87.63 68.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 87.63 68.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "bec02b38-2e9b-5414-93a6-ca7102e69290"))
+    (pin "2" (uuid "49865e77-9c11-5c05-8cd2-172d6c22f197"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "C42")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 87.63 74.93 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "7edfbe9a-4e6c-5e4b-8e60-c3b09d89a0a5")
+    (property "Reference" "#PWR004" (at 87.63 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 87.63 77.93 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 87.63 74.93 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 87.63 74.93 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "087b6fb8-5d2a-5a9f-8cb8-f5aa33773b1e"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "#PWR004")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:R")
+    (at 58.42 91.44 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "425d48db-df64-5323-a019-85f645db20bb")
+    (property "Reference" "R11" (at 58.42 87.94 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "1.0k" (at 58.42 94.94 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 58.42 91.44 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 58.42 91.44 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "5df67ffa-fceb-59c1-8718-4f15c6b1c729"))
+    (pin "2" (uuid "e4a8d7e2-1f43-513c-9224-ed0c561fde0f"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "R11")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:LED")
+    (at 86.36 91.44 180)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "a72c9412-3290-50a9-823a-dc332e9fa65e")
+    (property "Reference" "D1" (at 86.36 87.44 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "LED_GREEN_0402" (at 86.36 95.44 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "LED_SMD:LED_0402_1005Metric" (at 86.36 91.44 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 86.36 91.44 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "039c2a21-7e0d-57a6-ade3-4591df01ad7c"))
+    (pin "2" (uuid "ff20ea6e-9e82-546a-96f8-33d13721e168"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "D1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "1V8_DIG" (at 34.29 91.44 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "97cf43a8-44dd-5aa5-9619-078929f9dcff"))
+  (hierarchical_label "LED_STATUS" (shape input) (at 111.76 91.44 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "cabde8a5-4cc9-544b-b72a-e0c2333b6788"))
+  (rectangle (start 149.86 27.94) (end 279.40 107.95) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "8d33bed5-2a35-5449-8570-1032c89d8871"))
+  (text "2. 6-PIN SWD + UART POGO-PAD DEBUG HEADER (1.27 mm)" (exclude_from_sim no) (at 153.67 30.48 0) (effects (font (size 1.3 1.3) (bold yes)) (justify left top)) (uuid "71e3cb3a-0c6f-581d-b001-0e7c4d209658"))
+  (symbol
+    (lib_id "Connector_Generic:Conn_01x06")
+    (at 219.71 66.04 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "755ace11-b81b-5f40-8b7a-551e52a3e8eb")
+    (property "Reference" "J3" (at 223.71 56.04 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "SWD_POGO_6PIN" (at 223.71 78.04 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Connector_PinHeader_1.27mm:PinHeader_1x06_P1.27mm_Vertical" (at 219.71 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 219.71 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "4ecf15d4-740f-5ead-b3a6-8a4d71504cce"))
+    (pin "2" (uuid "8d301181-6d78-5747-8494-799770cc7068"))
+    (pin "3" (uuid "5fd0bd93-c786-5098-aac5-f82b28f3e4de"))
+    (pin "4" (uuid "7f7767ba-fd2f-546c-88ce-47e804d6433d"))
+    (pin "5" (uuid "8d83c0a7-5ad0-5581-9d81-6177eed49c97"))
+    (pin "6" (uuid "4088d7d8-c4e0-5807-853b-cc5982aafc0a"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "J3")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "1V8_DIG" (shape input) (at 190.50 60.96 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "4903f67c-fbfe-53df-a35f-805da80a9e5e"))
+  (hierarchical_label "SWDIO" (shape bidirectional) (at 190.50 63.50 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "7911a495-b700-56a4-a278-9f820fe6314d"))
+  (hierarchical_label "SWDCLK" (shape output) (at 190.50 66.04 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "94bbbcdc-8bf0-5ef9-94bc-75e540487f25"))
+  (hierarchical_label "NRF_RESET_N" (shape output) (at 190.50 68.58 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "084189f2-2500-5663-80dc-d7cedfce6994"))
+  (hierarchical_label "UART_TX" (shape input) (at 190.50 73.66 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "84efb492-355e-5f51-810e-7e24b9f8650a"))
+  (symbol
+    (lib_id "power:GND")
+    (at 204.47 71.12 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "ef6f228b-16e3-574d-b018-57cdef64c1ef")
+    (property "Reference" "#PWR008" (at 204.47 67.31 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 204.47 74.12 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 204.47 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 204.47 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "181f386a-fe83-5057-8ae1-2a012322f001"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "#PWR008")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle (start 16.51 114.30) (end 240.03 166.37) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "5259c3f5-100a-53d5-9953-6396611a03e7"))
+  (text "3. GATE 5 BRING-UP TEST POINTS (1.0 mm SMD PADS)" (exclude_from_sim no) (at 20.32 116.84 0) (effects (font (size 1.3 1.3) (bold yes)) (justify left top)) (uuid "fd55c31d-b813-5b72-8ce3-8b92c748e6ca"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 44.45 134.62 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "c2313463-b194-5ac7-b7e0-85c384d3dbca")
+    (property "Reference" "TP1" (at 47.45 130.62 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "VBUS_INT" (at 47.45 136.62 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 44.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 44.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "19dfa46b-3c7b-5862-9acb-d9ab13f6129a"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "VBUS_INT" (shape input) (at 31.75 134.62 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "99d4924e-b1d2-59ba-a2b5-ca9043ac98ea"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 97.79 134.62 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "95285ddd-b32b-5130-b0d7-3e8dbd2aaf80")
+    (property "Reference" "TP2" (at 100.79 130.62 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "1V8_DIG" (at 100.79 136.62 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 97.79 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 97.79 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "63f6c3f2-9afa-5a04-92da-9d1f52012f90"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP2")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "1V8_DIG" (shape input) (at 85.09 134.62 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "b8203f66-694b-5446-b407-4d094811d906"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 152.40 134.62 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "4739b4ad-4eaa-58b4-a1f1-67907c4812a6")
+    (property "Reference" "TP3" (at 155.40 130.62 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "0V9_CORE" (at 155.40 136.62 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 152.40 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 152.40 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "d986fbb5-d077-5f9e-9ff6-5e10773a7ae3"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP3")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "0V9_CORE" (shape input) (at 139.70 134.62 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "45e1fe69-39bd-50d9-92d3-ce9632db7df8"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 205.74 134.62 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "3c5fb56d-b0b0-5d9a-9e25-8a2d7358f92c")
+    (property "Reference" "TP4" (at 208.74 130.62 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "1V8_ANA" (at 208.74 136.62 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 205.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 205.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "9d97b222-19d1-5f7f-be55-67ed88eadfdf"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP4")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "1V8_ANA" (shape input) (at 193.04 134.62 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "a741876f-b2e6-54e7-ba33-c831969bd566"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 44.45 153.67 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "96c5f2d8-770f-58ea-9a27-9e57b835eb6f")
+    (property "Reference" "TP5" (at 47.45 149.67 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "GND" (at 47.45 155.67 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "b0e4ba7b-02c9-50e7-9855-5a02ae2d34e5"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP5")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 44.45 157.48 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "9660ba5c-f23a-5ba6-a34d-f108e2c12705")
+    (property "Reference" "#PWR014" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Value" "GND" (at 44.45 160.48 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (at 44.45 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 44.45 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "269d63b8-e88f-59df-97ce-1f7fa488bcd2"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "#PWR014")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 97.79 153.67 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "40c94cd1-4093-5221-96f9-6bfd209c8db2")
+    (property "Reference" "TP6" (at 100.79 149.67 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "I2C_SCL" (at 100.79 155.67 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 97.79 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 97.79 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "36274723-a1a3-5b17-ad8c-6ee3d25a2a57"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP6")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "I2C_SCL" (shape input) (at 85.09 153.67 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "480d40e1-dc48-5d28-903a-157a9bca78d4"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 152.40 153.67 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "8b8d0de7-f761-5706-9683-5caea133054a")
+    (property "Reference" "TP7" (at 155.40 149.67 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "I2C_SDA" (at 155.40 155.67 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 152.40 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 152.40 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "ed15d3ef-f4af-53e5-99e8-d7dfec88a73e"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP7")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "I2C_SDA" (shape bidirectional) (at 139.70 153.67 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "4aabbc21-d134-5386-b200-cae0f445c9cc"))
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 205.74 153.67 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "640d7ab3-417d-5f32-9255-d0dd1e0f0236")
+    (property "Reference" "TP8" (at 208.74 149.67 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "RIC_OUT_P" (at 208.74 155.67 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 205.74 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "~" (at 205.74 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "393a1185-d43e-55d7-a666-e675dcdd22a5"))
+    (instances
+      (project "solisona-wearable"
+        (path "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f"
+          (reference "TP8")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (hierarchical_label "RIC_OUT_P" (shape input) (at 193.04 153.67 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2a194885-fb1d-514a-b60f-4b6433270c81"))
+  (wire (pts (xy 57.15 55.88) (xy 57.15 60.96)) (stroke (width 0) (type default)) (uuid "075c39c1-dbe7-5ed3-8b77-586497af8b23"))
+  (wire (pts (xy 67.31 55.88) (xy 87.63 55.88)) (stroke (width 0) (type default)) (uuid "a27c62e9-a085-5668-935a-dcef822ebc21"))
+  (wire (pts (xy 87.63 55.88) (xy 111.76 55.88)) (stroke (width 0) (type default)) (uuid "bcc1a252-98db-53b7-9b25-08860d8b0616"))
+  (wire (pts (xy 87.63 55.88) (xy 87.63 64.77)) (stroke (width 0) (type default)) (uuid "52650c1b-421e-52ac-89a0-7727e241ed35"))
+  (wire (pts (xy 87.63 72.39) (xy 87.63 74.93)) (stroke (width 0) (type default)) (uuid "aa7fd78a-ea36-5bb4-8336-97219a3f9ddb"))
+  (wire (pts (xy 34.29 91.44) (xy 54.61 91.44)) (stroke (width 0) (type default)) (uuid "41b1b45c-2aa8-5b56-8590-74afb4541d4a"))
+  (wire (pts (xy 62.23 91.44) (xy 82.55 91.44)) (stroke (width 0) (type default)) (uuid "0c6577b9-b169-5e5d-8b18-7dc4222f4231"))
+  (wire (pts (xy 90.17 91.44) (xy 111.76 91.44)) (stroke (width 0) (type default)) (uuid "cbb196b4-82a2-593b-9d79-b50cb0ec16cf"))
+  (wire (pts (xy 190.50 60.96) (xy 214.63 60.96)) (stroke (width 0) (type default)) (uuid "76368d65-7272-519d-939b-229d8f6667f4"))
+  (wire (pts (xy 190.50 63.50) (xy 214.63 63.50)) (stroke (width 0) (type default)) (uuid "4634f7a1-b0a7-5efc-87fb-5df1fddf77b6"))
+  (wire (pts (xy 190.50 66.04) (xy 214.63 66.04)) (stroke (width 0) (type default)) (uuid "411ef95b-d591-5007-b443-97d7d8f42d1a"))
+  (wire (pts (xy 190.50 68.58) (xy 214.63 68.58)) (stroke (width 0) (type default)) (uuid "faf427e6-4dd5-5764-b58f-93811fe2f9d3"))
+  (wire (pts (xy 190.50 73.66) (xy 214.63 73.66)) (stroke (width 0) (type default)) (uuid "7303efcf-597b-52eb-9ecb-f05b95a1b507"))
+  (wire (pts (xy 204.47 71.12) (xy 214.63 71.12)) (stroke (width 0) (type default)) (uuid "7cd3cab0-fdee-5a74-ac7e-63a0b34a7331"))
+  (wire (pts (xy 31.75 134.62) (xy 44.45 134.62)) (stroke (width 0) (type default)) (uuid "d26b1042-1d8c-5646-aa11-2debbd5c87d4"))
+  (wire (pts (xy 85.09 134.62) (xy 97.79 134.62)) (stroke (width 0) (type default)) (uuid "6f5f9045-dc60-5054-b3bf-cccd81fc106f"))
+  (wire (pts (xy 139.70 134.62) (xy 152.40 134.62)) (stroke (width 0) (type default)) (uuid "3878eae7-9494-5312-927d-f4864ca90c0e"))
+  (wire (pts (xy 193.04 134.62) (xy 205.74 134.62)) (stroke (width 0) (type default)) (uuid "068bd359-9180-5226-b899-c2214818b113"))
+  (wire (pts (xy 44.45 153.67) (xy 44.45 157.48)) (stroke (width 0) (type default)) (uuid "fee96970-a004-5f52-a930-328e5ca3ddaa"))
+  (wire (pts (xy 85.09 153.67) (xy 97.79 153.67)) (stroke (width 0) (type default)) (uuid "763c554c-572e-55ea-83d3-0e2eff0f0cec"))
+  (wire (pts (xy 139.70 153.67) (xy 152.40 153.67)) (stroke (width 0) (type default)) (uuid "a12ada12-8bb9-5104-88b0-e0fe89986e7d"))
+  (wire (pts (xy 193.04 153.67) (xy 205.74 153.67)) (stroke (width 0) (type default)) (uuid "2045a4a8-96e5-5ac3-a367-eba1941bd40e"))
+  (junction (at 87.63 55.88) (diameter 0) (color 0 0 0 0) (uuid "4009175d-0070-57e5-b93a-0df2f2127727"))
+  (sheet_instances
+    (path "/"
+      (page "1")
+    )
+  )
+)

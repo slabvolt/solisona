@@ -1,0 +1,51 @@
+# Arduino / Teensy build output
+build/
+*.hex
+*.elf
+*.eep
+*.lst
+*.sym
+*.map
+*.bin
+*.o
+*.d
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Nordic nRF Connect SDK / Zephyr build output
+firmware/**/build*/
+twister-out*/
+
+# KiCad backups and local state
+*-backups/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.bak
+*.bck
+_autosave-*
+\#auto_saved_files\#
+fp-info-cache
+*.kicad_prl
+*.lck
+~*.lck
+
+# CAD / slicer scratch
+*.gcode
+*.3mf.bak
+
+# Recorded audio from bench tests (keep raw captures out of git)
+*.wav
+!docs/**/*.wav
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+.cache/

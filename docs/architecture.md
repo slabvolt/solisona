@@ -1,0 +1,157 @@
+# Architecture
+
+This document describes the technical architecture of open-hearing: the per-ear wearable, the hearing-aid DSP chain, the power tree, the Stage 1 bench wiring, and the operating modes. The reasons behind the main choices are in the decision records:
+
+- [ADR-001: Two-chip DSP and Bluetooth architecture](decisions/0001-dual-chip-dsp-and-ble-architecture.md)
+- [ADR-002: Modular, repairable power and shell](decisions/0002-modular-repairable-power-and-shell.md)
+- [ADR-003: Binaural LE Audio and raw audio recording](decisions/0003-binaural-le-audio-and-raw-recording.md)
+
+Parts and prices are in [bom-sa.md](bom-sa.md), and current draw and runtime are in [power-budget.md](power-budget.md).
+
+> **Ear safety.** Nothing in this design may be placed in an ear until the hard output ceiling (MPO) has been measured on an IEC 711 ear simulator and shown to stay below the chosen limit. This is a DIY research project, not a certified medical device.
+
+## Stages
+
+| Stage | Hardware | Purpose |
+| --- | --- | --- |
+| Phase 0 | PC only | Map the audiogram to NAL-NL2 gain targets and try multi-band compression and EQ through wired earbuds. |
+| Stage 1 | Teensy 4.1, Audio Shield Rev D, 4x INMP441, 2x Knowles RAB receivers, IEC 711 coupler, USB audio interface | Develop and measure the DSP chain in C++ on the bench. |
+| Stage 1B | Stage 1 plus 2x nRF5340 Audio DK | Test binaural sync, calls, music mixing, and raw PCM transport. |
+| Stage 2 | Custom PCB with ADAU1787 and nRF5340 in a modular BTE/RIC shell | Wearable, repairable pair with zinc-air first and a Li-ion sled option. |
+
+## System block diagram (per ear, Stage 2)
+
+```mermaid
+flowchart TD
+  BAT["Swappable battery module<br/>Zinc-air 1.4 V or Li-ion 3.7 V"] --> PMIC["Boost / buck regulator<br/>1.8 V and 0.9 V rails"]
+
+  MICS["2x MEMS microphones<br/>Front and rear, 10-12 mm apart"] -->|Analog / PDM| DSP["Audio DSP<br/>ADAU1787"]
+  DSP -->|Driven output| CONN["Detachable 2-pin<br/>RIC connector"]
+  CONN --> RX["Knowles RAB receiver<br/>in ear dome"]
+
+  NRF["Nordic nRF5340<br/>BLE LE Audio SoC"] <-->|"I2C / SPI (EQ, gain, profiles)"| DSP
+  NRF <-->|"I2S (music, calls, raw mic PCM)"| DSP
+
+  NRF <-->|"BLE LE Audio (HAP / TMAP)"| PHONE["Phone app<br/>Fitting, calls, music, recording"]
+  NRF <-->|"CSIP binaural sync"| OTHER["Other ear<br/>(mirrored unit)"]
+```
+
+*Caption: One wearable ear, with the ADAU1787 on the live audio path and the nRF5340 handling Bluetooth, control, and raw audio.*
+
+## DSP signal chain
+
+The chain runs once per ear on every audio frame. The latency target from microphone to receiver is under 6 to 8 ms, inside the roughly 10 ms limit for open and RIC fittings.
+
+```mermaid
+flowchart LR
+  M["2x MEMS mics<br/>Front and rear"] --> HP["High-pass<br/>~100 Hz"]
+  HP --> BF["Dual-mic<br/>beamformer"]
+  BF --> FB["4-8 band<br/>filterbank"]
+  FB --> WDRC["Per-band WDRC<br/>+ NAL-NL2 gain"]
+  WDRC --> AFC["Adaptive feedback<br/>canceller"]
+  BT["nRF5340 I2S<br/>Calls and music"] --> MIX["Mixer"]
+  AFC --> MIX
+  MIX --> MPO["Hard MPO<br/>brick-wall limiter"]
+  MPO --> RX["Knowles RAB<br/>receiver"]
+  HP -.->|Raw tap| RAW["Raw PCM to nRF5340<br/>or SD card"]
+```
+
+*Caption: Hearing-aid DSP chain per ear, ending in the hard MPO limiter that caps output before the receiver.*
+
+1. **High-pass at about 100 Hz.** Removes wind rumble and handling noise before they use up headroom.
+2. **Dual-microphone beamformer.** Delays the rear microphone by about 30 to 35 us, which matches a 10 to 12 mm spacing, and subtracts it from the front microphone. The result favours sound from the front and reduces noise from behind.
+3. **Filterbank of 4 to 8 bands.** Splits the signal around the standard audiogram frequencies: 250 Hz, 500 Hz, 1 kHz, 2 kHz, 4 kHz, and 6 to 8 kHz.
+4. **Per-band WDRC (wide dynamic range compression).** Applies more gain to soft speech, moderate gain to normal speech, and little or no gain to loud sounds, following the NAL-NL2 targets calculated from the audiogram.
+5. **Adaptive feedback canceller.** Estimates the sound leaking from the ear canal back to the BTE microphones and subtracts it, which allows more high-frequency gain before whistling starts.
+6. **Mixer.** Adds call or music audio from the nRF5340, shaped to the wearer's hearing curve.
+7. **Hard MPO limiter.** A brick-wall ceiling on the output, typically around 100 to 110 dB SPL and set for the individual fitting. It is the last block before the receiver, so a software fault or feedback spike cannot push the output past the ceiling. The ceiling is verified on the IEC 711 coupler.
+
+For raw recording, the signal is tapped right after the high-pass filter, before beamforming and compression.
+
+On the ADAU1787, the FastDSP engine is the natural place for the low-latency filtering, mixing, and limiting, and the 50 MIPS SigmaDSP core for the filterbank, WDRC, and feedback cancellation. The exact split will be decided when the chain is ported.
+
+## Power tree (Stage 2)
+
+```mermaid
+flowchart LR
+  ZA["Size 13 / 675 zinc-air<br/>0.9-1.45 V"] --> BOOST["Low-ripple boost<br/>to 2.1 V"]
+  LI["Swappable Li-ion sled<br/>3.0-4.2 V + charger"] --> BUCK["High-efficiency buck<br/>to 2.1 V"]
+  BOOST --> BUS["2.1 V intermediate bus<br/>(reverse-polarity protected)"]
+  BUCK --> BUS
+  BUS --> LDOA["Ultra-low-noise LDO<br/>1.8 V analog"]
+  BUS --> REGD["1.8 V digital / RF<br/>(nano-Iq buck)"]
+  BUS --> DVDD["0.9 V core<br/>(ADAU1787 DVDD)"]
+  LDOA --> ANA["ADAU1787 AVDD<br/>+ 2x MEMS mics"]
+  REGD --> DIG["nRF5340 radio/MCU<br/>+ ADAU1787 IOVDD"]
+```
+
+*Caption: Dual-source power tree that keeps the 1.8 V analog microphone and DSP rail separate from nRF5340 radio current spikes.*
+
+The Li-ion buck to the intermediate bus is only needed if the sled voltage must be lowered before the rail regulators. A buck such as the TPS62840 can also regulate 1.8 V directly from the Li-ion cell, so the intermediate stage may be dropped for the Li-ion sled during schematic design.
+
+## Stage 1 bench pin and bus map
+
+The Teensy 4.1 has two I2S ports. Port 1 drives the Audio Shield and receives the right-ear microphone pair on its receive pin. Port 2 receives the left-ear microphone pair. The pin assignments below were checked against the Teensy Audio library source for the i.MX RT1062.
+
+| Bus | Teensy 4.1 pin | Signal | Connects to |
+| --- | --- | --- | --- |
+| I2S1 | 7 | TX data | Audio Shield Rev D, playback to headphone output |
+| I2S1 | 8 | RX data | Right pair: 2x INMP441 SD |
+| I2S1 | 20 | LRCLK (FS) | Audio Shield and right INMP441 pair WS |
+| I2S1 | 21 | BCLK | Audio Shield and right INMP441 pair SCK |
+| I2S1 | 23 | MCLK | Audio Shield |
+| I2S2 | 5 | RX data | Left pair: 2x INMP441 SD |
+| I2S2 | 3 | LRCLK (FS) | Left INMP441 pair WS |
+| I2S2 | 4 | BCLK | Left INMP441 pair SCK |
+| I2C | 18 (SDA), 19 (SCL) | Control | Audio Shield SGTL5000 |
+| SDIO | Onboard microSD socket | 4-bit SDIO | Raw WAV logging |
+| Output | Audio Shield headphone jack | Stereo analog | Left and right Knowles RAB-32257-000 receivers |
+
+On each microphone pair, the front microphone's L/R pin goes to GND (left slot) and the rear microphone's L/R pin goes to 3.3 V (right slot). Both microphones on a pair share SCK, WS, and SD.
+
+```mermaid
+flowchart TD
+  T["Teensy 4.1 (600 MHz Cortex-M7)"]
+  T -->|"I2S1 TX (pin 7), clocks (20, 21, 23), I2C (18, 19)"| SH["Audio Shield Rev D (SGTL5000)<br/>Stereo headphone out to 2x Knowles RAB"]
+  T -->|"I2S2 RX (pin 5), clocks (3, 4)"| M12["Left pair: 2x INMP441<br/>(front L/R=GND, rear L/R=3.3V)"]
+  T -->|"I2S1 RX (pin 8)"| M34["Right pair: 2x INMP441<br/>(front L/R=GND, rear L/R=3.3V)"]
+  T -->|"Native 4-bit SDIO"| SD["Onboard microSD<br/>Raw WAV logging"]
+```
+
+*Caption: Stage 1 bench wiring, using both Teensy 4.1 I2S ports for four microphones and the onboard microSD for raw logging.*
+
+The two I2S ports run from separate clocks, so the left and right pairs can drift by a sample over long periods. That does not matter while each ear is processed on its own, but any binaural processing that compares the ears sample by sample should use microphones on the same port or compensate for the drift.
+
+The starter sketch for this wiring is in [firmware/teensy-bench](../firmware/teensy-bench/README.md).
+
+## Operating modes
+
+```mermaid
+stateDiagram-v2
+  [*] --> Off
+  Off --> HearingAid: Battery door closed / power on
+  HearingAid --> StreamingCall: Phone LE Audio (HAP/TMAP) active
+  StreamingCall --> HearingAid: Call or media ends
+  HearingAid --> RawRecord: App or shell control starts raw PCM stream / log
+  RawRecord --> HearingAid: Stop recording
+  HearingAid --> Charging: Li-ion sled placed on dock
+  Charging --> Off: Fully charged / removed
+  HearingAid --> SafeMute: MPO fault or low-battery cutoff
+  StreamingCall --> SafeMute: MPO fault or low-battery cutoff
+  RawRecord --> SafeMute: MPO fault or low-battery cutoff
+  SafeMute --> Off: Reset / battery swapped
+```
+
+*Caption: Operating modes, including the SafeMute state entered on an MPO fault or battery brownout.*
+
+SafeMute silences the receiver output. It is entered if the limiter or output monitoring detects a fault, or if the battery falls below the cutoff voltage, where a regulator dropout could otherwise produce uncontrolled output.
+
+On the Stage 1 bench, the starter firmware boots muted and stays muted until the serial `arm` command is sent, which stands in for the coupler check.
+
+## Open questions
+
+- Stefan's audiogram, needed for the NAL-NL2 gain table and the individual MPO setting.
+- Measured latency of the Teensy bench chain at the chosen block size.
+- Whether the SGTL5000 headphone output on the Audio Shield drives the 48 ohm Knowles RAB receivers cleanly at the levels needed. This must be checked on the coupler.
+- Shell material, battery bay dimensions, and the RIC connector part.
+- Real BLE 2M PHY throughput for raw stereo PCM next to the head.

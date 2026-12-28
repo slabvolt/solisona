@@ -2791,7 +2791,7 @@
     (uuid "abe4b853-7e02-5770-bdfb-4844ff4dfd78")
     (property "Reference" "U6" (at 216.22 78.94 0) (effects (font (size 1.27 1.27))))
     (property "Value" "nRF5340-QKAA-R" (at 256.22 78.94 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_DFN_QFN:Nordic_AQFN-94-1EP_7x7mm_P0.4mm" (at 236.22 154.94 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Footprint" "solisona-footprints:Nordic_nRF5340_aQFN-94_7.0x7.0mm_P0.4mm" (at 236.22 154.94 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 236.22 154.94 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "W31" (uuid "2de7d35c-83c4-5717-83be-878bb36cbdfe"))
     (pin "AA31" (uuid "e948fc2b-d7de-58ff-95e4-89c8b3851b77"))

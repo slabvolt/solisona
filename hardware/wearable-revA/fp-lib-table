@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "solisona-footprints")(type "KiCad")(uri "${KIPRJMOD}/solisona-footprints.pretty")(options "")(descr "Solisona Rev A.2 custom HDI WLCSP/DSBGA/MEMS/RF footprints"))
+)

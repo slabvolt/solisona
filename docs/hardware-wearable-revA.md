@@ -217,3 +217,65 @@ Running the Rev A.1 analog blocks in Slabvolt (`sim/slabvolt/`) exposed two issu
 | **Major** | `power` / `Q1` | Slabvolt showed that the low-threshold `Si2365EDS` stand-in passes `0.896 V` to `VBAT_IN` from a `0.9 V` end-of-life zinc-air cell, while a standard `AO3401A` (`Vgs(th)` about `-0.9 V`) collapses `VBAT_IN` to `0.231 V`. | Locked the requirement: `Q1` **must** be a low-threshold P-FET with `\|Vgs(th)\| <= 0.7 V` (for example `Si2365EDS` or `SI2333CDS`), rated for `0.9 V` zinc-air end-of-life operation. **Do not substitute** a standard `-0.9 V` threshold P-FET such as `AO3401A`. Recorded as a hidden `Requirement` field on `Q1` and a visible note in the battery-sled block of `power.kicad_sch`, and in `docs/bom-sa.md`. |
 
 KiCad 9 ERC on Rev A.2: 0 errors, 0 warnings (all severities).
+
+## 10. Rev A.2 PCB Layout Status (28 Dec 2026)
+
+The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad 9.0.2). The outline is `24.0 × 11.0 mm` with rounded corners. It carries 107 footprints: 47 on the top side and 59 on the bottom, plus the silkscreen mark. **Routing is partial.** DRC reports 0 errors, but 48 connections are still open and need interactive push-and-shove routing in KiCad before fabrication. Treat `fab-preview/` as a preview, not a release.
+
+### Custom footprint library (`solisona-footprints.pretty`, registered in `fp-lib-table`)
+
+| Footprint | Used by | Notes |
+| --- | --- | --- |
+| `ADAU1787_WLCSP-42_2.70x2.35mm_P0.35mm` | `U5` | 42-ball, 0.35 mm pitch WLCSP with via-in-pad escapes |
+| `Nordic_nRF5340_aQFN-94_7.0x7.0mm_P0.4mm` | `U6` | aQFN-94, 0.4 mm pitch, exposed pad plus shield pads tied to GND |
+| `TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm` | `U2`, `U3` | TPS62840 / TPS62841 WCSP-6 |
+| `TI_DSBGA-6_TPS61099YFF_1.23x0.88mm_P0.4mm` | `U1` | TPS61099 DSBGA-6 |
+| `TI_X2SON-4_TPS7A2018_1.0x1.0mm` | `U4` | TPS7A20 X2SON-4 |
+| `TI_X1SON-2_TPD1E10B06_1.0x0.6mm` | `D2`–`D10` | ESD diodes |
+| `Infineon_IM73A135V01_4.00x3.00mm` | `MK1`, `MK2` | Bottom-side MEMS mics with acoustic port |
+| `Solisona_Sled_3Pin_SMD_P1.27mm`, `Solisona_RIC_2Pin_SMD_P1.27mm`, `Solisona_SWD_6Pin_Pogo_SMD_P1.27mm` | `J1`, `J2`, `J3` | Sled dock, RIC and SWD pogo pads |
+| `Solisona_TestPoint_0.75mm` | `TP1`–`TP8` | 0.75 mm test pads |
+| `Solisona_MountingHole_M1.2_NPTH`, `Solisona_Silkscreen_Mark_2.8mm` | mechanical / branding | 2× M1.2 NPTH, Solisona mark |
+
+The schematic sheets now point at these footprints. Schematic parity in DRC reports 0 issues.
+
+### Stackup and placement
+
+- **Stackup:** 6 copper layers. L1 (F.Cu) and L6 (B.Cu) carry components and signals. L2 (In1.Cu) and L5 (In4.Cu) are solid GND planes, both filled as one piece of about 196 mm². L3 (In2.Cu) and L4 (In3.Cu) are signal layers. L4 does not yet have the planned power pours, so power nets are routed as tracks.
+- **Outer GND pours:** GND pours were added on F.Cu and B.Cu and stitched to the inner planes with through vias. This ties most GND pads into the planes.
+- **Vias:** 0.25 mm pad / 0.15 mm drill through vias, including via-in-pad on the WLCSP and DSBGA inner balls. There are 2,989 track segments and 210 vias.
+- **RF keepout:** the antenna keepout at the `AE1` corner has no copper on any of the 6 layers (checked: 0.0 mm²).
+- **Placement:** `ADAU1787` (`U5`) and the power WCSPs sit on top toward the audio/nose end. `nRF5340` (`U6`) sits on top toward the RF end. The MEMS mics, SWD pogo pads and test points are on the bottom.
+
+### Verification (KiCad 9 CLI)
+
+| Check | Result |
+| --- | --- |
+| `kicad-cli sch erc --severity-all` | **0 errors, 0 warnings** |
+| `kicad-cli pcb drc --severity-all` errors | **0** (no clearance, shorting, or mask errors) |
+| DRC warnings | 10: 5 dangling vias, 4 hole-to-hole spacing (same-net via pairs closer than 0.15 mm edge to edge), 1 silkscreen clipped by solder mask (`SOLISONA A.2` on B.Silkscreen) |
+| Unconnected items | **48**, down from 243 on the placed, unrouted board |
+| Ratsnest completion | **80.2 %** of the initial 243 unconnected items are now connected |
+
+### Remaining connections for interactive push-and-shove routing (48)
+
+Signal and power nets (37 open connections):
+
+- Power: `/0V9_CORE` (2), `/1V8_ANA` (2), `/1V8_DIG` (3), `/Power Tree & Sled Interface/VBAT_IN` (1), `/VBUS_INT` (1), `/BATT_ADC` (1)
+- Audio / DSP: `/I2S_BCLK`, `/I2S_LRCLK`, `/I2S_SDIN`, `/I2S_SDOUT`, `/DSP, Dual MEMS Mics & RIC/DSP_XTALO`, `/DSP, Dual MEMS Mics & RIC/MIC_E4`, `/DSP_PD_N`, `/RIC_P`, `Net-(MK2-OUT+)`, `Net-(MK2-OUT-)`, `Net-(U5-HPOUTN0/LOUTN0)` (1 each)
+- Digital / control: `/I2C_SCL` (2), `/I2C_SDA` (1), `/SWDIO` (1), `/UART_TX` (1), `/NRF_RESET_N` (1)
+- RF / clocks: `/nRF5340 BLE LE Audio & RF/NRF_XC1`, `NRF_XC2`, `NRF_XL1`, `RF_ANT_RAW`, `Net-(AE1-A)` (1 each)
+- Other: `Net-(D1-A)`, `Net-(U1-FB)`, `Net-(U3-VSET)`, `Net-(U6-DECN)`, `Net-(U6-DECR)` (1 each)
+
+GND (11 open items): `MK1.5`, `MK2.5` and `R14.2` GND pads, plus 8 outer-pour islands that have no stitching via to the inner planes. There was no legal spot for a via on those islands without breaking clearance.
+
+The I²S bus between `U5` and `U6`, the crystal nets and several WLCSP/aQFN escapes are the densest of these. Route them with KiCad's push-and-shove router, then refill all zones and rerun DRC.
+
+### JLCPCB 6-layer HDI fabrication settings (preview)
+
+- 6 layers, 0.8 mm, stackup `JLC06081H-3313` (or `JLC06161H-3313`), outer 1 oz / inner 0.5 oz.
+- Via-in-pad: **epoxy filled and copper capped (POFV)** for the 0.15 mm drill / 0.25 mm pad vias under `U5`, `U1`, `U2`, `U3` and `U6`.
+- Minimum track/space 0.09 mm / 0.09 mm. Confirm JLCPCB accepts 3.5 mil on 6-layer before ordering.
+- Surface finish ENIG, which is recommended for 0.35 mm WLCSP assembly. Ask for X-ray inspection of the WLCSP/DSBGA parts on the first batch.
+- Outputs in `hardware/wearable-revA/fab-preview/`: Gerbers for all copper, mask, paste, silk and Edge.Cuts, separate PTH/NPTH Excellon drill files with maps, and `solisona-wearable-pos.csv`.
+- Renders in `hardware/wearable-revA/renders/`: `pcb-top.png`, `pcb-bottom.png`, `pcb-copper-layers.png`.

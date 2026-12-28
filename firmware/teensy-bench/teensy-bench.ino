@@ -15,20 +15,17 @@
  * =====================================================================
  *  EAR SAFETY WARNING
  *  This firmware can drive receivers to levels that can damage hearing.
- *  The output starts MUTED on every boot. Do not place a receiver in an
- *  ear until the hard output ceiling (MPO) has been measured with the
- *  receiver in an IEC 711 ear simulator and shown to stay below the
- *  limit chosen for the fitting. Only then send "arm" over serial.
- *  This is a research prototype, not a certified medical device.
+ *  The output starts MUTED on every boot and refuses ARM until an IEC 711
+ *  coupler calibration offset is confirmed via CAL_SET <offset_db>.
+ *  The hard output ceiling (MPO) is firmware-clamped to <= 110.0 dB SPL
+ *  and raising it requires a two-step confirmation token (MPO_REQ /
+ *  MPO_CONFIRM). This is a research prototype, not a medical device.
  * =====================================================================
  *
- * Signal chain, per ear:
- *   front mic -> 100 Hz high-pass --+
- *                                  +-> beamformer (front - delayed rear) -> 6-band filterbank
- *   rear mic  -> 100 Hz high-pass -> delay -+                                 -> per-band gain
- *                                                                             -> band sum
- *                                                                             -> hard limiter
- *                                                                             -> output (muted at boot)
+ * Real-time signal chain (SolisonaAudioNode, Cortex-M7 FPU, lock-free handoff):
+ *   front/rear mics -> 100 Hz HP -> 11 mm end-fire cardioid beamformer
+ *   -> 8-band LR4 WDRC (250..8k Hz) -> adaptive feedback notch
+ *   -> hard-clamped brick-wall MPO ceiling (<= 110 dB SPL) -> receivers
  *
  * Licence: AGPL-3.0-or-later
  */
@@ -39,325 +36,245 @@
 #include <SD.h>
 #include <SerialFlash.h>
 
+#include "src/solisona_dsp.h"
+#include "src/solisona_handoff.h"
+#include "src/solisona_protocol.h"
+
+// ---------------------------------------------------------------------------
+// Custom AudioStream DSP node (zero heap allocation, lock-free ISR handoff)
+// ---------------------------------------------------------------------------
+
+class SolisonaAudioNode : public AudioStream {
+ public:
+  explicit SolisonaAudioNode(solisona::LockFreeAudioHandoff& handoff)
+      : AudioStream(4, inputQueueArray_), handoff_(handoff) {
+    dsp_.init(AUDIO_SAMPLE_RATE_EXACT);
+  }
+
+  void update() override {
+    audio_block_t* inLF = receiveReadOnly(0);
+    audio_block_t* inLR = receiveReadOnly(1);
+    audio_block_t* inRF = receiveReadOnly(2);
+    audio_block_t* inRR = receiveReadOnly(3);
+
+    audio_block_t* outL = allocate();
+    audio_block_t* outR = allocate();
+    if (!outL || !outR) {
+      if (inLF) release(inLF);
+      if (inLR) release(inLR);
+      if (inRF) release(inRF);
+      if (inRR) release(inRR);
+      if (outL) release(outL);
+      if (outR) release(outR);
+      ++underruns_;
+      return;
+    }
+
+    constexpr float kInvScale = 1.0f / 32768.0f;
+    for (int i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) {
+      lf_[i] = inLF ? static_cast<float>(inLF->data[i]) * kInvScale : 0.0f;
+      lr_[i] = inLR ? static_cast<float>(inLR->data[i]) * kInvScale : 0.0f;
+      rf_[i] = inRF ? static_cast<float>(inRF->data[i]) * kInvScale : 0.0f;
+      rr_[i] = inRR ? static_cast<float>(inRR->data[i]) * kInvScale : 0.0f;
+    }
+
+    bool barrier_applied = false;
+    const solisona::DspSnapshot* snap = handoff_.poll_audio_isr(&barrier_applied);
+
+    solisona::AudioTelemetry telem;
+    telem.underrun_count = underruns_;
+    dsp_.process_block(*snap, barrier_applied, lf_, lr_, rf_, rr_, lo_, ro_,
+                       AUDIO_BLOCK_SAMPLES, telem);
+    handoff_.publish_telemetry_isr(telem);
+
+    for (int i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) {
+      const float fl = solisona::clamp_f(lo_[i], -1.0f, 1.0f) * 32767.0f;
+      const float fr = solisona::clamp_f(ro_[i], -1.0f, 1.0f) * 32767.0f;
+      outL->data[i] = static_cast<int16_t>(fl);
+      outR->data[i] = static_cast<int16_t>(fr);
+    }
+
+    transmit(outL, 0);
+    transmit(outR, 1);
+    release(outL);
+    release(outR);
+    if (inLF) release(inLF);
+    if (inLR) release(inLR);
+    if (inRF) release(inRF);
+    if (inRR) release(inRR);
+  }
+
+ private:
+  audio_block_t* inputQueueArray_[4];
+  solisona::LockFreeAudioHandoff& handoff_;
+  solisona::SolisonaDspEngine dsp_;
+  float lf_[AUDIO_BLOCK_SAMPLES] = {};
+  float lr_[AUDIO_BLOCK_SAMPLES] = {};
+  float rf_[AUDIO_BLOCK_SAMPLES] = {};
+  float rr_[AUDIO_BLOCK_SAMPLES] = {};
+  float lo_[AUDIO_BLOCK_SAMPLES] = {};
+  float ro_[AUDIO_BLOCK_SAMPLES] = {};
+  uint32_t underruns_ = 0;
+};
+
 // ---------------------------------------------------------------------------
 // Audio graph
 // ---------------------------------------------------------------------------
 
-AudioInputI2S2        leftMics;    // I2S2: left slot = front, right slot = rear
-AudioInputI2S         rightMics;   // I2S1 RX: left slot = front, right slot = rear
-AudioOutputI2S        receivers;   // I2S1 TX to the SGTL5000 headphone output
+solisona::LockFreeAudioHandoff gHandoff;
 
-AudioFilterBiquad     leftFrontHP, leftRearHP, rightFrontHP, rightRearHP;
-AudioEffectDelay      leftRearDelay, rightRearDelay;
-AudioMixer4           leftBeam, rightBeam;
-
-const int NUM_BANDS = 6;
-
-AudioFilterBiquad     leftBand[NUM_BANDS];
-AudioFilterBiquad     rightBand[NUM_BANDS];
-AudioMixer4           leftSumLow, leftSumHigh, leftSum;
-AudioMixer4           rightSumLow, rightSumHigh, rightSum;
-AudioEffectWaveshaper leftLimiter, rightLimiter;
-AudioAmplifier        leftOut, rightOut;
-
-AudioRecordQueue      rawQueue;    // raw left front mic, after the high-pass
-AudioAnalyzePeak      leftPeak, rightPeak;
-
-// Left ear
-AudioConnection cL0(leftMics, 0, leftFrontHP, 0);
-AudioConnection cL1(leftMics, 1, leftRearHP, 0);
-AudioConnection cL2(leftRearHP, 0, leftRearDelay, 0);
-AudioConnection cL3(leftFrontHP, 0, leftBeam, 0);
-AudioConnection cL4(leftRearDelay, 0, leftBeam, 1);
-AudioConnection cL5(leftBeam, 0, leftBand[0], 0);
-AudioConnection cL6(leftBeam, 0, leftBand[1], 0);
-AudioConnection cL7(leftBeam, 0, leftBand[2], 0);
-AudioConnection cL8(leftBeam, 0, leftBand[3], 0);
-AudioConnection cL9(leftBeam, 0, leftBand[4], 0);
-AudioConnection cL10(leftBeam, 0, leftBand[5], 0);
-AudioConnection cL11(leftBand[0], 0, leftSumLow, 0);
-AudioConnection cL12(leftBand[1], 0, leftSumLow, 1);
-AudioConnection cL13(leftBand[2], 0, leftSumLow, 2);
-AudioConnection cL14(leftBand[3], 0, leftSumHigh, 0);
-AudioConnection cL15(leftBand[4], 0, leftSumHigh, 1);
-AudioConnection cL16(leftBand[5], 0, leftSumHigh, 2);
-AudioConnection cL17(leftSumLow, 0, leftSum, 0);
-AudioConnection cL18(leftSumHigh, 0, leftSum, 1);
-AudioConnection cL19(leftSum, 0, leftLimiter, 0);
-AudioConnection cL20(leftLimiter, 0, leftOut, 0);
-AudioConnection cL21(leftOut, 0, receivers, 0);
-AudioConnection cL22(leftLimiter, 0, leftPeak, 0);
-AudioConnection cL23(leftFrontHP, 0, rawQueue, 0);
-
-// Right ear
-AudioConnection cR0(rightMics, 0, rightFrontHP, 0);
-AudioConnection cR1(rightMics, 1, rightRearHP, 0);
-AudioConnection cR2(rightRearHP, 0, rightRearDelay, 0);
-AudioConnection cR3(rightFrontHP, 0, rightBeam, 0);
-AudioConnection cR4(rightRearDelay, 0, rightBeam, 1);
-AudioConnection cR5(rightBeam, 0, rightBand[0], 0);
-AudioConnection cR6(rightBeam, 0, rightBand[1], 0);
-AudioConnection cR7(rightBeam, 0, rightBand[2], 0);
-AudioConnection cR8(rightBeam, 0, rightBand[3], 0);
-AudioConnection cR9(rightBeam, 0, rightBand[4], 0);
-AudioConnection cR10(rightBeam, 0, rightBand[5], 0);
-AudioConnection cR11(rightBand[0], 0, rightSumLow, 0);
-AudioConnection cR12(rightBand[1], 0, rightSumLow, 1);
-AudioConnection cR13(rightBand[2], 0, rightSumLow, 2);
-AudioConnection cR14(rightBand[3], 0, rightSumHigh, 0);
-AudioConnection cR15(rightBand[4], 0, rightSumHigh, 1);
-AudioConnection cR16(rightBand[5], 0, rightSumHigh, 2);
-AudioConnection cR17(rightSumLow, 0, rightSum, 0);
-AudioConnection cR18(rightSumHigh, 0, rightSum, 1);
-AudioConnection cR19(rightSum, 0, rightLimiter, 0);
-AudioConnection cR20(rightLimiter, 0, rightOut, 0);
-AudioConnection cR21(rightOut, 0, receivers, 1);
-AudioConnection cR22(rightLimiter, 0, rightPeak, 0);
-
+AudioInputI2S2     leftMics;    // I2S2: left slot = front, right slot = rear
+AudioInputI2S      rightMics;   // I2S1 RX: left slot = front, right slot = rear
+AudioOutputI2S     receivers;   // I2S1 TX to the SGTL5000 headphone output
+SolisonaAudioNode  solisonaDsp(gHandoff);
+AudioRecordQueue   rawQueue;    // raw left front mic tap
 AudioControlSGTL5000 codec;
 
-// ---------------------------------------------------------------------------
-// Tuning
-// ---------------------------------------------------------------------------
-
-const float HIGHPASS_HZ = 100.0f;
-
-// Rear-mic delay for delay-and-subtract. Sound takes about 29 us to travel
-// 10 mm. AudioEffectDelay rounds to whole samples, and one sample at
-// 44.1 kHz is 22.7 us, so 0.03 ms becomes one sample. A fractional-delay
-// filter is needed for an accurate match.
-const float BEAMFORM_DELAY_MS = 0.03f;
-
-// Band edges for the 6-band filterbank, in Hz.
-const float BAND_EDGE_HZ[NUM_BANDS + 1] = {100, 500, 1000, 2000, 4000, 6000, 12000};
-
-// Placeholder NAL-NL2 insertion gains per band, in dB, for a 65 dB SPL input.
-// All zero until a real audiogram is fitted. Replace with targets computed
-// from the audiogram. These are static gains only: per-band WDRC compression
-// is not implemented yet.
-float leftGainDb[NUM_BANDS]  = {0, 0, 0, 0, 0, 0};
-float rightGainDb[NUM_BANDS] = {0, 0, 0, 0, 0, 0};
-
-// Hard limiter ceiling as a fraction of digital full scale. This is NOT a
-// calibrated SPL value. Set it from IEC 711 coupler measurements.
-const float LIMIT_CEILING = 0.25f;
-
-// Codec headphone volume, 0.0 to 1.0. Start low.
-const float CODEC_HEADPHONE_VOLUME = 0.3f;
-
-// Limiter transfer curve: linear up to LIMIT_CEILING, flat beyond it.
-const int CURVE_LEN = 257;
-float limiterCurve[CURVE_LEN];
-
-void buildLimiterCurve() {
-  for (int i = 0; i < CURVE_LEN; i++) {
-    float x = -1.0f + 2.0f * i / (CURVE_LEN - 1);
-    if (x > LIMIT_CEILING) x = LIMIT_CEILING;
-    if (x < -LIMIT_CEILING) x = -LIMIT_CEILING;
-    limiterCurve[i] = x;
-  }
-}
-
-void configureEar(AudioFilterBiquad *frontHP, AudioFilterBiquad *rearHP,
-                  AudioEffectDelay &rearDelay, AudioMixer4 &beam,
-                  AudioFilterBiquad *bands, AudioMixer4 &sumLow,
-                  AudioMixer4 &sumHigh, AudioMixer4 &sum,
-                  AudioEffectWaveshaper &limiter, const float *gainDb) {
-  frontHP->setHighpass(0, HIGHPASS_HZ);
-  rearHP->setHighpass(0, HIGHPASS_HZ);
-
-  rearDelay.delay(0, BEAMFORM_DELAY_MS);
-  beam.gain(0, 1.0f);    // front
-  beam.gain(1, -1.0f);   // minus delayed rear
-  beam.gain(2, 0.0f);
-  beam.gain(3, 0.0f);
-
-  // Band 0 is a low-pass, the last band a high-pass, the rest band-passes
-  // centred geometrically between their edges. This is a simple scaffold,
-  // not a phase-aligned filterbank.
-  bands[0].setLowpass(0, BAND_EDGE_HZ[1]);
-  for (int b = 1; b < NUM_BANDS - 1; b++) {
-    float lo = BAND_EDGE_HZ[b], hi = BAND_EDGE_HZ[b + 1];
-    float centre = sqrtf(lo * hi);
-    bands[b].setBandpass(0, centre, centre / (hi - lo));
-  }
-  bands[NUM_BANDS - 1].setHighpass(0, BAND_EDGE_HZ[NUM_BANDS - 1]);
-
-  for (int b = 0; b < NUM_BANDS; b++) {
-    float g = powf(10.0f, gainDb[b] / 20.0f);
-    if (b < 3) sumLow.gain(b, g);
-    else       sumHigh.gain(b - 3, g);
-  }
-  sumLow.gain(3, 0.0f);
-  sumHigh.gain(3, 0.0f);
-  sum.gain(0, 1.0f);
-  sum.gain(1, 1.0f);
-  sum.gain(2, 0.0f);
-  sum.gain(3, 0.0f);
-
-  limiter.shape(limiterCurve, CURVE_LEN);
-}
+AudioConnection cL0(leftMics, 0, solisonaDsp, 0);
+AudioConnection cL1(leftMics, 1, solisonaDsp, 1);
+AudioConnection cR0(rightMics, 0, solisonaDsp, 2);
+AudioConnection cR1(rightMics, 1, solisonaDsp, 3);
+AudioConnection cOutL(solisonaDsp, 0, receivers, 0);
+AudioConnection cOutR(solisonaDsp, 1, receivers, 1);
+AudioConnection cRaw(leftMics, 0, rawQueue, 0);
 
 // ---------------------------------------------------------------------------
-// Output arming
+// Raw WAV logging to onboard microSD
 // ---------------------------------------------------------------------------
 
-bool outputArmed = false;
+bool gSdOk = false;
+bool gLogging = false;
+File gWavFile;
+uint32_t gWavBytes = 0;
+char gLogName[24] = "off";
 
-void setOutputArmed(bool armed) {
-  outputArmed = armed;
-  leftOut.gain(armed ? 1.0f : 0.0f);
-  rightOut.gain(armed ? 1.0f : 0.0f);
-  Serial.println(armed ? "Output ARMED. Receivers are live." : "Output muted.");
-}
-
-// ---------------------------------------------------------------------------
-// Raw WAV logging to the onboard microSD
-// ---------------------------------------------------------------------------
-
-const uint32_t WAV_SAMPLE_RATE = 44100;
-bool sdReady = false;
-bool logging = false;
-File logFile;
-uint32_t loggedBytes = 0;
-char logName[16];
-
-void writeLE32(File &f, uint32_t v) { f.write((uint8_t *)&v, 4); }
-void writeLE16(File &f, uint16_t v) { f.write((uint8_t *)&v, 2); }
-
-void writeWavHeader(File &f, uint32_t dataBytes) {
+static void writeWavHeader(File& f, uint32_t dataBytes) {
+  uint8_t h[44];
+  const uint32_t sampleRate = static_cast<uint32_t>(AUDIO_SAMPLE_RATE_EXACT + 0.5f);
+  const uint32_t byteRate = sampleRate * 2;
+  const uint32_t fileSize = dataBytes + 36;
+  memcpy(h + 0, "RIFF", 4);
+  memcpy(h + 4, &fileSize, 4);
+  memcpy(h + 8, "WAVEfmt ", 8);
+  const uint32_t fmtSize = 16;
+  const uint16_t audioFmt = 1, channels = 1, blockAlign = 2, bitsPerSample = 16;
+  memcpy(h + 16, &fmtSize, 4);
+  memcpy(h + 20, &audioFmt, 2);
+  memcpy(h + 22, &channels, 2);
+  memcpy(h + 24, &sampleRate, 4);
+  memcpy(h + 28, &byteRate, 4);
+  memcpy(h + 32, &blockAlign, 2);
+  memcpy(h + 34, &bitsPerSample, 2);
+  memcpy(h + 36, "data", 4);
+  memcpy(h + 40, &dataBytes, 4);
   f.seek(0);
-  f.write("RIFF", 4); writeLE32(f, 36 + dataBytes);
-  f.write("WAVE", 4);
-  f.write("fmt ", 4); writeLE32(f, 16);
-  writeLE16(f, 1);                       // PCM
-  writeLE16(f, 1);                       // mono
-  writeLE32(f, WAV_SAMPLE_RATE);
-  writeLE32(f, WAV_SAMPLE_RATE * 2);     // byte rate
-  writeLE16(f, 2);                       // block align
-  writeLE16(f, 16);                      // bits per sample
-  f.write("data", 4); writeLE32(f, dataBytes);
+  f.write(h, 44);
 }
 
-void startLogging() {
-  if (!sdReady) { Serial.println("No microSD card."); return; }
-  if (logging) return;
-  for (int n = 0; n < 1000; n++) {
-    snprintf(logName, sizeof(logName), "RAW%03d.WAV", n);
-    if (!SD.exists(logName)) break;
+static bool startLogging() {
+  if (!gSdOk || gLogging) return gLogging;
+  for (int i = 1; i < 1000; ++i) {
+    snprintf(gLogName, sizeof(gLogName), "RAW_%03d.WAV", i);
+    if (!SD.exists(gLogName)) break;
   }
-  logFile = SD.open(logName, FILE_WRITE);
-  if (!logFile) { Serial.println("Could not open log file."); return; }
-  loggedBytes = 0;
-  writeWavHeader(logFile, 0);
+  gWavFile = SD.open(gLogName, FILE_WRITE);
+  if (!gWavFile) {
+    strcpy(gLogName, "off");
+    return false;
+  }
+  gWavBytes = 0;
+  writeWavHeader(gWavFile, 0);
   rawQueue.begin();
-  logging = true;
-  Serial.print("Logging raw left front mic to "); Serial.println(logName);
+  gLogging = true;
+  return true;
 }
 
-void stopLogging() {
-  if (!logging) return;
+static void stopLogging() {
+  if (!gLogging) return;
   rawQueue.end();
   while (rawQueue.available() > 0) {
-    logFile.write((uint8_t *)rawQueue.readBuffer(), 256);
+    gWavFile.write(reinterpret_cast<const uint8_t*>(rawQueue.readBuffer()),
+                   AUDIO_BLOCK_SAMPLES * sizeof(int16_t));
     rawQueue.freeBuffer();
-    loggedBytes += 256;
+    gWavBytes += AUDIO_BLOCK_SAMPLES * sizeof(int16_t);
   }
-  writeWavHeader(logFile, loggedBytes);
-  logFile.close();
-  logging = false;
-  Serial.print("Saved "); Serial.print(logName);
-  Serial.print(" ("); Serial.print(loggedBytes); Serial.println(" bytes)");
+  writeWavHeader(gWavFile, gWavBytes);
+  gWavFile.close();
+  gLogging = false;
+  strcpy(gLogName, "off");
 }
 
-void serviceLogging() {
-  if (!logging) return;
-  while (rawQueue.available() >= 2) {
-    logFile.write((uint8_t *)rawQueue.readBuffer(), 256);
-    rawQueue.freeBuffer();
-    logFile.write((uint8_t *)rawQueue.readBuffer(), 256);
-    rawQueue.freeBuffer();
-    loggedBytes += 512;
-  }
+static bool onLogHook(bool enable, void*) {
+  if (enable) return startLogging();
+  stopLogging();
+  return true;
 }
+
+static const char* onLogLabelHook(void*) {
+  return gLogging ? gLogName : "off";
+}
+
+solisona::ProtocolHooks gHooks{onLogHook, onLogLabelHook, nullptr};
+solisona::SolisonaProtocol gProtocol(gHandoff, gHooks);
 
 // ---------------------------------------------------------------------------
-// Serial commands and telemetry
+// Serial command buffer and periodic telemetry
 // ---------------------------------------------------------------------------
 
-void printHelp() {
-  Serial.println("Commands:");
-  Serial.println("  arm    enable receiver output (only after the IEC 711 MPO check)");
-  Serial.println("  mute   mute receiver output");
-  Serial.println("  log    start raw WAV logging");
-  Serial.println("  stop   stop raw WAV logging");
-  Serial.println("  ?      this help");
-}
-
-void handleSerial() {
-  static char buf[16];
-  static uint8_t len = 0;
-  while (Serial.available()) {
-    char c = Serial.read();
-    if (c == '\r') continue;
-    if (c != '\n') {
-      if (len < sizeof(buf) - 1) buf[len++] = c;
-      continue;
-    }
-    buf[len] = 0;
-    len = 0;
-    if (!strcmp(buf, "arm"))       setOutputArmed(true);
-    else if (!strcmp(buf, "mute")) setOutputArmed(false);
-    else if (!strcmp(buf, "log"))  startLogging();
-    else if (!strcmp(buf, "stop")) stopLogging();
-    else if (!strcmp(buf, "?"))    printHelp();
-    else if (buf[0])               Serial.println("Unknown command. Send ? for help.");
-  }
-}
-
-void printTelemetry() {
-  static uint32_t last = 0;
-  if (millis() - last < 1000) return;
-  last = millis();
-  Serial.print("out=");   Serial.print(outputArmed ? "armed" : "muted");
-  Serial.print(" peakL="); Serial.print(leftPeak.available() ? leftPeak.read() : 0.0f, 3);
-  Serial.print(" peakR="); Serial.print(rightPeak.available() ? rightPeak.read() : 0.0f, 3);
-  Serial.print(" ceil=");  Serial.print(LIMIT_CEILING, 2);
-  Serial.print(" log=");   Serial.print(logging ? logName : "off");
-  Serial.print(" cpu=");   Serial.print(AudioProcessorUsage(), 1);
-  Serial.print("% mem=");  Serial.println(AudioMemoryUsageMax());
-}
-
-// ---------------------------------------------------------------------------
+char gLineBuf[384];
+size_t gLineLen = 0;
+char gRespBuf[384];
+elapsedMillis gStatusTimer;
 
 void setup() {
   Serial.begin(115200);
-  AudioMemory(120);
-
-  buildLimiterCurve();
-  configureEar(&leftFrontHP, &leftRearHP, leftRearDelay, leftBeam, leftBand,
-               leftSumLow, leftSumHigh, leftSum, leftLimiter, leftGainDb);
-  configureEar(&rightFrontHP, &rightRearHP, rightRearDelay, rightBeam, rightBand,
-               rightSumLow, rightSumHigh, rightSum, rightLimiter, rightGainDb);
-
-  leftOut.gain(0.0f);
-  rightOut.gain(0.0f);
+  AudioMemory(48);
 
   codec.enable();
-  codec.volume(CODEC_HEADPHONE_VOLUME);
+  codec.volume(0.5f);
+  codec.lineOutLevel(29);
 
-  sdReady = SD.begin(BUILTIN_SDCARD);
+  gSdOk = SD.begin(BUILTIN_SDCARD);
 
-  Serial.println();
-  Serial.println("Solisona Teensy bench firmware");
-  Serial.println("EAR SAFETY: output is MUTED. Verify the MPO ceiling on an IEC 711");
-  Serial.println("coupler before any in-ear use, then send 'arm'.");
-  Serial.print("microSD: "); Serial.println(sdReady ? "ready" : "not found");
-  printHelp();
+  delay(200);
+  Serial.println("Solisona Teensy 4.1 bench ready (8-band WDRC, lock-free handoff, boot MUTED).");
+  Serial.println("Commands: STATUS ARM MUTE PROG BEAM FB VOL TONE FIT_STAGE FIT_COMMIT FIT_READ MPO_REQ MPO_CONFIRM CAL_SET CAL_CLEAR LOG STOP");
 }
 
 void loop() {
-  handleSerial();
-  serviceLogging();
-  printTelemetry();
+  // Reclaim any DspSnapshots displaced by the audio ISR
+  gHandoff.reclaim_retired();
+
+  // Drain SD raw WAV recording queue
+  if (gLogging && rawQueue.available() >= 2) {
+    gWavFile.write(reinterpret_cast<const uint8_t*>(rawQueue.readBuffer()),
+                   AUDIO_BLOCK_SAMPLES * sizeof(int16_t));
+    rawQueue.freeBuffer();
+    gWavBytes += AUDIO_BLOCK_SAMPLES * sizeof(int16_t);
+  }
+
+  // Parse incoming USB Web Serial lines
+  while (Serial.available() > 0) {
+    const int c = Serial.read();
+    if (c == '\r' || c == '\n') {
+      if (gLineLen > 0) {
+        gLineBuf[gLineLen] = '\0';
+        gLineLen = 0;
+        if (gProtocol.handle_line(gLineBuf, gRespBuf, sizeof(gRespBuf),
+                                  AudioProcessorUsage(), AudioMemoryUsageMax())) {
+          Serial.println(gRespBuf);
+        }
+      }
+    } else if (gLineLen + 1 < sizeof(gLineBuf)) {
+      gLineBuf[gLineLen++] = static_cast<char>(c);
+    }
+  }
+
+  // Emit periodic 1 Hz STATUS telemetry
+  if (gStatusTimer >= 1000) {
+    gStatusTimer = 0;
+    gProtocol.format_status(gRespBuf, sizeof(gRespBuf),
+                            AudioProcessorUsage(), AudioMemoryUsageMax());
+    Serial.println(gRespBuf);
+  }
 }

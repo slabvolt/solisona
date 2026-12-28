@@ -1229,11 +1229,12 @@ function DeviceView({
   const serialOk = webSerialSupported();
   const bleOk = webBluetoothSupported();
   const demo = transport instanceof DemoTransport ? transport : null;
+  const [calOffset, setCalOffset] = useState("0.0");
   const calValid = telemetry.ears.left?.status.flags.calibrationValid ?? false;
 
   const cards: { id: TransportKind; title: string; desc: string; avail: string }[] = [
     { id: "demo", title: "Demo simulator", desc: "A simulated binaural pair that speaks the real GATT byte layouts with CRC-16. Works on any phone or desktop.", avail: "always available" },
-    { id: "serial", title: "Teensy 4.1 bench", desc: "Web Serial at 115200 baud. Commands arm, mute, log, stop and ?, plus the once-a-second status line.", avail: serialOk ? "Web Serial available" : "Web Serial not in this browser" },
+    { id: "serial", title: "Teensy 4.1 bench", desc: "Web Serial at 115200 baud. Full live 8-band WDRC fitting (CRC-16), programs, volume, tone, two-step MPO, IEC 711 calibration, and raw WAV logging.", avail: serialOk ? "Web Serial available" : "Web Serial not in this browser" },
     { id: "bluetooth", title: "Solisona ear over BLE", desc: "Web Bluetooth to the Solisona Control Service, characteristics 0x0001 to 0x0006.", avail: bleOk ? "Web Bluetooth available" : "Web Bluetooth not in this browser" },
   ];
 
@@ -1300,7 +1301,7 @@ function DeviceView({
                 setLine("");
               }}
             >
-              <input aria-label="Serial command" value={line} onChange={(e) => setLine(e.target.value)} placeholder="arm, mute, log, stop, ?" style={{ flex: 1, minHeight: 36, border: "1px solid var(--ink)", background: "var(--sol-bg-canvas)", padding: "4px 8px", fontFamily: "var(--sol-font-mono)" }} />
+              <input aria-label="Serial command" value={line} onChange={(e) => setLine(e.target.value)} placeholder="STATUS, CAL_SET 0.0, ARM, MUTE, PROG 1, VOL 0.0, MPO_REQ 100.0" style={{ flex: 1, minHeight: 36, border: "1px solid var(--ink)", background: "var(--sol-bg-canvas)", padding: "4px 8px", fontFamily: "var(--sol-font-mono)" }} />
               <button type="submit" className="btn small" disabled={!connected}>
                 Send
               </button>
@@ -1344,6 +1345,32 @@ function DeviceView({
                   {calValid ? "Demo: clear calibration" : "Demo: simulate IEC 711 pass"}
                 </button>
               </div>
+            )}
+            {kind === "serial" && connected && transport?.setCalibration && (
+              <form
+                className="btn-row"
+                style={{ marginTop: 10 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const v = parseFloat(calOffset);
+                  if (Number.isFinite(v)) void run((t) => t.setCalibration?.(v) ?? Promise.resolve());
+                }}
+              >
+                <input
+                  aria-label="IEC 711 coupler offset dB"
+                  value={calOffset}
+                  onChange={(e) => setCalOffset(e.target.value)}
+                  style={{ width: 76, minHeight: 34, border: "1px solid var(--ink)", background: "var(--sol-bg-canvas)", padding: "4px 8px", fontFamily: "var(--sol-font-mono)" }}
+                />
+                <button type="submit" className="btn small primary">
+                  Confirm IEC 711 offset (dB)
+                </button>
+                {calValid && transport?.clearCalibration && (
+                  <button type="button" className="btn small" onClick={() => run((t) => t.clearCalibration?.() ?? Promise.resolve())}>
+                    Clear
+                  </button>
+                )}
+              </form>
             )}
           </Panel>
         </div>

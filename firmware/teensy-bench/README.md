@@ -1,61 +1,78 @@
-# Teensy 4.1 bench firmware
+# Solisona Teensy 4.1 Bench Firmware (Stage 1)
 
-Starter sketch for the Stage 1 bench: a Teensy 4.1, a Teensy Audio Shield Rev D, four INMP441 microphones, and two Knowles RAB-32257-000 receivers.
+Real-time open DSP bench firmware for the **Teensy 4.1 + Teensy Audio Shield Rev D (SGTL5000)** with 4x INMP441 I2S MEMS microphones (two per ear, 11 mm end-fire spacing) and 2x Knowles RAB-32257-000 receivers.
 
-> **Ear safety.** The output starts muted on every boot. Do not put a receiver in an ear until the hard output ceiling (MPO) has been measured with the receiver in an IEC 711 ear simulator and shown to stay below the limit chosen for the fitting. This is a research prototype, not a certified medical device.
+> **Ear safety warning:** This firmware can drive receivers to levels that can damage hearing. Outputs **boot muted** on every reset and **refuse `ARM`** until an IEC 711 coupler calibration offset is confirmed via `CAL_SET <offset_db>`. The hard output ceiling (MPO) is firmware-clamped to **`<= 110.0 dB SPL`** (default `100.0 dB SPL`), and raising it requires a two-step confirmation token (`MPO_REQ` -> `MPO_CONFIRM`). This is a research prototype, not a certified medical device.
 
-## What it does
+---
 
-Each ear runs the same chain:
+## DSP Signal Chain (Per Ear)
 
-1. A 100 Hz high-pass on the front and rear microphones.
-2. A delay-and-subtract beamformer: the rear microphone is delayed and subtracted from the front microphone. The delay is rounded to whole samples (one sample at 44.1 kHz is 22.7 us), so a fractional-delay filter is still needed for an accurate 30 to 35 us delay.
-3. A 6-band filterbank with edges at 100, 500, 1000, 2000, 4000, 6000, and 12000 Hz. Band 0 is a low-pass, the last band a high-pass, and the middle bands are band-passes. The bands are not phase aligned, so their sum is not flat. Treat it as a scaffold.
-4. A per-band gain from `leftGainDb` and `rightGainDb`. These are placeholders set to 0 dB until an audiogram is available to compute NAL-NL2 targets. Per-band WDRC compression is not implemented yet.
-5. A hard limiter (`AudioEffectWaveshaper`) with a flat ceiling at `LIMIT_CEILING`, a fraction of digital full scale. It is not a calibrated SPL value.
-6. An output stage that is muted until the serial `arm` command.
+Executed inside `SolisonaAudioNode::update()` on the Cortex-M7 FPU (float32, zero heap allocations):
 
-The raw left front microphone signal, taken after the high-pass, can be logged as a 16-bit mono WAV file on a microSD card in the Teensy 4.1 onboard socket.
+```
+front/rear mics (I2S1/I2S2)
+  -> 100 Hz 2nd-order Butterworth high-pass
+  -> 11 mm end-fire dual-mic cardioid beamformer (3rd-order Lagrange delay + low-shelf comp; toggleable per program)
+  -> 8-band causal LR4 filterbank (250, 500, 1k, 2k, 3k, 4k, 6k, 8k Hz, exact AP2 all-pass compensation)
+  -> 8-band WDRC (RMS attack/release envelope, piecewise-linear expansion/compression/per-band MPO + volume & 3-band tone)
+  -> Zero-latency adaptive 2nd-order feedback notch (O(1) narrowband howling detector)
+  -> Hard brick-wall MPO limiter (<= 110.0 dB SPL, NaN/Inf silence guard, boot-mute/SafeMute gate)
+  -> SGTL5000 receiver output
+```
 
-Adaptive feedback cancellation, WDRC, and mixing of Bluetooth audio are not in this sketch yet. The [Tympan_Library](https://github.com/Tympan/Tympan_Library) (MIT) has hearing-aid blocks that can be used for those.
+---
 
-## Wiring
+## Lock-Free Real-Time Audio State Handoff
 
-See the pin and bus map in [docs/architecture.md](../../docs/architecture.md#stage-1-bench-pin-and-bus-map).
+`src/solisona_handoff.h` implements wait-free, zero-allocation state handoff between the USB Serial control loop and the Teensy Audio ISR (inspired by `playback-publication-ownership`):
 
-| Signal | Teensy 4.1 pin | Left pair (I2S2) | Right pair (I2S1) |
-| --- | --- | --- | --- |
-| Microphone data | 5 (left), 8 (right) | SD | SD |
-| Word select | 3 (left), 20 (right) | WS | WS |
-| Bit clock | 4 (left), 21 (right) | SCK | SCK |
-| Channel select | | Front L/R to GND, rear L/R to 3.3 V | Front L/R to GND, rear L/R to 3.3 V |
-| Power | 3.3 V, GND | VDD, GND | VDD, GND |
+- **Pre-allocated pool & control-owned return slots:** All `DspSnapshot` instances and `ReturnSlot` envelopes live in static arrays. Before publishing, the control thread binds a `ReturnSlot`; the audio ISR swaps in the new snapshot and drops the displaced snapshot into that slot for off-ISR retirement (`reclaim_retired()`). **Zero `new`/`delete` or locks in the audio ISR.**
+- **Coalescing vs. ordered barriers:**
+  - Plain parameter tweaks (`VOL`, `TONE`, `FIT_COMMIT`) publish to a coalescing atomic mailbox. Rapid slider drags overwrite any unconsumed pending snapshot and reclaim it immediately on the control thread — preventing return-queue overflow.
+  - Structural/safety transitions (`ARM`, `MUTE`, `PROG`, `BEAM`, `FB`, `MPO_REQ`/`MPO_CONFIRM`, `CAL_SET`/`CAL_CLEAR`) publish to a lock-free SPSC barrier ring so they are never coalesced away and execute in strict FIFO order.
 
-The Audio Shield stacks on the Teensy 4.1 and uses pins 7, 8, 18, 19, 20, 21, and 23.
+---
 
-## Build
+## Live USB Web Serial Protocol (115200 baud)
 
-With Arduino IDE: install Teensyduino, open `teensy-bench.ino`, select Tools > Board > Teensy 4.1, and upload.
+Line-delimited (`\n`), case-insensitive command verbs. Every command returns `OK ...` or `ERR 0x<code_hex> <reason>` (matching `docs/ble-gatt-spec.md` error codes `0x80..0x87`). The firmware also emits a `STATUS` telemetry line at 1 Hz.
 
-With arduino-cli and the Teensy core:
+| Command | Description |
+| --- | --- |
+| `STATUS` or `?` | Emit full telemetry: `STATUS armed= mute= cal= cal_off= prog= beam= fb= volL= volR= mpoL= mpoR= rmsL= rmsR= peakL= peakR= ceilL= ceilR= clip= log= cpu= mem= underruns= gen=` |
+| `CAL_SET <offset_db>` | Confirm IEC 711 coupler calibration offset (`-30..+30 dB`), enabling `ARM`. |
+| `CAL_CLEAR` | Clear calibration record and force SafeMute. |
+| `ARM` / `MUTE` | Arm output (refused with `ERR 0x83` if uncalibrated) / engage SafeMute. |
+| `PROG <0..3>` | Select program: `0` Quiet (omni), `1` Restaurant (cardioid), `2` Music (omni, feedback notch off), `3` Calls/Stream (cardioid). |
+| `BEAM <omni\|cardioid>` | Override beamformer mode directly. |
+| `FB <0\|1>` | Toggle adaptive feedback notch. |
+| `VOL [L\|R\|BOTH] <db>` | Set volume trim (`-24.0..+12.0 dB`). |
+| `TONE <bass> <speech> <treble>` | Set 3-band tone tilt (`-6.0..+6.0 dB`). |
+| `FIT_STAGE <276-hex>` | Stage a 138-byte GATT `0x0004` 8-band WDRC fitting packet with little-endian CRC-16/CCITT-FALSE verification. |
+| `FIT_COMMIT <left\|right> <table_id>` | Atomically commit the staged fitting table to the DSP snapshot. |
+| `FIT_READ <left\|right>` | Read back the active 138-byte GATT `0x0004` fitting packet as 276 hex chars with CRC-16. |
+| `MPO_REQ [left\|right\|both] <db>` | Lower MPO immediately, or return `OK MPO_PENDING ... token=<HEX4>` when raising. Rejects `> 110.0 dB SPL` with `ERR 0x80`. |
+| `MPO_CONFIRM <HEX4>` | Complete a pending two-step MPO raise using the issued 16-bit token. |
+| `LOG` / `STOP` | Start / stop raw 16-bit mono WAV recording to the Teensy 4.1 onboard microSD slot. |
 
+---
+
+## Build & Test
+
+### Host C++17 unit tests (portable `src/` headers)
 ```bash
-arduino-cli core install teensy:avr --additional-urls https://www.pjrc.com/teensy/package_teensy_index.json
+g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+  firmware/teensy-bench/tests/test_solisona_firmware.cpp \
+  -o /tmp/test_solisona_firmware && /tmp/test_solisona_firmware
+```
+
+### Teensy 4.1 compilation (`arduino-cli`)
+```bash
 arduino-cli compile --fqbn teensy:avr:teensy41 firmware/teensy-bench
 ```
 
-The sketch uses only libraries bundled with Teensyduino (Audio, SD, Wire, SPI, SerialFlash). It compiled for Teensy 4.1 with Teensy core 1.62.0 without warnings on 27 December 2026. It has not been run on hardware.
-
-## Serial commands
-
-Open the serial monitor at 115200 baud.
-
-| Command | Action |
-| --- | --- |
-| `arm` | Enable receiver output. Only after the IEC 711 MPO check. |
-| `mute` | Mute receiver output. |
-| `log` | Start raw WAV logging to the next free `RAWnnn.WAV`. |
-| `stop` | Stop logging and write the WAV header sizes. |
-| `?` | Show help. |
-
-Once a second the sketch prints the output state, left and right output peaks, the limiter ceiling, logging state, processor usage, and peak audio memory use.
+To flash a connected Teensy 4.1:
+```bash
+arduino-cli upload --fqbn teensy:avr:teensy41 -p <port> firmware/teensy-bench
+```

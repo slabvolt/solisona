@@ -21,6 +21,11 @@ export interface BenchTelemetry {
   logging: string;
   cpuPct: number;
   memMax: number;
+  rmsLDbSpl?: number;
+  rmsRDbSpl?: number;
+  clipCount?: number;
+  underruns?: number;
+  generation?: number;
   rawLine: string;
 }
 
@@ -76,6 +81,10 @@ export interface Transport {
   pushFitting(side: EarSide, table: FittingTableWire, persist: boolean): Promise<FittingTableWire>;
   /** Send a raw line (serial bench only). */
   sendRaw?(line: string): Promise<void>;
+  /** Confirm IEC 711 coupler calibration offset in dB (serial bench). */
+  setCalibration?(offsetDb: number): Promise<void>;
+  /** Clear calibration and force SafeMute (serial bench). */
+  clearCalibration?(): Promise<void>;
   /** Demo only. */
   setDemoCalibration?(valid: boolean): void;
 }

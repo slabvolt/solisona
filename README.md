@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/png/solisona-readme-banner-dark-1280x320.png">
+    <source media="(prefers-color-scheme: light)" srcset="brand/png/solisona-readme-banner-light-1280x320.png">
+    <img alt="Solisona: open-source, repairable personal audio hardware" src="brand/png/solisona-readme-banner-dark-1280x320.png" width="100%">
+  </picture>
+</p>
+
 # Solisona
 
 Solisona is an open-source, repairable behind-the-ear (BTE/RIC) hearing aid. The repository holds the hardware design, the DSP firmware, and the plans for a self-fitting stack.
@@ -41,6 +49,7 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 
 ## Documentation
 
+- [brand/BRAND-GUIDE.md](brand/BRAND-GUIDE.md): brand kit with the dual-theme palette, logo marks, PCB silkscreen files, and design tokens.
 - [SAFETY.md](SAFETY.md): ear safety, the IEC 711 coupler check, output limiting, feedback, batteries, and the medical-device disclaimer.
 - [ROADMAP.md](ROADMAP.md): planned work from the Stage 1 bench to the Stage 2 wearable.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute hardware, firmware, mechanical, or audiology work.

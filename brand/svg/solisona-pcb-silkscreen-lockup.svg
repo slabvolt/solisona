@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 64" width="290" height="64" role="img" aria-label="Solisona PCB Silkscreen Lockup">
+  <title>Solisona PCB Silkscreen Lockup (1-bit Vector, F.SilkS)</title>
+  <g>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M2 2 H62 V62 H2 Z M4.5 4.5 V59.5 H59.5 V4.5 Z"/>
+  <path fill="#FFFFFF" d="M4.5 9 H9 V4.5 H11 V11 H4.5 Z M53 4.5 H55 V9 H59.5 V11 H53 Z M4.5 53 H11 V59.5 H9 V55 H4.5 Z M53 53 H59.5 V55 H55 V59.5 H53 Z"/>
+  <rect x="28" y="6.5" width="8" height="3.5" fill="#FFFFFF"/>
+  <rect x="10.5" y="39" width="4" height="10" fill="#FFFFFF"/>
+  <rect x="17" y="31" width="4" height="18" fill="#FFFFFF"/>
+  <rect x="23.5" y="22" width="4" height="27" fill="#FFFFFF"/>
+  <rect x="30" y="14" width="4" height="35" fill="#FFFFFF"/>
+  <rect x="36.5" y="22" width="4" height="27" fill="#FFFFFF"/>
+  <rect x="43" y="31" width="4" height="18" fill="#FFFFFF"/>
+  <rect x="49.5" y="39" width="4" height="10" fill="#FFFFFF"/>
+  <rect x="10.5" y="52" width="43" height="2.2" fill="#FFFFFF"/>
+  </g>
+  <g>
+    <path fill="#FFFFFF" d="M80 17 H100 V21.2 H84.2 V29.9 H100 V47 H80 V42.8 H95.8 V34.1 H80 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M107 17 H127 V47 H107 Z M111.2 21.2 V42.8 H122.8 V21.2 Z"/>
+    <path fill="#FFFFFF" d="M134 17 H138.2 V42.8 H152 V47 H134 Z"/>
+    <rect x="159" y="17" width="4.4" height="30" fill="#FFFFFF"/>
+    <path fill="#FFFFFF" d="M171 17 H191 V21.2 H175.2 V29.9 H191 V47 H171 V42.8 H186.8 V34.1 H171 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M198 17 H218 V47 H198 Z M202.2 21.2 V42.8 H213.8 V21.2 Z"/>
+    <path fill="#FFFFFF" d="M225 17 H229.4 L241.6 38.5 V17 H246 V47 H241.6 L229.4 25.5 V47 H225 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M253 47 L261.2 17 H266.8 L275 47 H270.4 L268.5 39.8 H259.5 L257.6 47 Z M260.6 35.6 H267.4 L264 22.8 Z"/>
+  </g>
+</svg>

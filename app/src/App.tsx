@@ -1,0 +1,1353 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DemoTransport } from "./transport/demo";
+import { SerialTransport, webSerialSupported } from "./transport/serial";
+import { BluetoothTransport, webBluetoothSupported } from "./transport/bluetooth";
+import type { LogEntry, Telemetry, Transport, TransportKind } from "./transport/types";
+import { emptyTelemetry } from "./transport/types";
+import { OUTPUT_STATES, PRESET_NAMES, SLED_TYPES, UUID, type EarSide } from "./protocol/gatt";
+import { cloneAudiogram, PRESETS, serializeAudiogram, type Audiogram } from "./dsp/audiogram";
+import { fitAudiogram, fittingToWire, type BandFit, type Fitting } from "./dsp/fitting";
+import { appliedCeiling, checkMpo, clampMpo, confirmationsRequired, DEFAULT_MPO_DB_SPL, MAX_MPO_DB_SPL, MIN_MPO_DB_SPL } from "./dsp/mpo";
+import { createProfile, importJsonText, serializeProfile, type Profile } from "./dsp/profile";
+import { downloadText, kvGet, kvSet } from "./state/storage";
+import { Dialog, fmtHz, Panel, SafeMuteButton, signed, Slider, Toggle } from "./ui/common";
+import { AudiogramChart } from "./ui/AudiogramChart";
+import { IOCurve } from "./ui/IOCurve";
+
+type View = "daily" | "fitting" | "wdrc" | "device";
+type Theme = "light" | "dark";
+type MuteMode = "live" | "user" | "boot";
+
+const VIEWS: { id: View; n: string; t: string; s: string }[] = [
+  { id: "daily", n: "01", t: "Daily", s: "Control" },
+  { id: "fitting", n: "02", t: "Fitting", s: "Audiogram" },
+  { id: "wdrc", n: "03", t: "WDRC", s: "8 bands + MPO" },
+  { id: "device", n: "04", t: "Device", s: "Link + log" },
+];
+
+const PROGRAMS = [
+  { id: 0, name: "Quiet", desc: "Omni, front mic" },
+  { id: 1, name: "Restaurant", desc: "Cardioid beamformer" },
+  { id: 2, name: "Music", desc: "Omni, open response" },
+  { id: 3, name: "Calls/Stream", desc: "LE Audio blend" },
+];
+
+function params() {
+  return new URLSearchParams(location.search);
+}
+
+function initialTheme(): Theme {
+  const q = params().get("theme");
+  if (q === "light" || q === "dark") return q;
+  try {
+    const s = localStorage.getItem("solisona.theme");
+    if (s === "light" || s === "dark") return s;
+  } catch {}
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function cloneProfile(p: Profile): Profile {
+  return JSON.parse(JSON.stringify(p)) as Profile;
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [view, setView] = useState<View>(() => {
+    const v = params().get("view");
+    return v === "fitting" || v === "wdrc" || v === "device" ? v : "daily";
+  });
+  const [consented, setConsented] = useState<boolean>(() => {
+    if (params().get("consent") === "1") return true;
+    try {
+      return localStorage.getItem("solisona.safetyAck") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const [kind, setKind] = useState<TransportKind>("demo");
+  const transportRef = useRef<Transport | null>(null);
+  const [transport, setTransport] = useState<Transport | null>(null);
+  const [telemetry, setTelemetry] = useState<Telemetry>(emptyTelemetry("demo"));
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const [profile, setProfile] = useState<Profile>(() => createProfile(cloneAudiogram(PRESETS["mild-sloping-hf"])));
+  const [slotA, setSlotA] = useState<Profile | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 3600);
+  }, []);
+
+  // Theme
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("solisona.theme", theme);
+    } catch {}
+    const meta = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0F1012" : "#F7F7F5");
+  }, [theme]);
+
+  // Load saved profile
+  useEffect(() => {
+    kvGet<Profile>("profile").then((p) => {
+      if (p && p.schema === "solisona.profile") setProfile(p);
+      setLoaded(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (loaded) void kvSet("profile", profile);
+  }, [profile, loaded]);
+
+  // Transport lifecycle
+  useEffect(() => {
+    let cancelled = false;
+    const t: Transport = kind === "serial" ? new SerialTransport() : kind === "bluetooth" ? new BluetoothTransport() : new DemoTransport();
+    transportRef.current = t;
+    setTransport(t);
+    const unsub = t.subscribe((tel) => !cancelled && setTelemetry(tel));
+    const unlog = t.onLog((e) => !cancelled && setLogs((l) => [...l.slice(-199), e]));
+    if (kind === "demo") t.connect().catch((e) => notify((e as Error).message));
+    return () => {
+      cancelled = true;
+      unsub();
+      unlog();
+      void t.disconnect();
+    };
+  }, [kind, notify]);
+
+  const run = useCallback(
+    async (fn: (t: Transport) => Promise<unknown>, ok?: string) => {
+      const t = transportRef.current;
+      if (!t) return;
+      try {
+        await fn(t);
+        if (ok) notify(ok);
+      } catch (e) {
+        notify((e as Error).message);
+      }
+    },
+    [notify],
+  );
+
+  const connected = telemetry.connection === "connected";
+  const caps = transport?.capabilities;
+  const ears = telemetry.ears;
+  const anyArmed = (["left", "right"] as EarSide[]).some((s) => ears[s]?.status.outputState === 1);
+  const userMuted = (["left", "right"] as EarSide[]).some((s) => ears[s]?.status.outputState === 2);
+  const benchMuted = telemetry.bench ? !telemetry.bench.outputArmed : false;
+  const muteMode: MuteMode = kind === "serial" ? (benchMuted ? "boot" : "live") : anyArmed ? "live" : userMuted ? "user" : "boot";
+  const isMuted = muteMode !== "live";
+  const activePreset = ears.left?.status.activePreset ?? ears.right?.status.activePreset ?? 0;
+
+  const toggleMute = () => {
+    if (kind === "serial") {
+      if (benchMuted) {
+        if (window.confirm("Arm the Teensy bench output? Only do this after the IEC 711 MPO check.")) void run((t) => t.arm());
+      } else void run((t) => t.setSafeMute(true));
+      return;
+    }
+    if (userMuted) void run((t) => t.setSafeMute(false));
+    else if (!anyArmed) {
+      const calibrated = (["left", "right"] as EarSide[]).every((s) => !ears[s] || ears[s]!.status.flags.calibrationValid);
+      if (!calibrated) {
+        notify("Arm refused: no valid IEC 711 coupler calibration record. The ears stay boot muted.");
+        return;
+      }
+      void run((t) => t.arm(), "Output armed");
+    } else void run((t) => t.setSafeMute(true));
+  };
+
+  const ackSafety = () => {
+    setConsented(true);
+    try {
+      localStorage.setItem("solisona.safetyAck", "1");
+    } catch {}
+  };
+
+  const linkLabel = kind === "demo" ? "Demo pair" : kind === "serial" ? "Teensy USB" : "BLE GATT";
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <img className="mark-light" src="./brand/solisona-mark-light.svg" alt="" width={36} height={36} />
+          <img className="mark-dark" src="./brand/solisona-mark-dark.svg" alt="" width={36} height={36} />
+          <div>
+            <span className="wordmark">Solisona</span>
+            <span className="mono brand-sub">Companion · Stage 1</span>
+          </div>
+        </div>
+        <div className="topbar-mid">
+          <div className="readout keep">
+            <span className="mono k">Link</span>
+            <span className="v">
+              <i className={"dot" + (connected ? " on" : telemetry.connection === "error" ? " warn" : "")} aria-hidden="true" />
+              <span className="long">{linkLabel} · {telemetry.connection}</span>
+              <span className="short">{kind === "demo" ? "Demo" : kind === "serial" ? "USB" : "BLE"}</span>
+            </span>
+          </div>
+          <div className="readout hide-md">
+            <span className="mono k">Program</span>
+            <span className="v">{caps?.presets === false ? "n/a" : PRESET_NAMES[activePreset]}</span>
+          </div>
+          <div className="readout hide-md">
+            <span className="mono k">Latency</span>
+            <span className="v">{telemetry.latencyMs !== null ? telemetry.latencyMs.toFixed(2) + " ms" : "n/a"}</span>
+          </div>
+          <div className="readout hide-md">
+            <span className="mono k">Output</span>
+            <span className="v">{kind === "serial" ? (telemetry.bench ? (telemetry.bench.outputArmed ? "armed" : "muted") : "n/a") : anyArmed ? "armed" : userMuted ? "SafeMute" : "boot muted"}</span>
+          </div>
+        </div>
+        <div className="topbar-actions">
+          <div className="theme-toggle" role="group" aria-label="Theme">
+            <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")} title="Field-Series Silver (light)">
+              Silver
+            </button>
+            <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} title="Matte Carbon (dark)">
+              Carbon
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="safetystrip" role="note">
+        <span className="tag">Ear safety</span>
+        <span>Research prototype, not a certified medical device. Keep receivers out of ears until the MPO ceiling is measured on an IEC 711 ear simulator.</span>
+      </div>
+
+      <div className="mobile-mute">
+        <SafeMuteButton muted={isMuted} mode={muteMode} onToggle={toggleMute} disabled={!connected} compact />
+      </div>
+
+      <div className="layout">
+        <nav className="rail" aria-label="Screens">
+          {VIEWS.map((v) => (
+            <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => setView(v.id)}>
+              <span className="n">{v.n}</span>
+              <span>
+                <span className="t">{v.t}</span>
+                <span className="mono s">{v.s}</span>
+              </span>
+            </button>
+          ))}
+          <div className="rail-foot mono">
+            ADAU1787 · nRF5340
+            <br />
+            AGPL-3.0-or-later
+          </div>
+        </nav>
+
+        <main>
+          {view === "daily" && (
+            <DailyView
+              kind={kind}
+              telemetry={telemetry}
+              caps={caps}
+              isMuted={isMuted}
+              muteMode={muteMode}
+              toggleMute={toggleMute}
+              activePreset={activePreset}
+              run={run}
+              profile={profile}
+            />
+          )}
+          {view === "fitting" && (
+            <FittingView profile={profile} setProfile={setProfile} slotA={slotA} setSlotA={setSlotA} notify={notify} run={run} caps={caps} connected={connected} />
+          )}
+          {view === "wdrc" && <WdrcView profile={profile} setProfile={setProfile} slotA={slotA} telemetry={telemetry} notify={notify} caps={caps} kind={kind} transport={transport} />}
+          {view === "device" && <DeviceView kind={kind} setKind={setKind} telemetry={telemetry} logs={logs} transport={transport} run={run} notify={notify} />}
+        </main>
+      </div>
+
+      <footer className="footer mono">
+        <span>Solisona companion · offline-first · no account · no telemetry</span>
+        <span>github.com/slabvolt/solisona</span>
+      </footer>
+
+      <nav className="mobile-nav" aria-label="Screens">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => setView(v.id)}>
+            <span className="n">{v.n}</span>
+            <span className="t">{v.t}</span>
+          </button>
+        ))}
+      </nav>
+
+      {!consented && (
+        <Dialog title="Before you start">
+          <p>
+            <strong>Ear safety.</strong> Do not put a receiver in an ear until the hard output ceiling (MPO) has been measured with the receiver in an IEC 711 ear simulator and shown to stay
+            below the limit chosen for the fitting.
+          </p>
+          <p>Solisona is a research project, not a certified medical device. Fittings computed here are an open research approximation, not a prescription or a diagnosis.</p>
+          <p>The app works offline, keeps profiles on this device only, and sends no analytics.</p>
+          <div className="btn-row">
+            <button type="button" className="btn primary" onClick={ackSafety}>
+              I understand
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Run = (fn: (t: Transport) => Promise<unknown>, ok?: string) => Promise<void>;
+
+// ---------------------------------------------------------------------------
+// Daily Control
+// ---------------------------------------------------------------------------
+
+function EarStrip({ side, telemetry, ceiling }: { side: EarSide; telemetry: Telemetry; ceiling: number }) {
+  const e = telemetry.ears[side];
+  const bench = telemetry.bench;
+  if (!e && bench) {
+    const peak = side === "left" ? bench.peakL : bench.peakR;
+    return (
+      <div className={"ear " + side}>
+        <div className="ear-top">
+          <div className="ear-id">
+            <span className="ear-letter">{side === "left" ? "L" : "R"}</span>
+            <span className="mono">Teensy bench</span>
+          </div>
+          <span className={"ear-state " + (bench.outputArmed ? "armed" : "muted")}>{bench.outputArmed ? "armed" : "muted"}</span>
+        </div>
+        <Meter label="OUT" value={peak} max={1} unit="FS" side={side} />
+        <div className="kv">
+          <div>
+            <span className="mono k">Peak</span>
+            <span className="v">{peak.toFixed(3)}</span>
+          </div>
+          <div>
+            <span className="mono k">Limiter</span>
+            <span className="v">{bench.ceilingFraction.toFixed(2)} FS</span>
+          </div>
+          <div>
+            <span className="mono k">Log</span>
+            <span className="v">{bench.logging}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!e) {
+    return (
+      <div className={"ear " + side}>
+        <div className="ear-top">
+          <div className="ear-id">
+            <span className="ear-letter">{side === "left" ? "L" : "R"}</span>
+            <span className="mono">Not connected</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const s = e.status;
+  const pct = s.batteryPct;
+  const filled = pct === null ? 0 : Math.round((pct / 100) * 20);
+  const stateName = OUTPUT_STATES[s.outputState] ?? "unknown";
+  return (
+    <div className={"ear " + side}>
+      <div className="ear-top">
+        <div className="ear-id">
+          <span className="ear-letter">{side === "left" ? "L" : "R"}</span>
+          <span className="mono">{SLED_TYPES[s.sledType] ?? "unknown"}</span>
+        </div>
+        <span className={"ear-state " + (s.outputState === 1 ? "armed" : "muted")}>{stateName}</span>
+      </div>
+      <div className="batt">
+        <div className="batt-pct">
+          {pct === null ? "--" : pct}
+          <small>%</small>
+        </div>
+        <div>
+          <div className="cells" role="meter" aria-label={(side === "left" ? "Left" : "Right") + " battery"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? 0}>
+            {Array.from({ length: 20 }, (_, i) => (
+              <i key={i} className={i < filled ? "f" : ""} />
+            ))}
+          </div>
+          <div className="mono" style={{ color: "var(--ink-2)", marginTop: 4 }}>
+            {s.battMv} mV · {s.runtimeMin === null ? "--" : Math.floor(s.runtimeMin / 60) + " h " + (s.runtimeMin % 60) + " min"} left
+          </div>
+        </div>
+      </div>
+      <div className="meter">
+        <Meter label="IN" value={e.inputDbSpl} max={120} unit="dB" side={side} dim />
+        <Meter label="OUT" value={s.outputState === 1 ? e.levelDbSpl : 0} max={120} unit="dB" side={side} ceiling={s.mpoAppliedDbSpl || ceiling} />
+      </div>
+      <div className="kv">
+        <div>
+          <span className="mono k">MPO applied</span>
+          <span className="v">{s.mpoAppliedDbSpl.toFixed(1)} dB SPL</span>
+        </div>
+        <div>
+          <span className="mono k">IEC 711 cal</span>
+          <span className="v">{s.flags.calibrationValid ? "valid" : "missing"}</span>
+        </div>
+        <div>
+          <span className="mono k">Sync</span>
+          <span className="v">{s.flags.peerInSync ? "seq " + s.syncSeq : "peer lost"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Meter({ label, value, max, unit, side, ceiling, dim }: { label: string; value: number; max: number; unit: string; side: EarSide; ceiling?: number; dim?: boolean }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div className={"meter-row " + side} style={dim ? { opacity: 0.55 } : undefined}>
+      <span className="mono">{label}</span>
+      <div className="meter-track">
+        <div className="meter-fill" style={{ width: pct + "%" }} />
+        {ceiling !== undefined && <div className="meter-ceil" style={{ left: (ceiling / max) * 100 + "%" }} title={"Ceiling " + ceiling.toFixed(1)} />}
+      </div>
+      <span className="meter-val">
+        {max === 1 ? value.toFixed(3) : value.toFixed(1)} {unit}
+      </span>
+    </div>
+  );
+}
+
+function DailyView({
+  kind,
+  telemetry,
+  caps,
+  isMuted,
+  muteMode,
+  toggleMute,
+  activePreset,
+  run,
+  profile,
+}: {
+  kind: TransportKind;
+  telemetry: Telemetry;
+  caps: Transport["capabilities"] | undefined;
+  isMuted: boolean;
+  muteMode: MuteMode;
+  toggleMute: () => void;
+  activePreset: number;
+  run: Run;
+  profile: Profile;
+}) {
+  const connected = telemetry.connection === "connected";
+  const [tilt, setTilt] = useState({ bass: 0, speech: 0, treble: 0 });
+  const [recConsent, setRecConsent] = useState(false);
+  const l = telemetry.ears.left;
+  const r = telemetry.ears.right;
+  const linked = telemetry.linked;
+  const volL = l?.status.volumeTrimDb ?? 0;
+  const volR = r?.status.volumeTrimDb ?? 0;
+  const recording = kind === "serial" ? !!telemetry.bench && telemetry.bench.logging !== "off" : !!telemetry.raw.left?.state || !!telemetry.raw.right?.state;
+  const presetsOk = !!caps?.presets && connected;
+  const volOk = !!caps?.volume && connected;
+
+  const setTiltPart = (k: "bass" | "speech" | "treble", v: number) => {
+    const next = { ...tilt, [k]: v };
+    setTilt(next);
+    void run((t) => t.setToneTilt(next.bass, next.speech, next.treble));
+  };
+
+  return (
+    <div className="view">
+      <div className="view-head">
+        <div>
+          <h1>Daily control</h1>
+          <p>Pair status, programs, volume and SafeMute. The hearing path runs on the ADAU1787 whether or not this app is connected.</p>
+        </div>
+      </div>
+
+      <div className="daily-grid">
+        <div className="stack">
+          <Panel title="Pair" meta={telemetry.sync ? "sync seq " + telemetry.sync.syncSeq + (linked ? " · linked" : " · split") : kind === "serial" ? "bench" : "no link"}>
+            <div className="ears" style={{ margin: -14 }}>
+              <EarStrip side="left" telemetry={telemetry} ceiling={profile.mpo.left.applied_ceiling_db_spl} />
+              <EarStrip side="right" telemetry={telemetry} ceiling={profile.mpo.right.applied_ceiling_db_spl} />
+            </div>
+          </Panel>
+
+          <Panel title="Programs" meta={presetsOk ? "GATT 0x0002 · opcode 0x04" : "not available on this link"}>
+            <div className="programs" role="group" aria-label="Program">
+              {PROGRAMS.map((p) => (
+                <button key={p.id} type="button" aria-pressed={activePreset === p.id} disabled={!presetsOk} onClick={() => run((t) => t.setPreset(p.id))}>
+                  <span className="pn">P{p.id + 1}</span>
+                  <span>
+                    <span className="pt" style={{ display: "block" }}>
+                      {p.name}
+                    </span>
+                    <span className="pd">{p.desc}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel
+            title="Volume and tone"
+            actions={<Toggle pressed={linked} disabled={!volOk} onChange={(v) => run((t) => t.setLinked(v))} label={linked ? "L/R linked" : "L/R split"} />}
+          >
+            <div className="grid-2">
+              <Slider id="vol-l" label={linked ? "Volume trim (L + R)" : "Volume trim L"} value={volL} min={-20} max={10} step={1} unit="dB" disabled={!volOk} format={(v) => signed(v, 0)} onChange={(v) => run((t) => t.setVolumeTrim(linked ? "both" : "left", v))} />
+              <Slider id="vol-r" label="Volume trim R" value={linked ? volL : volR} min={-20} max={10} step={1} unit="dB" disabled={!volOk || linked} format={(v) => signed(v, 0)} onChange={(v) => run((t) => t.setVolumeTrim("right", v))} />
+            </div>
+            <div className="grid-3" style={{ marginTop: 14 }}>
+              <Slider id="tilt-bass" label="Bass" value={tilt.bass} min={-6} max={6} step={1} unit="dB" disabled={!volOk} format={(v) => signed(v, 0)} onChange={(v) => setTiltPart("bass", v)} />
+              <Slider id="tilt-speech" label="Speech" value={tilt.speech} min={-6} max={6} step={1} unit="dB" disabled={!volOk} format={(v) => signed(v, 0)} onChange={(v) => setTiltPart("speech", v)} />
+              <Slider id="tilt-treble" label="Treble" value={tilt.treble} min={-6} max={6} step={1} unit="dB" disabled={!volOk} format={(v) => signed(v, 0)} onChange={(v) => setTiltPart("treble", v)} />
+            </div>
+            <p className="mono" style={{ color: "var(--ink-2)", margin: "12px 0 0" }}>
+              Trim and tilt sit on top of the fitting. They never change the MPO ceiling.
+            </p>
+          </Panel>
+        </div>
+
+        <div className="stack">
+          <div className="desktop-mute">
+            <SafeMuteButton muted={isMuted} mode={muteMode} onToggle={toggleMute} disabled={!connected} />
+          </div>
+
+          <Panel title="Raw recording" meta={kind === "serial" ? "Teensy microSD" : "GATT 0x0006"}>
+            <div className="kv" style={{ borderTop: 0, marginBottom: 12 }}>
+              <div>
+                <span className="mono k">State</span>
+                <span className="v">{recording ? "recording" : "idle"}</span>
+              </div>
+              <div>
+                <span className="mono k">Format</span>
+                <span className="v">{kind === "serial" ? "16-bit WAV" : "PCM 16 kHz"}</span>
+              </div>
+              <div>
+                <span className="mono k">Dropped</span>
+                <span className="v">{kind === "serial" ? "n/a" : (telemetry.raw.left?.droppedFrames ?? 0) + " L / " + (telemetry.raw.right?.droppedFrames ?? 0) + " R"}</span>
+              </div>
+            </div>
+            {kind !== "serial" && (
+              <div className="meter" style={{ marginBottom: 12 }}>
+                <Meter label="L" value={l?.inputDbSpl ?? 0} max={120} unit="dB" side="left" />
+                <Meter label="R" value={r?.inputDbSpl ?? 0} max={120} unit="dB" side="right" />
+              </div>
+            )}
+            <p style={{ margin: "0 0 12px", fontSize: 13.5, color: "var(--ink-2)" }}>
+              {kind === "serial"
+                ? "Logs the raw left front microphone, after the 100 Hz high-pass, to the next free RAWnnn.WAV on the Teensy microSD card."
+                : "Stage 1 controls recording only. The lossless PCM stream uses an L2CAP channel, which browsers cannot open; the Stage 2 mobile app receives it."}
+            </p>
+            {!recording && (
+              <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13.5, marginBottom: 12 }}>
+                <input type="checkbox" checked={recConsent} onChange={(e) => setRecConsent(e.target.checked)} />
+                <span>Recordings of conversations are personal data. Everyone recorded should agree first.</span>
+              </label>
+            )}
+            <button
+              type="button"
+              className={"btn" + (recording ? "" : " primary")}
+              disabled={!connected || (!recording && !recConsent)}
+              onClick={() => run((t) => t.setRecording(!recording), recording ? "Recording stopped" : "Recording started")}
+            >
+              {recording ? (kind === "serial" ? "Stop (stop)" : "Stop recording") : kind === "serial" ? "Start SD log (log)" : "Start recording"}
+            </button>
+          </Panel>
+
+          <Panel title="Link" meta={caps?.label}>
+            <dl className="specs">
+              <dt>Transport</dt>
+              <dd>{caps?.label ?? kind}</dd>
+              <dt>State</dt>
+              <dd>{telemetry.connection}</dd>
+              <dt>Latency</dt>
+              <dd>{telemetry.latencyMs !== null ? telemetry.latencyMs.toFixed(2) + " ms (sim group delay)" : "not reported"}</dd>
+              {telemetry.message && (
+                <>
+                  <dt>Message</dt>
+                  <dd>{telemetry.message}</dd>
+                </>
+              )}
+            </dl>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Audiogram & Self-Fitting Studio
+// ---------------------------------------------------------------------------
+
+function FittingView({
+  profile,
+  setProfile,
+  slotA,
+  setSlotA,
+  notify,
+  run,
+  caps,
+  connected,
+}: {
+  profile: Profile;
+  setProfile: (p: Profile) => void;
+  slotA: Profile | null;
+  setSlotA: (p: Profile | null) => void;
+  notify: (m: string) => void;
+  run: Run;
+  caps: Transport["capabilities"] | undefined;
+  connected: boolean;
+}) {
+  const [side, setSide] = useState<EarSide>("left");
+  const [pending, setPending] = useState<ImportResultState | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const ag = profile.audiogram;
+
+  const updateAudiogram = (next: Audiogram) => {
+    const fitting = fitAudiogram(next);
+    setProfile({ ...profile, audiogram: next, fitting });
+  };
+
+  const loadPreset = (key: string) => {
+    updateAudiogram(cloneAudiogram(PRESETS[key]));
+    notify("Loaded " + key);
+  };
+
+  const onFile = async (file: File) => {
+    try {
+      const res = importJsonText(await file.text(), profile);
+      setPending({ ...res, fileName: file.name });
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const pushBoth = async (persist: boolean) => {
+    await run(async (t) => {
+      for (const s of ["left", "right"] as EarSide[]) {
+        const wire = fittingToWire(profile.fitting[s], s, 1, Date.now() & 0xffff);
+        const back = await t.pushFitting(s, wire, persist);
+        const sent = fittingToWire(profile.fitting[s], s, 0, wire.tableId);
+        const same = back.bands.every(
+          (b, i) =>
+            Math.abs(b.gainSoftDb - sent.bands[i].gainSoftDb) < 0.006 &&
+            Math.abs(b.gainConvDb - sent.bands[i].gainConvDb) < 0.006 &&
+            Math.abs(b.gainLoudDb - sent.bands[i].gainLoudDb) < 0.006 &&
+            Math.abs(b.bandMpoDbSpl - sent.bands[i].bandMpoDbSpl) < 0.06,
+        );
+        if (!same) throw new Error(s + " readback differs from the table sent.");
+      }
+    }, "Fitting staged, committed and read back on both ears");
+  };
+
+  const fit = profile.fitting[side];
+
+  return (
+    <div className="view">
+      <div className="view-head">
+        <div>
+          <h1>Audiogram and fitting</h1>
+          <p>Drag the thresholds, or import a sim/dsp audiogram. Targets come from the open NAL-NL2-inspired research fitter, the same method as sim/dsp. Not licensed NAL-NL2, and not a clinical fitting.</p>
+        </div>
+        <div className="btn-row">
+          <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
+            Import JSON
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onFile(f);
+              e.target.value = "";
+            }}
+          />
+          <button type="button" className="btn" onClick={() => downloadText((ag.name || "audiogram") + ".json", serializeAudiogram(ag))}>
+            Export audiogram
+          </button>
+          <button type="button" className="btn primary" onClick={() => downloadText("solisona-profile-" + profile.profile_name + ".json", serializeProfile(profile))}>
+            Export profile
+          </button>
+        </div>
+      </div>
+
+      <div className="daily-grid">
+        <Panel
+          title="Audiogram"
+          actions={
+            <div className="seg" role="group" aria-label="Active ear for clicks">
+              <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
+                Left ✕
+              </button>
+              <button type="button" aria-pressed={side === "right"} onClick={() => setSide("right")}>
+                Right ○
+              </button>
+            </div>
+          }
+        >
+          <div className="btn-row" style={{ marginBottom: 10 }}>
+            <span className="mono" style={{ color: "var(--ink-2)" }}>
+              Presets
+            </span>
+            <button type="button" className="btn small" onClick={() => loadPreset("mild-sloping-hf")}>
+              mild-sloping-hf
+            </button>
+            <button type="button" className="btn small" onClick={() => loadPreset("moderate-cookie-bite")}>
+              moderate-cookie-bite
+            </button>
+            <button type="button" className="btn small" onClick={() => loadPreset("flat-normal")}>
+              flat / normal
+            </button>
+          </div>
+          <AudiogramChart audiogram={ag} onChange={updateAudiogram} activeSide={side} onActiveSide={setSide} />
+          <div className="legend mono" style={{ marginTop: 8 }}>
+            <span>
+              <i /> Left ✕
+            </span>
+            <span>
+              <i className="r" /> Right ○
+            </span>
+            <span>
+              <i className="box" /> Normal range
+            </span>
+            <span style={{ marginLeft: "auto" }}>{ag.name}</span>
+          </div>
+        </Panel>
+
+        <div className="stack">
+          <Panel title="Thresholds" meta="dB HL">
+            <div className="table-scroll">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Hz</th>
+                    <th>Left</th>
+                    <th>Right</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ag.left.map((_, i) => (
+                    <tr key={i}>
+                      <td>{fmtHz([250, 500, 1000, 2000, 3000, 4000, 6000, 8000][i])}</td>
+                      {(["left", "right"] as EarSide[]).map((s) => (
+                        <td key={s}>
+                          <input
+                            type="number"
+                            min={-10}
+                            max={120}
+                            step={1}
+                            value={ag[s][i]}
+                            aria-label={s + " " + [250, 500, 1000, 2000, 3000, 4000, 6000, 8000][i] + " Hz threshold"}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              if (!Number.isFinite(v)) return;
+                              const next = cloneAudiogram(ag);
+                              next[s][i] = Math.max(-10, Math.min(120, v));
+                              next.name = "custom";
+                              updateAudiogram(next);
+                            }}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+
+          <Panel title="A / B comparison" meta={slotA ? "A stored" : "A empty"}>
+            <p style={{ margin: "0 0 10px", fontSize: 13.5, color: "var(--ink-2)" }}>Store the current fitting as A, edit B, then switch between them. Both stay in the app.</p>
+            <div className="btn-row">
+              <button type="button" className="btn small" onClick={() => { setSlotA(cloneProfile(profile)); notify("Stored current fitting as A"); }}>
+                Store as A
+              </button>
+              <button
+                type="button"
+                className="btn small"
+                disabled={!slotA}
+                onClick={() => {
+                  if (!slotA) return;
+                  const b = cloneProfile(profile);
+                  setProfile(cloneProfile(slotA));
+                  setSlotA(b);
+                  notify("Switched A and B");
+                }}
+              >
+                Switch A ↔ B
+              </button>
+            </div>
+          </Panel>
+
+          <Panel title="Send to ears" meta="0x0004 stage + commit">
+            <div className="btn-row">
+              <button type="button" className="btn primary" disabled={!connected || !caps?.fitting} onClick={() => pushBoth(false)}>
+                Commit to ears
+              </button>
+              <button type="button" className="btn" disabled={!connected || !caps?.fitting} onClick={() => pushBoth(true)}>
+                Commit + persist
+              </button>
+            </div>
+            {!caps?.fitting && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--ink-2)" }}>This link cannot receive fitting tables. Export the profile JSON for sim/dsp instead.</p>}
+          </Panel>
+        </div>
+      </div>
+
+      <Panel
+        title={"Fitting targets, " + side}
+        actions={
+          <div className="seg" role="group" aria-label="Ear">
+            <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
+              Left
+            </button>
+            <button type="button" aria-pressed={side === "right"} onClick={() => setSide("right")}>
+              Right
+            </button>
+          </div>
+        }
+      >
+        <FittingTable fitting={fit} />
+      </Panel>
+
+      {pending && (
+        <Dialog title="Review import" onClose={() => setPending(null)}>
+          <p>
+            <strong>{pending.fileName}</strong> is a {pending.kind === "profile" ? "Solisona profile" : pending.kind === "audiogram" ? "sim/dsp audiogram" : "sim/dsp fitting table"}.
+          </p>
+          {pending.notes.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+          <dl className="specs">
+            <dt>Audiogram</dt>
+            <dd>{pending.profile.audiogram.name}</dd>
+            <dt>Left</dt>
+            <dd>{pending.profile.audiogram.left.join(", ")}</dd>
+            <dt>Right</dt>
+            <dd>{pending.profile.audiogram.right.join(", ")}</dd>
+            <dt>MPO L / R</dt>
+            <dd>
+              {pending.profile.mpo.left.user_ceiling_db_spl.toFixed(1)} / {pending.profile.mpo.right.user_ceiling_db_spl.toFixed(1)} dB SPL
+            </dd>
+          </dl>
+          <p>Nothing is sent to the ears. Review the fitting, then commit it yourself.</p>
+          <div className="btn-row">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => {
+                setProfile(pending.profile);
+                setPending(null);
+                notify("Imported " + pending.fileName);
+              }}
+            >
+              Use this import
+            </button>
+            <button type="button" className="btn" onClick={() => setPending(null)}>
+              Cancel
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+type ImportResultState = ReturnType<typeof importJsonText> & { fileName: string };
+
+function FittingTable({ fitting }: { fitting: Fitting }) {
+  return (
+    <div className="table-scroll">
+      <table className="data">
+        <thead>
+          <tr>
+            <th>Band</th>
+            <th>HL</th>
+            <th>G50</th>
+            <th>G65</th>
+            <th>G80</th>
+            <th>Ratio</th>
+            <th>Knee</th>
+            <th>Exp</th>
+            <th>MPO</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fitting.bands.map((b) => (
+            <tr key={b.centre_hz}>
+              <td>{fmtHz(b.centre_hz)} Hz</td>
+              <td>{b.threshold_db_hl.toFixed(0)}</td>
+              <td>{b.gain_soft_db.toFixed(2)}</td>
+              <td>{b.gain_conv_db.toFixed(2)}</td>
+              <td>{b.gain_loud_db.toFixed(2)}</td>
+              <td>{b.compression_ratio.toFixed(2)}</td>
+              <td>{b.kneepoint_db_spl.toFixed(1)}</td>
+              <td>{b.expansion_threshold_db_spl.toFixed(1)}</td>
+              <td>{b.mpo_db_spl.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 8-band WDRC and MPO safety ceiling
+// ---------------------------------------------------------------------------
+
+interface MpoFlow {
+  side: EarSide | "both";
+  from: number;
+  to: number;
+  step: 1 | 2;
+  needed: 1 | 2;
+}
+
+function WdrcView({
+  profile,
+  setProfile,
+  slotA,
+  telemetry,
+  notify,
+  caps,
+  kind,
+  transport,
+}: {
+  profile: Profile;
+  setProfile: (p: Profile) => void;
+  slotA: Profile | null;
+  telemetry: Telemetry;
+  notify: (m: string) => void;
+  caps: Transport["capabilities"] | undefined;
+  kind: TransportKind;
+  transport: Transport | null;
+}) {
+  const [side, setSide] = useState<EarSide>("left");
+  const [bandIdx, setBandIdx] = useState(4);
+  const [draft, setDraft] = useState<number | null>(null);
+  const [flow, setFlow] = useState<MpoFlow | null>(null);
+  const [bothEars, setBothEars] = useState(true);
+  const [readback, setReadback] = useState<string | null>(null);
+
+  const fitting = profile.fitting[side];
+  const band = fitting.bands[bandIdx];
+  const compareBand = slotA ? slotA.fitting[side].bands[bandIdx] : null;
+  const current = profile.mpo[side].user_ceiling_db_spl;
+  const value = draft ?? current;
+  const applied = appliedCeiling(current, fitting.bands.map((b) => b.mpo_db_spl));
+  const deviceApplied = telemetry.ears[side]?.status.mpoAppliedDbSpl;
+  const calValid = telemetry.ears[side]?.status.flags.calibrationValid ?? false;
+
+  const updateBand = (patch: Partial<BandFit>) => {
+    const next = cloneProfile(profile);
+    next.fitting[side].bands[bandIdx] = { ...next.fitting[side].bands[bandIdx], ...patch };
+    setProfile(next);
+  };
+
+  const requestCeiling = (to: number) => {
+    const chk = checkMpo(to);
+    if (!chk.ok) {
+      notify("Rejected: " + chk.reason);
+      setDraft(null);
+      return;
+    }
+    if (chk.value === current) {
+      setDraft(null);
+      return;
+    }
+    setFlow({ side: bothEars ? "both" : side, from: current, to: chk.value, step: 1, needed: confirmationsRequired(current, chk.value) });
+  };
+
+  const applyCeiling = async (f: MpoFlow) => {
+    const sides: EarSide[] = f.side === "both" ? ["left", "right"] : [f.side];
+    const next = cloneProfile(profile);
+    const notes: string[] = [];
+    for (const s of sides) {
+      let appliedVal = appliedCeiling(f.to, next.fitting[s].bands.map((b) => b.mpo_db_spl));
+      if (transport && caps?.fitting && telemetry.connection === "connected" && (kind !== "bluetooth" || telemetry.ears[s])) {
+        try {
+          const rb = await transport.setMpo(s, f.to, true);
+          appliedVal = rb.ceilingAppliedDbSpl;
+          if (Math.abs(rb.ceilingRequestedDbSpl - f.to) > 0.05) notes.push(s + " readback " + rb.ceilingRequestedDbSpl.toFixed(1) + " differs from requested " + f.to.toFixed(1));
+        } catch (e) {
+          notes.push(s + ": " + (e as Error).message);
+          continue;
+        }
+      }
+      next.mpo[s] = { user_ceiling_db_spl: f.to, applied_ceiling_db_spl: appliedVal };
+    }
+    setProfile(next);
+    setDraft(null);
+    setFlow(null);
+    setReadback(notes.length ? notes.join("; ") : "Ceiling set to " + f.to.toFixed(1) + " dB SPL" + (caps?.fitting ? " and read back" : " in the profile"));
+  };
+
+  const pos = (v: number) => ((v - MIN_MPO_DB_SPL) / (MAX_MPO_DB_SPL - MIN_MPO_DB_SPL)) * 100;
+
+  return (
+    <div className="view">
+      <div className="view-head">
+        <div>
+          <h1>WDRC and safety ceiling</h1>
+          <p>Fine-tune each of the eight bands and preview the input-output curve. The MPO ceiling is hard-clamped at 110.0 dB SPL in the app, and the firmware rejects anything higher.</p>
+        </div>
+        <div className="seg" role="group" aria-label="Ear">
+          <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
+            Left
+          </button>
+          <button type="button" aria-pressed={side === "right"} onClick={() => setSide("right")}>
+            Right
+          </button>
+        </div>
+      </div>
+
+      <div className="daily-grid">
+        <div className="stack">
+          <Panel title={"Bands, " + side} meta="gain at 65 dB SPL shown">
+            <div className="bands" role="group" aria-label="Band">
+              {fitting.bands.map((b, i) => (
+                <button key={b.centre_hz} type="button" aria-pressed={i === bandIdx} onClick={() => setBandIdx(i)}>
+                  <span className="bf">{fmtHz(b.centre_hz)}</span>
+                  <span className="bg">{b.gain_conv_db.toFixed(1)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="band-controls" style={{ marginTop: 16 }}>
+              <Slider id="g50" label="Gain, soft (50 dB SPL)" value={band.gain_soft_db} min={-20} max={45} step={0.25} unit="dB" accent onChange={(v) => updateBand({ gain_soft_db: v })} />
+              <Slider id="g65" label="Gain, conversational (65 dB SPL)" value={band.gain_conv_db} min={-20} max={45} step={0.25} unit="dB" accent onChange={(v) => updateBand({ gain_conv_db: v })} />
+              <Slider id="g80" label="Gain, loud (80 dB SPL)" value={band.gain_loud_db} min={-20} max={45} step={0.25} unit="dB" accent onChange={(v) => updateBand({ gain_loud_db: v })} />
+              <Slider id="cr" label="Compression ratio" value={band.compression_ratio} min={1} max={4} step={0.01} format={(v) => v.toFixed(2) + " : 1"} onChange={(v) => updateBand({ compression_ratio: v })} />
+              <Slider id="knee" label="Kneepoint" value={band.kneepoint_db_spl} min={40} max={70} step={0.5} unit="dB SPL" onChange={(v) => updateBand({ kneepoint_db_spl: v })} />
+              <Slider id="bmpo" label="Band MPO" value={band.mpo_db_spl} min={80} max={110} step={0.1} unit="dB SPL" format={(v) => Math.min(v, 110).toFixed(1)} onChange={(v) => updateBand({ mpo_db_spl: Math.min(110, v) })} />
+            </div>
+            <div className="btn-row" style={{ marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => {
+                  const next = cloneProfile(profile);
+                  next.fitting = fitAudiogram(next.audiogram);
+                  setProfile(next);
+                  notify("Bands reset to the computed targets");
+                }}
+              >
+                Reset to targets
+              </button>
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => {
+                  const other: EarSide = side === "left" ? "right" : "left";
+                  const next = cloneProfile(profile);
+                  next.fitting[other].bands[bandIdx] = { ...next.fitting[other].bands[bandIdx], ...band, centre_hz: band.centre_hz, threshold_db_hl: next.fitting[other].bands[bandIdx].threshold_db_hl };
+                  setProfile(next);
+                  notify("Copied " + fmtHz(band.centre_hz) + " Hz band to " + other);
+                }}
+              >
+                Copy band to {side === "left" ? "right" : "left"}
+              </button>
+            </div>
+          </Panel>
+
+          <Panel title="Band table" meta={fitting.audiogram}>
+            <div className="table-scroll">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Band</th>
+                    <th>G50</th>
+                    <th>G65</th>
+                    <th>G80</th>
+                    <th>Ratio</th>
+                    <th>Knee</th>
+                    <th>MPO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fitting.bands.map((b, i) => (
+                    <tr key={b.centre_hz} className={i === bandIdx ? "sel" : ""} onClick={() => setBandIdx(i)}>
+                      <td>{fmtHz(b.centre_hz)} Hz</td>
+                      <td>{b.gain_soft_db.toFixed(2)}</td>
+                      <td>{b.gain_conv_db.toFixed(2)}</td>
+                      <td>{b.gain_loud_db.toFixed(2)}</td>
+                      <td>{b.compression_ratio.toFixed(2)}</td>
+                      <td>{b.kneepoint_db_spl.toFixed(1)}</td>
+                      <td>{b.mpo_db_spl.toFixed(1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </div>
+
+        <div className="stack">
+          <Panel title={"Input-output, " + fmtHz(band.centre_hz) + " Hz"} meta={compareBand ? "dashed = A" : side}>
+            <IOCurve band={band} ceiling={current} compare={compareBand} />
+          </Panel>
+
+          <Panel title="MPO safety ceiling" meta="GATT 0x0003">
+            <div className="mpo-readout">
+              <div className="mpo-big">
+                {value.toFixed(1)}
+                <small>dB SPL</small>
+              </div>
+              <div className="mono" style={{ color: "var(--ink-2)", textAlign: "right" }}>
+                applied {applied.toFixed(1)}
+                {deviceApplied !== undefined && (
+                  <>
+                    <br />
+                    ear reports {deviceApplied.toFixed(1)}
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="mpo-scale" aria-hidden="true">
+              <div className="track" />
+              <div className="fill" style={{ width: pos(value) + "%" }} />
+              <div className="mark" style={{ left: pos(DEFAULT_MPO_DB_SPL) + "%" }} />
+              <div className="mark limit" style={{ left: "calc(100% - 3px)" }} />
+            </div>
+            <div className="mono" style={{ display: "flex", justifyContent: "space-between", color: "var(--ink-2)" }}>
+              <span>60 min</span>
+              <span>100 default</span>
+              <span style={{ color: "var(--accent-text)" }}>110 hard max</span>
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <Slider
+                id="mpo"
+                label="User ceiling"
+                value={value}
+                min={MIN_MPO_DB_SPL}
+                max={MAX_MPO_DB_SPL}
+                step={0.5}
+                unit="dB SPL"
+                accent
+                format={(v) => clampMpo(v).toFixed(1)}
+                onChange={(v) => setDraft(clampMpo(v))}
+              />
+            </div>
+            <div className="lockrow">
+              <span className="chip locked">
+                <span className="sq" aria-hidden="true" />
+                Clamp ≤ 110.0
+              </span>
+              <span className={"chip" + (calValid ? "" : " warn")}>
+                <span className="sq" aria-hidden="true" />
+                IEC 711 cal {calValid ? "valid" : "not verified"}
+              </span>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <Toggle pressed={bothEars} onChange={setBothEars} label={bothEars ? "Apply to both ears" : "Apply to " + side + " only"} />
+            </div>
+            <div className="btn-row" style={{ marginTop: 8 }}>
+              <button type="button" className="btn primary" disabled={draft === null || draft === current} onClick={() => requestCeiling(value)}>
+                Set ceiling
+              </button>
+              <button type="button" className="btn" disabled={draft === null} onClick={() => setDraft(null)}>
+                Cancel
+              </button>
+            </div>
+            {readback && (
+              <div className="notice ok" style={{ marginTop: 12 }} role="status">
+                {readback}
+              </div>
+            )}
+            <p style={{ margin: "12px 0 0", fontSize: 13.5, color: "var(--ink-2)" }}>
+              Lowering needs one confirmation. Raising, or any value above 100.0 dB SPL, needs two, and the ear needs the confirmation token from its last read.
+            </p>
+          </Panel>
+        </div>
+      </div>
+
+      {flow && (
+        <Dialog title={flow.step === 1 ? "Confirm ceiling change" : "Second confirmation"} onClose={() => { setFlow(null); setDraft(null); }}>
+          <div className="steps" aria-hidden="true">
+            <i className="on" />
+            {flow.needed === 2 && <i className={flow.step === 2 ? "on" : ""} />}
+          </div>
+          <p>
+            {flow.side === "both" ? "Both ears" : flow.side === "left" ? "Left ear" : "Right ear"}: ceiling {flow.from.toFixed(1)} → <strong>{flow.to.toFixed(1)} dB SPL</strong>.
+          </p>
+          {flow.step === 2 ? (
+            <p>Re-measure the output on the IEC 711 ear simulator after raising the ceiling, before any receiver goes near an ear. The hard maximum is 110.0 dB SPL.</p>
+          ) : (
+            <p>{flow.to > flow.from ? "This raises the maximum output." : "This lowers the maximum output."} Step {flow.step} of {flow.needed}.</p>
+          )}
+          <div className="btn-row">
+            <button
+              type="button"
+              className="btn accent"
+              onClick={() => {
+                if (flow.step < flow.needed) setFlow({ ...flow, step: 2 });
+                else void applyCeiling(flow);
+              }}
+            >
+              {flow.step < flow.needed ? "Continue" : "Confirm " + flow.to.toFixed(1) + " dB SPL"}
+            </button>
+            <button type="button" className="btn" onClick={() => { setFlow(null); setDraft(null); }}>
+              Cancel
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Device / link
+// ---------------------------------------------------------------------------
+
+function DeviceView({
+  kind,
+  setKind,
+  telemetry,
+  logs,
+  transport,
+  run,
+  notify,
+}: {
+  kind: TransportKind;
+  setKind: (k: TransportKind) => void;
+  telemetry: Telemetry;
+  logs: LogEntry[];
+  transport: Transport | null;
+  run: Run;
+  notify: (m: string) => void;
+}) {
+  const [line, setLine] = useState("");
+  const connected = telemetry.connection === "connected";
+  const serialOk = webSerialSupported();
+  const bleOk = webBluetoothSupported();
+  const demo = transport instanceof DemoTransport ? transport : null;
+  const calValid = telemetry.ears.left?.status.flags.calibrationValid ?? false;
+
+  const cards: { id: TransportKind; title: string; desc: string; avail: string }[] = [
+    { id: "demo", title: "Demo simulator", desc: "A simulated binaural pair that speaks the real GATT byte layouts with CRC-16. Works on any phone or desktop.", avail: "always available" },
+    { id: "serial", title: "Teensy 4.1 bench", desc: "Web Serial at 115200 baud. Commands arm, mute, log, stop and ?, plus the once-a-second status line.", avail: serialOk ? "Web Serial available" : "Web Serial not in this browser" },
+    { id: "bluetooth", title: "Solisona ear over BLE", desc: "Web Bluetooth to the Solisona Control Service, characteristics 0x0001 to 0x0006.", avail: bleOk ? "Web Bluetooth available" : "Web Bluetooth not in this browser" },
+  ];
+
+  return (
+    <div className="view">
+      <div className="view-head">
+        <div>
+          <h1>Device and link</h1>
+          <p>Choose how the app talks to the hardware, watch the protocol log, and check versions and calibration state.</p>
+        </div>
+      </div>
+
+      <Panel title="Transport" meta={telemetry.connection}>
+        <div className="transport-cards">
+          {cards.map((c) => (
+            <div key={c.id} className={"tcard" + (kind === c.id ? " active" : "")}>
+              <h3>{c.title}</h3>
+              <p>{c.desc}</p>
+              <span className="mono" style={{ color: "var(--ink-2)" }}>
+                {c.avail}
+              </span>
+              <div className="btn-row">
+                {kind !== c.id ? (
+                  <button type="button" className="btn small" onClick={() => setKind(c.id)}>
+                    Select
+                  </button>
+                ) : connected ? (
+                  <button type="button" className="btn small" onClick={() => run((t) => t.disconnect())}>
+                    Disconnect
+                  </button>
+                ) : (
+                  <button type="button" className="btn small primary" onClick={() => run((t) => t.connect())}>
+                    Connect
+                  </button>
+                )}
+                {kind === "bluetooth" && c.id === "bluetooth" && connected && transport instanceof BluetoothTransport && (
+                  <button type="button" className="btn small" onClick={() => transport.connectOtherEar().catch((e) => notify((e as Error).message))}>
+                    Connect other ear
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
+
+      <div className="grid-2">
+        <Panel title="Protocol log" meta={logs.length + " lines"}>
+          <div className="log" aria-live="off">
+            {logs.length === 0 && <div className="info">No traffic yet.</div>}
+            {logs.slice(-80).map((l, i) => (
+              <div key={i} className={l.direction}>
+                {new Date(l.at).toLocaleTimeString("en-GB")} {l.direction.padEnd(5)} {l.text}
+              </div>
+            ))}
+          </div>
+          {kind === "serial" && (
+            <form
+              className="btn-row"
+              style={{ marginTop: 10 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void run((t) => t.sendRaw?.(line) ?? Promise.resolve());
+                setLine("");
+              }}
+            >
+              <input aria-label="Serial command" value={line} onChange={(e) => setLine(e.target.value)} placeholder="arm, mute, log, stop, ?" style={{ flex: 1, minHeight: 36, border: "1px solid var(--ink)", background: "var(--sol-bg-canvas)", padding: "4px 8px", fontFamily: "var(--sol-font-mono)" }} />
+              <button type="submit" className="btn small" disabled={!connected}>
+                Send
+              </button>
+            </form>
+          )}
+        </Panel>
+
+        <div className="stack">
+          <Panel title="Solisona Control Service" meta="128-bit UUIDs">
+            <dl className="specs">
+              <dt>Service</dt>
+              <dd>{UUID.service}</dd>
+              <dt>0x0001</dt>
+              <dd>Status and telemetry, 20 B</dd>
+              <dt>0x0002</dt>
+              <dd>Control and mode, 6 B</dd>
+              <dt>0x0003</dt>
+              <dd>MPO ceiling, 10 B write / 12 B read</dd>
+              <dt>0x0004</dt>
+              <dd>8-band WDRC table, 138 B</dd>
+              <dt>0x0005</dt>
+              <dd>Binaural sync, 12 B</dd>
+              <dt>0x0006</dt>
+              <dd>Raw stream control, 16 B</dd>
+              <dt>CRC</dt>
+              <dd>CRC-16/CCITT-FALSE, little-endian</dd>
+            </dl>
+          </Panel>
+
+          <Panel title="Calibration" meta="IEC 711">
+            <div className="lockrow" style={{ marginTop: 0 }}>
+              <span className={"chip" + (calValid ? "" : " warn")}>L {telemetry.ears.left?.status.flags.calibrationValid ? "valid" : "missing"}</span>
+              <span className={"chip" + (telemetry.ears.right?.status.flags.calibrationValid ? "" : " warn")}>R {telemetry.ears.right?.status.flags.calibrationValid ? "valid" : "missing"}</span>
+            </div>
+            <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--ink-2)" }}>
+              Outputs boot muted and can only be armed with a valid coupler calibration record. The guided calibration wizard comes with the hardware calibration screen.
+            </p>
+            {demo && (
+              <div className="btn-row" style={{ marginTop: 10 }}>
+                <button type="button" className="btn small" onClick={() => demo.setDemoCalibration(!calValid)}>
+                  {calValid ? "Demo: clear calibration" : "Demo: simulate IEC 711 pass"}
+                </button>
+              </div>
+            )}
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}

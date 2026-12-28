@@ -1,0 +1,129 @@
+import { useEffect, useRef, type ReactNode } from "react";
+
+export function Panel({ title, meta, children, actions, className }: { title: ReactNode; meta?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <section className={"panel" + (className ? " " + className : "")}>
+      <header className="panel-head">
+        <h2>{title}</h2>
+        {actions ?? (meta ? <span className="mono meta">{meta}</span> : null)}
+      </header>
+      <div className="panel-body">{children}</div>
+    </section>
+  );
+}
+
+export function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onChange,
+  disabled,
+  accent,
+  format,
+  id,
+}: {
+  label: ReactNode;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+  accent?: boolean;
+  format?: (v: number) => string;
+  id: string;
+}) {
+  return (
+    <div className="slider">
+      <div className="slider-top">
+        <label htmlFor={id}>{label}</label>
+        <span className="slider-val">
+          {format ? format(value) : value.toFixed(step < 1 ? 1 : 0)}
+          {unit ? " " + unit : ""}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        className={accent ? "accent" : undefined}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
+export function Toggle({ pressed, onChange, label, disabled }: { pressed: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button type="button" className="toggle" aria-pressed={pressed} disabled={disabled} onClick={() => onChange(!pressed)}>
+      <span className="sw" aria-hidden="true" />
+      <span className="tl">{label}</span>
+    </button>
+  );
+}
+
+export function Dialog({ title, children, onClose, labelledBy = "dialog-title" }: { title: ReactNode; children: ReactNode; onClose?: () => void; labelledBy?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const focusable = el?.querySelector<HTMLElement>("button, [href], input, select");
+    focusable?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && onClose) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="overlay" role="presentation">
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy} ref={ref}>
+        <header className="panel-head">
+          <h2 id={labelledBy}>{title}</h2>
+        </header>
+        <div className="panel-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function SafeMuteButton({ mode, onToggle, disabled, compact }: { muted?: boolean; mode: "live" | "user" | "boot"; onToggle: () => void; disabled?: boolean; compact?: boolean }) {
+  const title = mode === "live" ? "SafeMute" : mode === "user" ? "Release SafeMute" : "Arm output";
+  const sub =
+    mode === "live"
+      ? "Mute both ears now"
+      : mode === "user"
+        ? "Both ears muted. Release returns to the previous state."
+        : "Boot muted. Arming needs a valid IEC 711 calibration record.";
+  const tag = mode === "live" ? "LIVE" : mode === "user" ? "MUTED" : "BOOT MUTED";
+  return (
+    <button
+      type="button"
+      className={"safemute" + (mode === "user" ? " is-muted" : mode === "boot" ? " is-boot" : "")}
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={mode === "user"}
+    >
+      <span className="glyph" aria-hidden="true">
+        <span />
+      </span>
+      <span>
+        <span className="title">{title}</span>
+        <span className="sub">{compact && mode === "user" ? "Both ears muted" : sub}</span>
+      </span>
+      <span className="mono" aria-hidden="true">
+        {tag}
+      </span>
+    </button>
+  );
+}
+
+export const fmtHz = (f: number) => (f >= 1000 ? f / 1000 + "k" : String(f));
+export const signed = (v: number, digits = 1) => (v > 0 ? "+" : "") + v.toFixed(digits);

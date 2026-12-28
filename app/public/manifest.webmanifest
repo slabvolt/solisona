@@ -1,0 +1,39 @@
+{
+  "name": "Solisona Companion",
+  "short_name": "Solisona",
+  "description": "Stage 1 companion app for Solisona open-source hearing aids: demo simulator, Teensy bench over Web Serial, and BLE GATT control.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F1012",
+  "theme_color": "#0F1012",
+  "categories": [
+    "utilities",
+    "music"
+  ],
+  "icons": [
+    {
+      "src": "./icons/solisona-favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/solisona-apple-touch-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/solisona-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand/solisona-favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

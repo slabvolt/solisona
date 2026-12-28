@@ -1,0 +1,71 @@
+/* Solisona Design Tokens — Dual-Theme Industrial Audio System
+ * Light: Field-Series Silver  |  Dark: Matte Carbon
+ * All text/surface pairings verified >= 4.5:1 WCAG AA.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --sol-bg-canvas: #F7F7F5;
+  --sol-bg-surface: #EFEFEF;
+  --sol-border-grid: #D4D4D8;
+
+  /* Typography */
+  --sol-fg-primary: #111113;
+  --sol-fg-secondary: #52525B;
+
+  /* Accents */
+  --sol-accent-signal: #FF4D00;        /* Large UI, graphic fills, encoder index bar (3.10:1 on canvas) */
+  --sol-accent-signal-text: #C43800;   /* Small text & links on light (5.00:1 on canvas, 4.67:1 on surface) */
+  --sol-accent-highlight: #FF4D00;
+  --sol-fg-on-accent: #111113;         /* 5.67:1 on #FF4D00 */
+  --sol-fg-on-accent-text: #FFFFFF;    /* 5.37:1 on #C43800 */
+
+  /* Typography families */
+  --sol-font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+  --sol-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --sol-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Geometry — zero border radius, rigid modular grid */
+  --sol-radius: 0px;
+  --sol-border-width: 1px;
+  --sol-grid-unit: 8px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --sol-bg-canvas: #0F1012;
+  --sol-bg-surface: #18191C;
+  --sol-border-grid: #2A2B30;
+
+  /* Typography */
+  --sol-fg-primary: #F5F5F7;
+  --sol-fg-secondary: #A1A1AA;
+
+  /* Accents */
+  --sol-accent-signal: #FF4500;        /* Solar vermilion (5.53:1 on canvas, 5.11:1 on surface) */
+  --sol-accent-signal-text: #FF4500;   /* Passes WCAG AA directly on both dark surfaces */
+  --sol-accent-highlight: #FFB000;     /* Solar amber peak/telemetry (10.39:1 on canvas, 9.59:1 on surface) */
+  --sol-fg-on-accent: #0F1012;         /* 5.53:1 on #FF4500, 10.39:1 on #FFB000 */
+  --sol-fg-on-accent-text: #0F1012;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --sol-bg-canvas: #0F1012;
+    --sol-bg-surface: #18191C;
+    --sol-border-grid: #2A2B30;
+    --sol-fg-primary: #F5F5F7;
+    --sol-fg-secondary: #A1A1AA;
+    --sol-accent-signal: #FF4500;
+    --sol-accent-signal-text: #FF4500;
+    --sol-accent-highlight: #FFB000;
+    --sol-fg-on-accent: #0F1012;
+    --sol-fg-on-accent-text: #0F1012;
+  }
+}

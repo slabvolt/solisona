@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F1012" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Solisona companion app: control, fit, and record from a pair of open-source Solisona hearing aids. Research tool, not a certified medical device." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./brand/solisona-favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/solisona-favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./icons/solisona-favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/solisona-apple-touch-180.png" />
+    <title>Solisona Companion</title>
+    <script>
+      // Apply the saved theme before first paint so the toggle never flashes.
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search).get("theme");
+          var t = q === "light" || q === "dark" ? q : localStorage.getItem("solisona.theme");
+          if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

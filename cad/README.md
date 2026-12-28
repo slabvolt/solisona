@@ -1,0 +1,101 @@
+# Solisona Wearable Rev A.2 — Ergonomic BTE / RIC Enclosure & Modular Battery Sleds
+
+Parametric OpenSCAD mechanical design for the **Solisona Stage 2 Wearable (Rev A.2)** behind-the-ear (BTE / RIC) enclosure and all three hot-swappable bottom-docked battery sleds. Designed in Solisona's dual-theme industrial audio aesthetic (**Field-Series Silver** and **Matte Carbon**) with genuine behind-the-ear wearability, glue-free Torx M1.4 serviceability, and zero medical-blob styling.
+
+> **Ear & skin-contact safety notice.** Solisona is an open-source research hardware project (AGPL-3.0-or-later), **not** a certified medical device. Prototype enclosures printed in standard hobby SLA resin are **not** biocompatible for prolonged skin contact; use ISO 10993-5 / 10993-10 certified biocompatible SLA resin (e.g. Formlabs BioMed Clear/Black) or SLS PA12 nylon with medical-grade vapor smoothing before any human wear testing. See [SAFETY.md](../SAFETY.md).
+
+---
+
+## Studio Renders
+
+| Field-Series Silver (L & R Pair) | Matte Carbon (L & R Pair) |
+| :---: | :---: |
+| ![Field-Series Silver Hero](renders/hero_field_series_silver.png) | ![Matte Carbon Hero](renders/hero_matte_carbon.png) |
+
+| Exploded Internal Assembly (Rev A.2 PCB + Dock) | All 3 Swappable Battery Sleds |
+| :---: | :---: |
+| ![Exploded Assembly](renders/exploded_assembly.png) | ![Battery Sled Comparison](renders/sled_comparison_all3.png) |
+
+*Technical 4-angle orthographic inspection sheet:* [renders/orthographic_views.png](renders/orthographic_views.png)
+
+---
+
+## Outer Envelope Dimensions (Verified from Exported STLs)
+
+All parts are parameterized in [`params.scad`](params.scad) in millimeters (mm) with mirrorable Left/Right support (`side = "R"` / `"L"`; engraved `L`/`R` marks are applied post-mirror so text never reverses).
+
+| Configuration | Height (Z) | Depth (Y) | Width (X) | Notes |
+| --- | :---: | :---: | :---: | --- |
+| **Main BTE/RIC Shell** (no sled) | `27.00 mm` | `13.45 mm` | `8.40 mm` (tapers to `6.6 mm` at RIC nose) | Houses `24.0 × 11.0 × 0.8 mm` Rev A.2 HDI PCB |
+| **Assembled + Size 13 Zinc-Air Sled** (PR48) | **`36.60 mm`** (`34.0 mm` curved arc) | `13.45 mm` | `8.40 mm` | Everyday compact wearable (~25–30 h runtime) |
+| **Assembled + Size 675 Zinc-Air Sled** (PR44) | **`40.40 mm`** | `14.01 mm` | `8.40 mm` | High-capacity extended sled (~56 h runtime) |
+| **Assembled + 120 mAh Li-ion Sled** (`pouch`) | **`47.40 mm`** | `13.45 mm` | `8.40 mm` | Houses `18.0 × 10.0 × 4.5 mm` pouch + magnetic/pogo bottom charge dock (`cp1254` coin mode: `41.0 mm` H) |
+
+### Ergonomic & Structural Specs
+- **Skin-facing inner contour (`-X`):** Smooth spherical quarter-fillet (`R = 2.10 mm`) across the entire medial perimeter — zero sharp edges touching the pinna or mastoid.
+- **Outer industrial face (`+X`):** Crisp flat anodized-style facet framed by a `0.65 mm` 45° bevel chamfer, recessed Solisona standing-wave encoder mark (`5.4 × 5.4 mm × 0.35 mm` deep, exact `64×64` grid from `brand/BRAND-GUIDE.md`), recessed `R`/`L` side indicator, and 2 recessed M1.4 Torx screw counterbores.
+- **Internal PCB cavity:** Sized for the `24.0 × 11.0 × 0.8 mm` rigid 6-layer HDI PCB plus `1.6 mm` top (`+X`) and `1.0 mm` bottom (`-X`) component keepout clearances, internal alignment rails, and two M1.4 pass-through screw bosses.
+- **Wall thickness:** `1.15 mm` minimum structural wall (`1.4–2.1 mm` nominal across outer/inner faces).
+- **Acoustic & hardware openings:**
+  - **Dual end-fire MEMS mic ports (`MK1`, `MK2` — `IM73A135V01`):** Exact `11.00 mm` center-to-center spacing along the upper-rear spine; `Ø1.2 mm` acoustic bores with `Ø2.6 × 0.55 mm` recessed hydrophobic wax-guard / mesh seats.
+  - **Tactile multi-function rocker (`SW1` — Omron `B3U-1000P`):** Rear-spine captive accent button with 3 tactile grip micro-ridges for blind thumb location.
+  - **Status LED light-pipe (`D1` / `Q2`):** `Ø1.0 mm` pinhole with `Ø1.6 mm` chamfered bezel on the upper-rear spine.
+  - **Detachable RIC exit (`J2` — Knowles `RAB-32257-000`):** Upper-front nose socket angled `-32°` over the pinna with keyed `3.0 × 3.8 mm` boot relief.
+  - **Modular bottom dock (`J1` — `BATT+`, `GND`, `SLED_ID`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and 3-pin `1.8 mm` pitch spring pogo-pin bores.
+
+---
+
+## Print Recommendations (SLA Resin & SLS Nylon)
+
+Select the tolerance preset in `params.scad` before exporting:
+- `process = "SLA"` → `tol = 0.15 mm` (default — calibrated for 25–50 µm LCD/SLA resin printers).
+- `process = "SLS"` → `tol = 0.20 mm` (calibrated for PA12 SLS nylon / MJF service bureaus).
+
+| Process | Recommended Material | Layer Height | Orientation & Supports |
+| --- | --- | :---: | --- |
+| **SLA Resin** (prototyping) | Tough / ABS-like matte grey or black resin (Signal Orange dyed/painted rocker) | `0.025–0.05 mm` | Angle `30–45°` with supports on the internal cavity / split seam only; keep `+X` engraved face and `-X` skin contour support-free. |
+| **SLA Biocompatible** (wear testing) | Formlabs BioMed Clear / BioMed Black (ISO 10993) | `0.05 mm` | Same `30–45°` orientation; full UV post-cure + IPA wash per manufacturer IFU. |
+| **SLS / MJF** (durable daily shell) | PA12 Nylon (bead-blasted or vapor-smoothed, dyed matte black or natural silver-grey) | `0.10 mm` | Self-supporting powder bed; blow out `Ø1.0–1.2 mm` mic/LED/pogo bores thoroughly during depowdering. |
+
+---
+
+## Mechanical Hardware BOM (Per Ear)
+
+| Item | Specification | Qty | Purpose |
+| --- | --- | :---: | --- |
+| Micro-screws | **M1.4 × 5 mm** Torx T4 pan/cheese head (black-oxide or stainless) | 2 (+1 for Li-ion sled) | Glue-free split-shell & Li-ion cap closure |
+| Pogo pins (`J1`) | `Ø0.9–1.0 mm` spring-loaded brass/gold pogo pins, `1.8 mm` pitch (e.g. Mill-Max 0906 / 0908 series) | 3 | Modular dock `BATT+`, `GND`, `SLED_ID` |
+| Battery door hinge pin | `Ø1.1–1.2 mm × 7.5 mm` stainless dowel pin (or 1.15 mm brass rod) | 1 (per Zinc-Air sled) | Size 13 / Size 675 swing-out door pivot |
+| Acoustic mesh | `Ø2.5 mm` hydrophobic ePTFE acoustic mesh / wax guard (Saati Acoustex / Gore) | 2 | Recessed `MK1` / `MK2` mic port protection |
+| Light-pipe | `Ø1.0 mm × 3.0 mm` clear PMMA / acrylic optical rod | 1 | `D1` status LED pin-dot indicator |
+| Li-ion dock contacts | `2× Ø1.6 mm` gold-plated brass charge pads + `1× Ø3.0 × 1.0 mm` N52 neodymium disc magnet | 1 set (Li-ion sled only) | Bottom magnetic charging cradle alignment |
+
+---
+
+## Source Files & Verified Watertight STL Index
+
+All 11 exported STLs were compiled with **OpenSCAD 2026.01.02 (Manifold backend)** with zero errors/warnings and verified via Python `trimesh` (**100% watertight, single-body manifold**).
+
+### OpenSCAD Sources (`cad/`)
+- `params.scad` — Single source of truth for dimensions, tolerances (`SLA`/`SLS`), `side = "R"/"L"`, brand mark geometry, and sculpted chamfer/fillet helper.
+- `solisona_shell.scad` — Main BTE/RIC outer industrial shell, inner skin-facing shell, captive tactile rocker button, and Rev A.2 reference PCB.
+- `sled_zinc_air_13.scad` — Size 13 (PR48, `Ø7.9 × 5.4 mm`) sled body & hinged swing-out door with 4 air-intake micro-vents.
+- `sled_zinc_air_675.scad` — Size 675 (PR44, `Ø11.6 × 5.4 mm`) high-capacity sled body & swing-out door with 5 air-intake micro-vents.
+- `sled_liion_120mah.scad` — Rechargeable 120 mAh Li-ion pouch (`18 × 10 × 4.5 mm`) / Varta CP1254 coin sled with bottom magnetic/pogo charge dock & serviceable cap.
+- `assembly.scad` — Full assembly viewer (`assembled`, `exploded`, `sleds_compare`) in `silver` and `carbon` themes.
+
+### Watertight STLs (`cad/stl/`)
+
+| STL File | Watertight | Bodies | Facets | Volume (mm³) | Bounding Box (X × Y × Z mm) |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| `solisona_shell_outer_R.stl` | Pass | 1 | 3,246 | 731.7 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_inner_R.stl` | Pass | 1 | 3,406 | 787.4 | `4.83 × 13.45 × 26.98` |
+| `solisona_shell_outer_L.stl` | Pass | 1 | 3,030 | 732.2 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_inner_L.stl` | Pass | 1 | 3,412 | 787.4 | `4.83 × 13.45 × 26.98` |
+| `solisona_rocker_button.stl` | Pass | 1 | 664 | 100.6 | `4.40 × 4.73 × 8.20` |
+| `sled_zinc_air_13_body.stl` | Pass | 1 | 1,674 | 321.7 | `8.33 × 11.40 × 12.36` |
+| `sled_zinc_air_13_door.stl` | Pass | 1 | 1,562 | 150.5 | `6.45 × 9.68 × 8.95` |
+| `sled_zinc_air_675_body.stl` | Pass | 1 | 1,732 | 425.6 | `8.33 × 14.01 × 16.20` |
+| `sled_zinc_air_675_door.stl` | Pass | 1 | 1,762 | 242.3 | `6.45 × 12.45 × 12.45` |
+| `sled_liion_120mah_body.stl` | Pass | 1 | 2,514 | 678.3 | `8.33 × 12.90 × 23.36` |
+| `sled_liion_120mah_cap.stl` | Pass | 1 | 944 | 522.2 | `2.25 × 12.90 × 19.90` |

@@ -1,0 +1,257 @@
+// ============================================================================
+// Solisona Wearable Rev A.2 — Parametric Mechanical Specifications
+// License: AGPL-3.0-or-later | https://github.com/slabvolt/solisona
+// All dimensions in millimeters (mm).
+// Coordinate frame (Right ear, side = "R"; Left ear mirrors across X = 0):
+//   +X = lateral / outer industrial face (visible side)
+//   -X = medial / skin-facing inner contour (behind pinna)
+//   +Y = anterior / front (towards ear / RIC nose)
+//   -Y = posterior / rear spine (rocker button, LED, mic ports)
+//   +Z = superior / top (arches over top of pinna)
+//   -Z = inferior / bottom (modular battery sled dock at Z = 0)
+// ============================================================================
+
+/* [Configuration] */
+side = "R";              // ["R":Right Ear, "L":Left Ear]
+process = "SLA";         // ["SLA":SLA Tough Resin (0.15 mm), "SLS":SLS PA12 Nylon (0.20 mm)]
+sled_type = "zinc13";    // ["zinc13":Size 13 Zinc-Air, "zinc675":Size 675 Zinc-Air, "liion":120mAh Li-ion]
+liion_cell_mode = "pouch"; // ["pouch":18x10x4.5mm Pouch (120mAh), "cp1254":Varta CP1254 Coin (74mAh)]
+
+/* [Quality] */
+$fn = 48;
+
+/* [Tolerances & Clearances] */
+tol = (process == "SLS") ? 0.20 : 0.15;   // Mating fit clearance (mm)
+loose_tol = tol + 0.10;                   // Moving hinge / button clearance
+eps = 0.04;                               // Boolean overlap epsilon (prevents coplanar artifacts)
+
+/* [Rev A.2 Main HDI PCB Envelope] */
+pcb_len   = 24.0;   // Z axis (vertical along spine)
+pcb_wid   = 11.0;   // Y axis (front-to-back)
+pcb_thk   = 0.8;    // X axis (6-layer rigid HDI)
+pcb_top_keepout = 1.6; // +X side (nRF5340, IM73A135, inductors, SW1)
+pcb_bot_keepout = 1.0; // -X side (passives, ESD, test pads)
+pcb_z_base = 1.6;   // Bottom edge of PCB above Z = 0 dock plane
+pcb_y_center = -0.2; // Slight rearward offset to give front curve room
+pcb_x_center = -0.2; // PCB center shifted slightly medial so +X has 1.6mm keepout
+
+/* [Main BTE/RIC Shell Outer Envelope] */
+shell_w       = 8.4;   // Max lateral width (X): -4.2 to +4.2
+shell_w_nose  = 6.6;   // Tapered width at upper RIC nose
+shell_d       = 13.4;  // Front-to-back depth (Y): -6.7 to +6.7
+shell_h       = 27.0;  // Main shell height above Z = 0 dock plane
+wall_min      = 1.15;  // Minimum structural wall thickness
+outer_chamfer = 0.65;  // Crisp 45-deg Teenage Engineering industrial bezel on +X
+inner_fillet  = 2.1;   // Smooth ergonomic skin-facing fillet on -X
+
+/* [Split-Shell M1.4 Torx Micro-Screw Fasteners] */
+// Serviceable, glue-free closure (2x M1.4 x 5mm Torx T4)
+screw_pos = [
+  [ 0,  3.4,  4.4],   // Lower-front boss (balanced bezel margin)
+  [ 0,  3.0, 22.8]    // Upper-front boss (below RIC nose)
+];
+screw_shank_d  = 1.4 + tol;      // Through-hole in outer shell
+screw_head_d   = 2.6 + tol;      // Counterbore diameter on +X face
+screw_head_h   = 1.1;            // Counterbore depth
+screw_pilot_d  = 1.15;           // Self-tapping / M1.4 thread-forming pilot in inner shell
+
+/* [Dual End-Fire MEMS Mic Ports — IM73A135V01] */
+// Exact 11.00 mm center-to-center spacing along upper-rear spine
+mic1_pos = [0,  1.2, 25.0];      // Front-top acoustic port
+mic_spacing = 11.0;              // Exact end-fire spacing (mm)
+mic_angle = 52;                  // Spine angle from horizontal (deg)
+mic2_pos = [
+  0,
+  mic1_pos[1] - mic_spacing * cos(mic_angle),
+  mic1_pos[2] - mic_spacing * sin(mic_angle)
+];
+mic_bore_d = 1.2;                // Acoustic channel diameter
+mic_mesh_d = 2.6;                // Recessed hydrophobic mesh/wax filter seat
+mic_mesh_h = 0.55;
+
+/* [Tactile Multi-Function Rocker Button — SW1 (Omron B3U-1000P)] */
+rocker_z     = 10.2;             // Rear spine Z center (natural thumb position)
+rocker_h     = 7.2;              // Vertical button length along rear spine
+rocker_w     = 3.4;              // Lateral width (X)
+rocker_protr = 1.15;             // Tactile protrusion beyond rear spine
+
+/* [Status LED Light-Pipe — D1 / Q2] */
+led_z        = 19.2;             // Upper-rear spine between mic2 and rocker
+led_bore_d   = 1.0;              // Pin-dot light-pipe bore
+led_chamf_d  = 1.6;              // Outer chamfered bezel
+
+/* [Detachable RIC Receiver Socket — J2 (Knowles RAB-32257-000)] */
+ric_exit_y   = 5.9;              // Front-top nose exit
+ric_exit_z   = 24.4;
+ric_angle    = -32;              // Downward-forward angle over top of pinna
+ric_sock_w   = 3.0;              // X width of keyed 2-pin boot socket
+ric_sock_h   = 3.8;              // Height of boot socket
+ric_sock_d   = 4.2;              // Socket depth into nose
+
+/* [Bottom Modular Dovetail & 3-Pin Pogo Dock — J1 (BATT+, GND, SLED_ID)] */
+dock_len_y     = 10.8;           // Dovetail length along Y
+dock_rail_h    = 2.2;            // Height of dovetail engagement into shell
+dock_w_narrow  = 4.2;            // Neck width at Z = 0
+dock_w_wide    = 5.6;            // Flared dovetail top width inside shell
+dock_key_x     = 1.3;            // Asymmetric X keyway rib (prevents reverse insertion)
+dock_key_w     = 0.9;
+dock_key_h     = 0.8;
+pogo_pitch     = 1.8;            // 3 pins at Y = -1.8, 0, +1.8
+pogo_bore_d    = 1.15;           // Ø1.1mm spring pogo pin bore
+latch_y        = -5.2;           // Rear snap-latch detent position
+
+/* [Battery Cell Real-World Dimensions] */
+// 1. Size 13 Zinc-Air (PR48)
+z13_dia        = 7.9;
+z13_thk        = 5.4;
+z13_sled_h     = 9.6;            // Sled height below Z = 0 dock plane (net +7.4mm with step)
+z13_sled_d     = 12.6;
+
+// 2. Size 675 Zinc-Air (PR44 — High-Capacity ~56h)
+z675_dia       = 11.6;
+z675_thk       = 5.4;
+z675_sled_h    = 13.4;           // Sled height below Z = 0 dock plane
+z675_sled_d    = 14.2;
+
+// 3. 120 mAh Li-ion Pouch (18 x 10 x 4.5 mm) or Varta CP1254 (Ø12.1 x 5.4 mm)
+li_pouch_l     = 18.0;
+li_pouch_w     = 10.0;
+li_pouch_t     = 4.5;
+li_cp1254_d    = 12.1;
+li_cp1254_t    = 5.4;
+li_sled_h      = (liion_cell_mode == "cp1254") ? 14.0 : 20.4;
+li_sled_d      = (liion_cell_mode == "cp1254") ? 14.4 : 13.0;
+li_charge_pitch = 2.54;          // 2-pin recessed magnetic/pogo charge contacts on bottom
+li_magnet_d    = 3.0;            // Ø3x1mm alignment magnet pocket on bottom
+
+/* [Brand Palette — Field-Series Silver & Matte Carbon] */
+col_silver_body   = [0.91, 0.91, 0.90]; // #EFEFEF / #E8E8E6 Anodized Silver
+col_silver_inner  = [0.85, 0.85, 0.84]; // Matte warm grey skin-facing half
+col_silver_accent = [1.00, 0.30, 0.00]; // #FF4D00 Signal Orange
+col_carbon_body   = [0.11, 0.11, 0.13]; // #18191C Matte Carbon
+col_carbon_inner  = [0.08, 0.08, 0.09]; // #0F1012 Anodized Black
+col_carbon_accent = [1.00, 0.27, 0.00]; // #FF4500 Solar Vermilion
+col_carbon_amber  = [1.00, 0.69, 0.00]; // #FFB000 Telemetry Amber
+col_pcb_dark      = [0.08, 0.10, 0.11]; // Matte black solder mask
+col_gold          = [0.86, 0.72, 0.28]; // ENIG / pogo brass
+col_steel         = [0.35, 0.36, 0.38]; // Black-oxide Torx M1.4
+
+/* [Helper: Side Mirroring] */
+module apply_side(s = side) {
+  if (s == "L") mirror([1, 0, 0]) children();
+  else children();
+}
+
+/* [Helper: Solisona Standing-Wave Encoder Mark (64x64 grid scaled to size_mm)] */
+// Exact geometry from brand/BRAND-GUIDE.md:
+// - 58x58 outer frame (2px stroke), 90-deg corners
+// - 7 vertical standing-wave bars peaking on bar 4
+// - Baseline datum rail + top encoder index bar
+module solisona_mark_2d(size_mm = 5.4) {
+  s = size_mm / 64.0;
+  scale([s, s]) translate([-32, -32]) {
+    // Outer square frame (58x58, 2.6px stroke for crisp 3D print relief)
+    difference() {
+      translate([3, 3]) square([58, 58]);
+      translate([5.6, 5.6]) square([52.8, 52.8]);
+    }
+    // 7 standing wave bars (y-flipped from SVG top-down into OpenSCAD +Y up)
+    // Heights symmetric around bar 4
+    bar_h = [11, 18, 26, 33, 26, 18, 11];
+    for (i = [0 : 6]) {
+      bx = 10.5 + i * 6.5;
+      translate([bx, 15]) square([4.0, bar_h[i]]);
+    }
+    // Baseline datum rail
+    translate([10.5, 10]) square([43.0, 2.2]);
+    // Top encoder index bar
+    translate([28.0, 53.5]) square([8.0, 3.6]);
+  }
+}
+
+/* [Helper: Clean 2D Side-Profile Silhouette of the BTE Main Shell (YZ plane)] */
+// Coordinates are in (Y, Z) where +Y is front (pinna) and +Z is top.
+// Real behind-the-ear crescent: gently curves forward at top (RIC nose) and
+// wraps smoothly along the back of the pinna with zero medical-blob bulk.
+function bte_profile_pts() = [
+  // Bottom dock edge (Z = 0), from rear (-Y) to front (+Y)
+  [-5.8,  0.0],
+  [ 5.6,  0.0],
+  // Anterior (front, ear-facing) gentle concave curve cradling the back of the pinna
+  [ 6.1,  4.0],
+  [ 6.2,  9.5],
+  [ 6.0, 15.5],
+  [ 6.3, 20.5],
+  // Upper-front RIC nose arching smoothly forward over the top of the pinna
+  [ 6.5, 22.6],
+  [ 6.8, 24.4],
+  [ 6.0, 26.0],
+  [ 4.0, 26.9],
+  [ 1.2, 27.0],
+  // Superior-posterior curve (top spine)
+  [-1.8, 26.2],
+  [-4.4, 24.0],
+  [-5.9, 20.4],
+  // Posterior (rear) ergonomic spine (houses mic2, LED, rocker)
+  [-6.6, 15.5],
+  [-6.7, 10.2],
+  [-6.5,  5.0],
+  [-6.1,  1.4]
+];
+
+/* [Helper: Dovetail Male Rail Profile (XZ cross-section extruded along Y)] */
+// Positive geometry for the sled's male rail (minus clearance).
+// Pass extra = 0 for nominal, extra = tol for female slot cutout in main shell.
+module dovetail_profile_2d(extra = 0) {
+  nw = dock_w_narrow / 2 + extra;
+  ww = dock_w_wide   / 2 + extra;
+  h  = dock_rail_h + extra;
+  union() {
+    polygon([
+      [-nw, -0.6],
+      [ nw, -0.6],
+      [ ww,  h],
+      [-ww,  h]
+    ]);
+    // Asymmetric anti-reverse keyway rib on +X side
+    translate([dock_key_x - (dock_key_w/2 + extra), h - eps])
+      square([dock_key_w + 2*extra, dock_key_h + extra]);
+  }
+}
+
+/* [Helper: Sculpted Industrial +X Chamfer & Ergonomic -X Fillet Solid] */
+// Takes a 2D child profile in the XY plane (representing Y, Z) and builds
+// a watertight 3D solid spanning X = [-shell_w/2, +shell_w/2]:
+//   +X face: crisp flat Teenage Engineering facet with 45-deg industrial chamfer
+//   -X face: true smooth spherical ergonomic fillet (R = inner_fillet)
+// Zero stacked hull() seams -> 100% single-body watertight manifold.
+module sculpted_yz_solid(w = shell_w, ch = outer_chamfer, fil = inner_fillet) {
+  hw = w / 2;
+  rotate([90, 0, 90]) {
+    // 1. Center straight core spanning from -(hw - fil) to +(hw - ch)
+    translate([0, 0, -(hw - fil)])
+      linear_extrude(height = (hw - ch) + (hw - fil))
+        children();
+
+    // 2. +X crisp 45-deg chamfer cap from (hw - ch) to exact +hw
+    translate([0, 0, hw - ch - 0.05])
+      minkowski() {
+        linear_extrude(height = 0.05)
+          offset(delta = -ch) children();
+        cylinder(r1 = ch, r2 = 0.01, h = ch, $fn = 20);
+      }
+
+    // 3. -X smooth ergonomic skin-facing fillet from -(hw - fil) to exact -hw
+    translate([0, 0, -(hw - fil) + 0.05])
+      mirror([0, 0, 1])
+        minkowski() {
+          linear_extrude(height = 0.05)
+            offset(delta = -fil) children();
+          intersection() {
+            sphere(r = fil - 0.05, $fn = 24);
+            translate([-fil - 1, -fil - 1, 0])
+              cube([2*fil + 2, 2*fil + 2, fil + 1]);
+          }
+        }
+  }
+}

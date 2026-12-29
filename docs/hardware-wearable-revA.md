@@ -279,3 +279,47 @@ The I²S bus between `U5` and `U6`, the crystal nets and several WLCSP/aQFN esca
 - Surface finish ENIG, which is recommended for 0.35 mm WLCSP assembly. Ask for X-ray inspection of the WLCSP/DSBGA parts on the first batch.
 - Outputs in `hardware/wearable-revA/fab-preview/`: Gerbers for all copper, mask, paste, silk and Edge.Cuts, separate PTH/NPTH Excellon drill files with maps, and `solisona-wearable-pos.csv`.
 - Renders in `hardware/wearable-revA/renders/`: `pcb-top.png`, `pcb-bottom.png`, `pcb-copper-layers.png`.
+
+
+---
+
+## 11. Approved everyday-use requirements for Rev A.3 / Rev B (29 December 2026)
+
+These are approved design requirements for later revisions. **They do not change the Rev A.2 schematic or PCB described above.** Rev A.2 keeps `SW1` (Omron `B3U-1000P`), its ESD diode, and the pin allocations in section 4. Anything below that needs a board or shell change is marked **Rev A.3** or **Rev B**.
+
+### 11.1 Sweat and humidity resilience
+
+Commercial "IP68" ratings are tested in clean fresh water, not in salty sweat, skin oils, and humid heat. The target is a device that survives real sweat and can be opened, cleaned, and dried.
+
+| Measure | Revision | Notes |
+| --- | --- | --- |
+| Conformal coating on the PCB | Assembly option for Rev A.2 boards; standard for Rev A.3 | Mask the microphone acoustic ports, the `J1` sled contact pads, the `J2` RIC contacts, the `J3` SWD pogo pads, and `TP1`–`TP8`. Coating over a mic port blocks sound; coating over a contact breaks it. |
+| User-replaceable hydrophobic ePTFE acoustic membranes | Shell, Rev A.3 | Fit the `Ø2.6 × 0.55 mm` recessed mic seats already in the Rev A.2 shell ([cad/README.md](../cad/README.md)). The mechanical BOM already lists `Ø2.5 mm` hydrophobic ePTFE mesh. When salt or oil clogs a membrane, the user swaps it. Membrane IP ratings are vendor claims for the membrane, not for the assembled aid. |
+| Use the microphones' own sealing | Rev A.2 already | The Infineon `IM73A135V01` is rated **IP57 at component level** (sealed dual membrane). The datasheet says such microphones can be used to build IP68 devices with minimal mesh protection. That is a component rating, not a rating of the Solisona shell. |
+| Hard-gold plating on the 3-pin battery sled contacts | Rev A.3 | `J1` carries `VBAT_IN/VBUS`, `SLED_ID`, and `GND`. Thicker gold resists wear and corrosion from sweat better than thin flash gold. Specify the plating thickness with the contact supplier. |
+| Thin silicone perimeter gasket on the M1.4 Torx split seam | Rev A.3 shell | Keeps the shell screw-serviceable: open it, wipe with isopropyl alcohol, dry it, and close it again. |
+
+No assembled Solisona ingress rating is claimed. Any rating has to be tested on the finished shell.
+
+### 11.2 Sealed shell and IMU tap control (Rev A.3 / Rev B)
+
+The Rev A.2 shell has a captive rocker over `SW1`. A rocker gap collects sweat and lint and is an opening through the moisture seal. For **Rev A.3 / Rev B**, remove the open rocker, make the outer shell continuous, and use tap gestures from an IMU.
+
+Bosch `BMI270` facts from its datasheet (BST-BMI270-DS000-08, revision 1.6):
+
+- LGA-14, footprint 2.5 × 3.0 mm, height 0.83 mm. VDD 1.71–3.6 V, VDDIO 1.2–3.6 V, so it can run from the 1.8 V digital rail.
+- Current at 1.8 V: 685 µA typical accelerometer plus gyroscope in normal mode; 210 µA accelerometer only at maximum ODR; **10 µA accelerometer only in low-power mode at 25 Hz**; 3.5 µA suspend.
+- Two interrupt pins, I²C and SPI.
+- Listed features: significant motion, any motion, motion detect, no motion, stationary detect, wrist wear wakeup, step counter, activity change, and wrist gestures.
+
+**Datasheet catch:** the BMI270 datasheet does **not** list tap detection, and no ~30 µA tap mode appears in it. Before Rev A.3 relies on the BMI270 for taps, either show that tap classification from accelerometer samples on the nRF5340 is reliable at low power, or pick an IMU whose datasheet lists single, double, and triple tap. The IMU also needs an interrupt GPIO and a place on the I²C bus. On Rev A.2 the `SW1` pin `P0.07` becomes free if the button is removed, which is one candidate interrupt pin.
+
+Proposed gestures: double-tap cycles Ambient Only / Blend / Stream Focus; triple-tap toggles SafeMute or diagnostic recording ([ble-gatt-spec.md](ble-gatt-spec.md), section 3.10). SafeMute must stay possible without the phone.
+
+Removing `SW1` also removes the pairing action "holding `SW1` while inserting the battery". Rev A.3 needs a replacement deliberate action for opening the pairing window.
+
+### 11.3 Other hardware-related requirements
+
+- **Overnight dry-and-charge dock:** a 3D-printable desk dock with magnetic pogo charging for the Li-ion sleds and a rechargeable silica-gel desiccant bay. See [cad/README.md](../cad/README.md).
+- **Diagnostic recording of the receiver signal:** the post-MPO DAC input can be routed to serial port 0 inside the ADAU1787 with no hardware change. Serial port 1 (`C3`, `C4`, `C5`, `D5`) is unused on Rev A.2 and could be brought out on Rev A.3 if a second serial link is needed. See [in-ear-signal-recording.md](in-ear-signal-recording.md).
+- **Optional local recording flash (Rev B):** 1.8 V QSPI NOR flash, 128–256 Mb, for phone-free diagnostic logs.

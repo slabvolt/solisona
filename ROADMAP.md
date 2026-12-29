@@ -62,3 +62,17 @@ Hardware: a custom PCB with an ADAU1787 and an nRF5340 in a modular BTE/RIC shel
 - Build the phone app for fitting, calls, music, and recording, including the second uncompressed stream for raw audio.
 - Settle consent and storage rules for raw recordings before releasing that feature.
 - Work toward self-fitting from the phone app, using the audiogram and the NAL-NL2 targets from Phase 0. At boot the nRF5340 loads the stored SigmaStudio register images into the ADAU1787, so profiles can be updated from the phone without opening the shell.
+
+
+## Approved everyday-use requirements (29 December 2026)
+
+These are approved, not yet implemented. Hardware changes are for Rev A.3 / Rev B; the committed Rev A.2 schematic stays as it is.
+
+- **Mic / Stream Blend mixer.** Ambient Only, Blend (live 0–100% balance with optional gentle auto-duck), and Stream Focus. Fast release of about 150–300 ms (default 200 ms) with an exponential crossfade, and separate rules for calls, media, and short notifications. Specified in [docs/ble-gatt-spec.md](docs/ble-gatt-spec.md) (`0x0007`) and [docs/companion-app.md](docs/companion-app.md). Prototype the mixer on the Teensy bench and in `sim/dsp`.
+- **Sweat and humidity resilience.** PCB conformal coating with ports, contacts, and test pads masked; user-replaceable ePTFE membranes in the `Ø2.6 mm` mic seats; the IP57-rated `IM73A135V01` microphones; hard-gold sled contacts; silicone seam gasket.
+- **Sealed shell (Rev A.3 / Rev B).** Remove the open rocker and use IMU tap gestures. Check first whether the BMI270 can detect taps, because its datasheet does not list tap detection.
+- **Wind-noise and own-voice handling.**
+- **Overnight dry-and-charge dock** with magnetic Li-ion charging and a silica-gel bay.
+- **On-ear tinnitus / focus masker** generated in the ADAU1787, before the MPO limiter.
+- **Zero-cloud JSON profile backup and restore**, including blend and comfort rules.
+- **Diagnostic recording of the signal delivered to the receiver.** See [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md). First step on the bench: extend the Teensy microSD log from mono raw audio to a time-aligned multichannel WAV with raw front mic, raw rear mic, and post-MPO output.

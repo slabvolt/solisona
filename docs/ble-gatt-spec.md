@@ -63,6 +63,8 @@ Platform note: Android documents LE Audio and hearing-aid support that has grown
 | `0x0004` 8-Band WDRC Fitting Table | `557397ea-0004-463c-8dcf-d3ef99a1577e` |
 | `0x0005` Binaural Sync Peer State | `557397ea-0005-463c-8dcf-d3ef99a1577e` |
 | `0x0006` Raw Audio Stream Control | `557397ea-0006-463c-8dcf-d3ef99a1577e` |
+| `0x0007` Mic/Stream Blend Mixer | `557397ea-0007-463c-8dcf-d3ef99a1577e` |
+| `0x0008` Comfort Features | `557397ea-0008-463c-8dcf-d3ef99a1577e` |
 
 The base was generated at random for this project and is not registered with the Bluetooth SIG, which is normal for vendor-specific 128-bit UUIDs.
 
@@ -76,6 +78,8 @@ The base was generated at random for this project and is not registered with the
 | `0x0004` | 8-Band WDRC Fitting Table | Read, Write with response | Encrypted, bonded, MITM | 138 bytes |
 | `0x0005` | Binaural Sync Peer State | Read, Notify | Encrypted, bonded | 12 bytes |
 | `0x0006` | Raw Audio Stream Control | Read, Write with response, Notify | Encrypted, bonded, MITM for writes | 16 bytes |
+| `0x0007` | Mic/Stream Blend Mixer | Read, Write with response, Notify | Encrypted, bonded, MITM for writes | 20 bytes |
+| `0x0008` | Comfort Features | Read, Write with response, Notify | Encrypted, bonded, MITM for writes | 12 bytes |
 
 Every characteristic also has a Client Characteristic Configuration descriptor where it supports Notify.
 
@@ -258,6 +262,7 @@ The newest `sync_seq` wins. A receiver ignores a state with an older or equal se
 
 The timestamp lets the app align left and right recordings, since the two ears run on separate clocks.
 
+
 ### 3.8 Application error codes
 
 ATT application errors are in the range `0x80`–`0x9F`.
@@ -274,6 +279,90 @@ ATT application errors are in the range `0x80`–`0x9F`.
 | `0x87` | Busy (OTA in progress, or LE Audio stream prevents the request) |
 
 Standard errors still apply: `0x05` Insufficient Authentication, `0x0C` Insufficient Encryption Key Size, `0x0F` Insufficient Encryption.
+
+### 3.9 `0x0007` Mic/Stream Blend Mixer (20 bytes)
+
+Commercial hearing aids can let a phone connection take over the audio and keep the room microphones ducked for longer than the streamed sound lasts. Solisona mixes the microphones and the decoded LE Audio stream inside the ADAU1787, before the hard MPO limiter, so the mix is under the wearer's control. This characteristic holds that control. It is a protocol design; no firmware implements it yet.
+
+**Modes**
+
+| `mode` | Name | Behaviour while a stream is active |
+| --- | --- | --- |
+| `0` | Ambient Only | Microphones at 100%. Phone audio is ignored and never ducks the microphones. |
+| `1` | Blend | Live balance set by `blend_pct`, with optional gentle auto-ducking of the microphones while the stream carries sound. |
+| `2` | Stream Focus | Stream only. One gesture or app tap returns to the room (the previous Ambient or Blend mode). |
+
+**Fast release.** The mixer follows detected stream audio, not the mere existence of a Bluetooth link. When the stream goes quiet, the mixer waits `release_ms` and then crossfades back to the microphone mix along an exponential curve. `release_ms` is configurable from 100 to 1000 ms, and the default is 200 ms, inside the ~150–300 ms target. A notification must not hold the microphones down for seconds after it ends. Attack into a stream uses `attack_ms` (*proposed* default 50 ms) so the change is smooth rather than abrupt.
+
+**Per-type rules.** Calls, media, and short notifications or UI sounds each have their own rule, so a ping can be ignored while a call is blended.
+
+| Rule value | Meaning |
+| --- | --- |
+| `0` | Follow `mode` |
+| `1` | Ambient Only for this type |
+| `2` | Blend for this type |
+| `3` | Stream Focus for this type |
+| `4` | Ignore: treat as no stream, microphones unchanged |
+
+*Proposed* defaults: calls `0` (follow mode), media `0` (follow mode), notifications `4` (ignore). The stream type comes from the phone's call state (CCP) and media state (MCP) where the LE Audio stack provides them. A burst shorter than `short_sound_ms` that is neither a call nor ongoing media is classed as a notification. If the stack gives no type, the ear uses the duration rule alone.
+
+| Offset | Size | Field | Type | Meaning |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | `version` | uint8 | `1` |
+| 1 | 1 | `mode` | uint8 | `0` Ambient Only, `1` Blend, `2` Stream Focus |
+| 2 | 1 | `blend_pct` | uint8 | 0–100, share of streamed audio in the mix while in Blend. `0` is microphones only, `100` is stream only. Same meaning as opcode `0x07`. |
+| 3 | 1 | `flags` | uint8 | bit 0 auto-duck enabled in Blend; bit 1 stream audio currently detected; bit 2 microphones currently ducked or faded by the mixer; bits 3–7 reserved |
+| 4 | 2 | `release_ms` | uint16 | Hold before the return crossfade starts, 100–1000 ms, default 200 |
+| 6 | 2 | `attack_ms` | uint16 | Crossfade time into stream handling, 10–500 ms, default 50 |
+| 8 | 1 | `duck_db` | uint8 | Microphone reduction while auto-duck is active, 0–12 dB, default 6 |
+| 9 | 1 | `rule_calls` | uint8 | Rule for calls |
+| 10 | 1 | `rule_media` | uint8 | Rule for media |
+| 11 | 1 | `rule_notifications` | uint8 | Rule for short notifications and UI sounds |
+| 12 | 2 | `short_sound_ms` | uint16 | Bursts shorter than this are classed as notifications, default 1500 |
+| 14 | 1 | `active_type` | uint8 | Read/notify: `0` none, `1` call, `2` media, `3` notification. Write: `0` |
+| 15 | 1 | `applied_stream_pct` | uint8 | Read/notify: stream share the mixer is applying now, 0–100. Write: `0` |
+| 16 | 2 | `reserved` | uint16 | `0` |
+| 18 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–17 |
+
+Rules:
+
+- Opcode `0x07` (Bluetooth mixer blend) stays as defined in section 3.3. It sets `blend_pct`. If the ear is in Ambient Only or Stream Focus, writing `0x07` also selects Blend, so an older app can still set a balance.
+- Out-of-range values are rejected with `0x84`, a bad CRC with `0x81`, and the previous settings stay in force.
+- The mixer never changes the MPO ceiling. Whatever the mix, the hard limiter stays last in the chain.
+- Mode and blend changes are mirrored to the other ear by binaural sync, so both ears blend the same way.
+- The ear notifies `0x0007` when the mode changes or when `active_type` changes, not continuously during a crossfade.
+- Settings are stored in nRF5340 NVS and included in the profile JSON as `stream_blend` ([companion-app.md](companion-app.md)).
+
+### 3.10 `0x0008` Comfort Features (12 bytes)
+
+Controls for wind-noise handling, own-voice compensation, the on-ear masker, and shell tap gestures. All of these are planned features, not implemented yet.
+
+| Offset | Size | Field | Type | Meaning |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | `version` | uint8 | `1` |
+| 1 | 1 | `wind_mode` | uint8 | `0` off, `1` on: dual-microphone coherence detector with low-frequency rumble roll-off |
+| 2 | 1 | `own_voice` | uint8 | `0` off, `1` gentle own-voice compensation |
+| 3 | 1 | `masker_mode` | uint8 | `0` off, `1` pink noise, `2` brown noise, generated inside the ADAU1787 |
+| 4 | 1 | `masker_level` | uint8 | 0–100, relative masker level. The masker is mixed before the MPO limiter and can never raise the ceiling. |
+| 5 | 1 | `tap_double` | uint8 | Double-tap action: `0` disabled, `1` cycle Ambient Only / Blend / Stream Focus |
+| 6 | 1 | `tap_triple` | uint8 | Triple-tap action: `0` disabled, `1` SafeMute toggle, `2` toggle diagnostic recording, `3` save the rolling pre-trigger buffer |
+| 7 | 1 | `status` | uint8 | Read/notify: bit 0 wind detected; bit 1 own voice detected; bit 2 masker playing; bit 3 diagnostic recording active; bits 4–7 reserved. Write: `0` |
+| 8 | 2 | `reserved` | uint16 | `0` |
+| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–9 |
+
+Tap actions are listed here so the app can show and change them. Rev A.2 has no IMU; tap control is a Rev A.3 / Rev B hardware change (see [hardware-wearable-revA.md](hardware-wearable-revA.md)). The BMI270 datasheet does not list a tap detector, so the detector itself is still an open hardware choice.
+
+### 3.11 Diagnostic output capture
+
+`0x0006` currently records the raw microphone tap (`source = 0`, after the 100 Hz high-pass and before beamforming and compression). Recording the signal delivered to the receiver is described in [in-ear-signal-recording.md](in-ear-signal-recording.md). The following additions are *proposed* and do not change the 16-byte layout:
+
+| Field | Proposed additional values |
+| --- | --- |
+| `source` | `1` post-MPO DAC input only; `2` raw front mic plus post-MPO DAC input; `3` Golden Diagnostic Stream: raw front mic, raw rear mic, post-MPO DAC input |
+| `codec` | `2` IMA-ADPCM, 4 bits per sample |
+| `channels` | Must match `source`: `1` for sources 0 and 1 when mono, `2` for source 2, `3` for source 3. Existing value `2` for source 0 still means front and rear raw taps. |
+
+A reader that does not know these values must treat them as unsupported, and the ear refuses the start with `state = 3`.
 
 ## 4. Raw audio throughput over BLE 2M PHY
 
@@ -312,7 +401,7 @@ Raw streaming keeps the radio active and shortens runtime; the power budget reco
 ## 5. Security and bonding
 
 - **LE Secure Connections only.** Legacy pairing is refused.
-- **MITM protection for writes that change sound or safety:** `0x0002`, `0x0003`, `0x0004`, `0x0006`, and SMP OTA require a bonded link authenticated with MITM protection. Reads and notifications of status require an encrypted bonded link.
+- **MITM protection for writes that change sound or safety:** `0x0002`, `0x0003`, `0x0004`, `0x0006`, `0x0007`, `0x0008`, and SMP OTA require a bonded link authenticated with MITM protection. Reads and notifications of status require an encrypted bonded link.
 - **Pairing method.** The ear has no display and no keypad, only `SW1` and the status LED, so numeric comparison cannot be shown on the ear. The design uses **Passkey Entry with a per-device 6-digit passkey printed on a card supplied with the ear** (and optionally inside the battery sled). The ear acts as the display side with that fixed passkey, and the user types it on the phone. A pairing window opens only after a deliberate action, *proposed* as holding `SW1` while inserting the battery, and closes after a timeout.
 - **No unauthenticated writes** to gain, fitting, or MPO. An unencrypted or unauthenticated write gets `0x0F` or `0x05`.
 - **Bonds** are stored in nRF5340 settings. Removing a bond requires the same deliberate button action.
@@ -376,3 +465,17 @@ Sequences:
 - Measured 2M PHY throughput next to the head, with and without an active LE Audio stream.
 - iPhone support for HAP and LE Audio with a non-MFi hearing aid.
 - `SW1` gesture mapping.
+- Whether the nRF5340 I²S peripheral can receive TDM4 from the ADAU1787 for the three-channel diagnostic stream.
+- How reliably the LE Audio stack reports call and media state, which the per-type blend rules depend on.
+- Which IMU, if not the BMI270, provides tap detection for the sealed shell.
+
+## 8. Shell controls on Rev A.3 / Rev B
+
+Rev A.2 uses the `SW1` tactile button, and the Rev A.2 shell has a captive rocker over it. A mechanical rocker gap collects sweat and lint and breaks the moisture seal. For **Rev A.3 / Rev B**, the approved direction is to drop the open rocker and keep the outer shell continuous, using tap gestures on an IMU instead. Rev A.2 itself stays as documented.
+
+Proposed tap gestures, configurable through `0x0008`:
+
+- Double-tap: cycle Ambient Only, Blend, and Stream Focus.
+- Triple-tap: SafeMute toggle, or toggle diagnostic recording.
+
+The BMI270 (LGA-14, 2.5 × 3.0 mm) lists motion, wrist, and activity detectors, but its datasheet does not list tap detection. Tap classification may have to run on the nRF5340 from accelerometer samples, or use another IMU. Until that is decided, SafeMute must stay reachable from the app, and Rev A.3 must keep a way to SafeMute without the phone.

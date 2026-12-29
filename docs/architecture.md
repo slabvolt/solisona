@@ -63,10 +63,16 @@ flowchart LR
 3. **Filterbank of 4 to 8 bands.** Splits the signal around the standard audiogram frequencies: 250 Hz, 500 Hz, 1 kHz, 2 kHz, 4 kHz, and 6 to 8 kHz.
 4. **Per-band WDRC (wide dynamic range compression).** Applies more gain to soft speech, moderate gain to normal speech, and little or no gain to loud sounds, following the NAL-NL2 targets calculated from the audiogram.
 5. **Adaptive feedback canceller.** Estimates the sound leaking from the ear canal back to the BTE microphones and subtracts it, which allows more high-frequency gain before whistling starts.
-6. **Mixer.** Adds call or music audio from the nRF5340, shaped to the wearer's hearing curve.
+6. **Mixer.** Adds call or music audio from the nRF5340, shaped to the wearer's hearing curve. The approved **Mic / Stream Blend** mixer gives this block three modes: **Ambient Only** (microphones only, phone audio ignored), **Blend** (a live 0–100% balance, with optional gentle auto-ducking), and **Stream Focus** (stream only, with a quick gesture back to the room). It follows detected stream audio and returns to the room after a configurable release of about 150–300 ms (default 200 ms) with an exponential crossfade, so a notification cannot hold the microphones down for seconds. Calls, media, and short notifications each have their own rule. The controls are GATT characteristic `0x0007` ([ble-gatt-spec.md](ble-gatt-spec.md)).
 7. **Hard MPO limiter.** A brick-wall ceiling on the output, typically around 100 to 110 dB SPL and set for the individual fitting. It is the last block before the receiver, so a software fault or feedback spike cannot push the output past the ceiling. The ceiling is verified on the IEC 711 coupler.
 
 For raw recording, the signal is tapped right after the high-pass filter, before beamforming and compression.
+
+Approved additions to the chain, not yet implemented:
+
+- **Wind-noise and own-voice handling.** Compare the front and rear microphones to detect uncorrelated wind turbulence, then roll off low-frequency wind rumble without removing speech, and apply gentle own-voice compensation.
+- **Tinnitus / focus masker.** Gentle pink or brown noise generated inside the ADAU1787 and blended quietly under the room sound, before the MPO limiter, with no phone needed.
+- **Diagnostic output tap.** A second recording tap after the hard MPO limiter, at the DAC input, so the delivered signal can be recorded next to the raw microphones. See [in-ear-signal-recording.md](in-ear-signal-recording.md).
 
 On the ADAU1787, the FastDSP engine is the natural place for the low-latency filtering, mixing, and limiting, and the 50 MIPS SigmaDSP core for the filterbank, WDRC, and feedback cancellation. The exact split will be decided when the chain is ported.
 
@@ -147,6 +153,21 @@ stateDiagram-v2
 SafeMute silences the receiver output. It is entered if the limiter or output monitoring detects a fault, or if the battery falls below the cutoff voltage, where a regulator dropout could otherwise produce uncontrolled output.
 
 On the Stage 1 bench, the starter firmware boots muted and stays muted until the serial `arm` command is sent, which stands in for the coupler check.
+
+## Everyday-use requirements (approved 29 December 2026)
+
+These requirements came from daily use of commercial hearing aids. They are design requirements; none is implemented yet.
+
+| Requirement | Design response | Where |
+| --- | --- | --- |
+| Phone audio sometimes takes over for longer than needed | Mic / Stream Blend mixer with Ambient Only, Blend, and Stream Focus, fast release, and per-type rules | This document, [ble-gatt-spec.md](ble-gatt-spec.md), [companion-app.md](companion-app.md) |
+| Sweat and humidity damage, despite IP68 marketing claims | Conformal coating, user-replaceable ePTFE membranes, IP57 MEMS microphones, hard-gold sled contacts, silicone seam gasket | [hardware-wearable-revA.md](hardware-wearable-revA.md), [cad/README.md](../cad/README.md) |
+| Mechanical rocker clogs and breaks the seal | Rev A.3 / Rev B: continuous sealed shell with IMU tap gestures instead of the rocker | [hardware-wearable-revA.md](hardware-wearable-revA.md), [cad/README.md](../cad/README.md) |
+| Wind noise and own voice | Dual-microphone wind detector, rumble roll-off, gentle own-voice compensation | This document |
+| Overnight drying and charging | 3D-printable dry-and-charge dock with magnetic pogo charging for Li-ion sleds and a rechargeable silica-gel bay | [cad/README.md](../cad/README.md) |
+| Tinnitus or focus masking | On-ear masker generated in the ADAU1787 | This document |
+| Moving phones or rebuilding an ear | Zero-cloud JSON profile backup and restore, including blend rules | [companion-app.md](companion-app.md) |
+| Knowing what the aid delivered | Diagnostic recording of the post-MPO speaker feed | [in-ear-signal-recording.md](in-ear-signal-recording.md) |
 
 ## Open questions
 

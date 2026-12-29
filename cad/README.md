@@ -99,3 +99,33 @@ All 11 exported STLs were compiled with **OpenSCAD 2026.01.02 (Manifold backend)
 | `sled_zinc_air_675_door.stl` | Pass | 1 | 1,762 | 242.3 | `6.45 × 12.45 × 12.45` |
 | `sled_liion_120mah_body.stl` | Pass | 1 | 2,514 | 678.3 | `8.33 × 12.90 × 23.36` |
 | `sled_liion_120mah_cap.stl` | Pass | 1 | 944 | 522.2 | `2.25 × 12.90 × 19.90` |
+
+
+---
+
+## Planned Mechanical Changes for Rev A.3 / Rev B (Approved 29 December 2026)
+
+The Rev A.2 design above stays as documented, including the captive rocker and `solisona_rocker_button.stl`. The following changes are approved for later revisions and are **not** in the current OpenSCAD sources or STLs.
+
+### Sealed shell without the rocker (Rev A.3 / Rev B)
+
+- Remove the rear-spine rocker opening and the captive rocker button, so the outer shell is continuous at that point.
+- Replace button presses with tap gestures sensed by an IMU on the PCB (Bosch `BMI270` is the candidate; its datasheet does not list a tap detector, see [hardware-wearable-revA.md](../docs/hardware-wearable-revA.md), section 11.2).
+- Keep the M1.4 Torx screws so the shell stays serviceable.
+
+### Sweat and humidity (Rev A.3)
+
+- Keep the `Ø2.6 × 0.55 mm` recessed mic seats and make the hydrophobic ePTFE membranes easy for the user to replace.
+- Add a thin silicone perimeter gasket on the split seam between the outer and inner shells.
+- Specify heavy hard-gold plating on the 3-pin `J1` sled contacts.
+- Keep the status LED light-pipe sealed; it is the visible recording indicator.
+
+### Overnight dry-and-charge dock
+
+A 3D-printable desk dock, not yet designed, with:
+
+- Magnetic pogo charging contacts for the Li-ion sleds, using the existing Li-ion sled charge pads and magnet.
+- A bay for rechargeable silica-gel desiccant, so the aids dry overnight after a day of sweat and humidity.
+- Space for both ears, with the zinc-air sleds stored in the drying bay as well.
+
+Zinc-air cells need air to work, so the drying bay is for storage with the aids switched off or the battery door open, not for use while worn.

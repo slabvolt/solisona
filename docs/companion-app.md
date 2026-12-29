@@ -89,6 +89,27 @@ flowchart LR
 - **Volume.** Linked left/right by default, with a switch to split them. Range is a user trim in dB, not a change to the fitting or the ceiling.
 - **Tone tilt.** Three quick controls, bass, speech, and treble, each a small offset in dB applied on top of the fitting. The tilt never changes the MPO ceiling.
 
+#### Mic / Stream Blend
+
+A phone connection should not take over the hearing aids for longer than the streamed sound lasts. Daily Control gets a **Mic / Stream Blend** control, backed by GATT characteristic `0x0007` ([ble-gatt-spec.md](ble-gatt-spec.md), section 3.9):
+
+- **Three modes**, shown as a segmented control: **Ambient Only** (microphones 100%, phone audio ignored), **Blend** (live balance), and **Stream Focus** (phone audio only, with one tap to return to the room).
+- **Blend fader.** A single slider from "Room" (0% stream) to "Stream" (100% stream), live while dragging. It is the same value as the existing `bt_blend_pct` preset field and opcode `0x07`.
+- **Gentle auto-duck** switch, with a duck depth of 0–12 dB (default 6 dB), used only in Blend.
+- **Release time.** Adjustable from 100 to 1000 ms, default 200 ms, inside the ~150–300 ms target. The return to the room is an exponential crossfade. The screen explains that the mixer follows the streamed sound, not the Bluetooth connection, so a notification does not hold the room microphones down.
+- **Per-type rules** for **Calls**, **Media**, and **Short notifications / UI sounds**. Each can follow the mode, force Ambient Only, Blend, or Stream Focus, or ignore the stream. Defaults: calls and media follow the mode; notifications are ignored.
+- **Live state.** Shows whether stream audio is detected, which type it is, and the stream share the mixer is applying now (`active_type` and `applied_stream_pct`).
+- The blend never changes the MPO ceiling, and changes are mirrored to both ears.
+
+#### Comfort controls
+
+Backed by GATT characteristic `0x0008` (section 3.10 of the GATT spec):
+
+- **Wind-noise handling** on or off.
+- **Own-voice compensation** on or off.
+- **Tinnitus / focus masker**: off, pink noise, or brown noise, with a level slider. The masker is generated inside the ADAU1787, so it keeps playing with the phone away and uses no phone battery. It is mixed before the MPO limiter.
+- **Tap gestures** (Rev A.3 / Rev B sealed shell): double-tap cycles Ambient Only, Blend, and Stream Focus; triple-tap is SafeMute or toggles diagnostic recording. The app lets the user choose the triple-tap action.
+
 ### 3.2 Audiogram & Self-Fitting Studio
 
 1. Enter left and right thresholds at the eight frequencies used everywhere in the project: **250, 500, 1000, 2000, 3000, 4000, 6000, and 8000 Hz**, in dB HL. Or import a JSON file in the `sim/dsp/presets/*.json` format.
@@ -111,6 +132,17 @@ The broadband ceiling actually applied is the lower of the user ceiling and the 
 - **Consent reminder.** Before recording starts, the app shows that recordings of conversations are personal data and that other people should consent, matching [SAFETY.md](../SAFETY.md). Recording is off by default.
 - Gap reporting: each frame carries a sequence number, so lost frames show up as marked gaps in the file and in the summary, not as silently joined audio.
 - The Stage 1 PWA cannot receive L2CAP streams, so on the bench it offers the Teensy `log` / `stop` SD-card recording instead.
+
+#### Diagnostic output recording
+
+The recorder can also capture what Solisona sends to the receiver, as described in [in-ear-signal-recording.md](in-ear-signal-recording.md):
+
+- **Source choice:** raw microphones (the existing tap), post-MPO speaker feed, or the **Golden Diagnostic Stream** with raw front mic, raw rear mic, and post-MPO speaker feed in one time-aligned file.
+- **Compare view:** play or plot the raw input and the delivered output together, to see ducking, limiting, or blend behaviour.
+- **Save what I just heard:** an optional rolling 30-second pre-trigger buffer. Saving it stores the previous 30 seconds plus what follows.
+- **Start from the shell:** a triple-tap can start or stop recording on Rev A.3 / Rev B, and the status LED shows when recording is active.
+- Files stay on the phone or the bench SD card. Nothing is uploaded. The consent reminder applies to these recordings too, because the delivered signal still contains room sound and other voices.
+- On the Stage 1 bench, the PWA uses the Teensy microSD log. Multichannel diagnostic logging on the Teensy is planned, not implemented.
 
 ### 3.4 Hardware, Calibration & OTA
 
@@ -168,6 +200,15 @@ Notes:
 - Unknown fields are kept on export so newer profiles survive a round trip through an older app.
 - One-tap **Export profile** writes the JSON file; **Import profile** reads one. Backup is the user's own file, not a cloud copy.
 
+### Zero-cloud backup and restore
+
+Export and import are the backup. There is no account and no cloud copy. A later profile version (`schema_version` 2, *proposed*) adds the settings approved for everyday use, while version 1 files stay importable:
+
+- `stream_blend`: `mode`, `blend_pct`, `auto_duck`, `duck_db`, `release_ms`, `attack_ms`, and the `rule_calls`, `rule_media`, and `rule_notifications` rules.
+- `comfort`: `wind_mode`, `own_voice`, `masker_mode`, `masker_level`, `tap_double`, and `tap_triple`.
+
+A restored profile holds the audiogram, the WDRC fitting, the MPO settings, presets, calibration, and these blend and comfort rules, so moving to a new phone or rebuilding an ear is a file import. Import still validates ranges, never pushes to the aids automatically, and never accepts a ceiling above 110.0 dB SPL.
+
 ## 5. Safety rules the app enforces
 
 | Rule | Where enforced |
@@ -178,7 +219,7 @@ Notes:
 | Raising MPO needs double confirmation | App, plus a confirmation token in the write |
 | Readback after every MPO or fitting write | App |
 | No unauthenticated writes to gain or MPO | BLE link encryption and bonding with MITM protection |
-| SafeMute always reachable | Daily Control screen, and a long press on `SW1` |
+| SafeMute always reachable | Daily Control screen, and a long press on `SW1` (Rev A.2). On the Rev A.3 / Rev B sealed shell, which drops the rocker, the app control stays, and the shell needs a phone-free SafeMute path, such as the triple-tap, before the rocker is removed |
 
 ## 6. Accessibility and everyday use
 

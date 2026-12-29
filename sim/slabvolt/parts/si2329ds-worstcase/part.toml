@@ -1,0 +1,122 @@
+# Vishay Si2329DS-T1-GE3 worst-case corner model for Slabvolt:
+# Level-1 P-MOSFET set to the datasheet WORST-CASE gate threshold Vto = -0.80 V
+# (Vishay Doc 67690: VGS(th) = -0.35 V min to -0.80 V max @ ID = -250 uA;
+# RDS(on) = 60 mOhm typ / 120 mOhm max @ VGS = -1.2 V, ID = -0.8 A; VDS = -8 V, VGS = +/-5 V).
+# With vto = -0.80 V, kp = 20.0 A/V^2, rd = rs = 0.015 ohm:
+#   at VGS = -1.2 V (0.40 V overdrive): RDS(on) ≈ 0.030 + 1/(20*0.40) = 155 mOhm (conservative vs 120 mOhm max).
+#   at VGS = -0.9 V (0.10 V overdrive, zinc-air EOL): RDS(on) ≈ 0.53 ohm.
+# Symbol artwork is the AO3401A symbol from the Slabvolt parts library (CC-BY-SA-4.0).
+
+format = 1
+
+[part]
+id = "solisona.si2329ds-worstcase"
+name = "Vishay Si2329DS-T1-GE3 reverse-polarity P-MOSFET (worst-case VGS(th)_max = -0.80 V)"
+category = "discrete/mosfet/pmos"
+datasheet = "Vishay Si2329DS Doc 67690 (VGS(th) -0.35..-0.80 V max, RDS(on) <= 120 mOhm @ -1.2 V)"
+model = "rust:mosfet"
+verification = "datasheet"
+api = 1
+capabilities = ["analog.mosfet", "symbol.schematic"]
+
+[[pin]]
+number = "1"
+name = "G"
+kind = "input"
+[[pin]]
+number = "2"
+name = "S"
+kind = "passive"
+[[pin]]
+number = "3"
+name = "D"
+kind = "passive"
+
+[electrical]
+vds_max = { max = 8.0, unit = "V", note = "Vishay Si2329DS Doc 67690 (magnitude)" }
+id_max = { max = 5.3, unit = "A" }
+vgs_th = { min = -0.80, typ = -0.58, max = -0.35, unit = "V", note = "Vishay Si2329DS Doc 67690; model uses worst-case -0.80 V" }
+rds_on = { typ = 60e-3, max = 120e-3, unit = "ohm", note = "VGS = -1.2 V, ID = -0.8 A" }
+
+[analog]
+kind = "pmos"
+pins = ["D", "G", "S"]
+params = { level = 1.0, vto = -0.80, kp = 20.0, lambda = 0.01, rd = 0.015, rs = 0.015, cbd = 480e-12, cgso = 4e-6, cgdo = 1e-6 }
+
+[[variant]]
+label = "SOT-23"
+mpn = "Si2329DS-T1-GE3"
+manufacturer = "Vishay"
+footprint = "Package_TO_SOT_SMD:SOT-23"
+
+[license]
+data = "CC-BY-SA-4.0"
+artwork = "CC-BY-SA-4.0"
+
+[symbol]
+class = "pmos"
+frame = "pins"
+axis = ["D", "S"]
+body = [0.0, 0.0, 40.0, 48.0]
+[[symbol.anchor]]
+pin = "D"
+at = [28.0, 0.0]
+dir = "N"
+[[symbol.anchor]]
+pin = "S"
+at = [28.0, 48.0]
+dir = "S"
+[[symbol.anchor]]
+pin = "G"
+at = [0.0, 24.0]
+dir = "W"
+# u runs from the drain down to the source, v to the right of it. The gate
+# plate sits left of a broken (enhancement) channel; drain, body and source
+# stubs leave the channel to the right, and the body arrow points in (N).
+[[symbol.shape]]
+kind = "segment"
+points = [[-10.0, -6.0], [10.0, -6.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[0.0, -6.0], [0.0, -20.0]]
+stroke = { role = "wire" }
+lead = true
+[[symbol.shape]]
+kind = "segment"
+points = [[-12.0, -2.0], [-6.0, -2.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[-3.0, -2.0], [3.0, -2.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[6.0, -2.0], [12.0, -2.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "line"
+points = [[-9.0, -2.0], [-9.0, 8.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[-9.0, 8.0], [0.0, 0.0, -1.0]]
+stroke = { role = "wire" }
+lead = true
+[[symbol.shape]]
+kind = "line"
+points = [[9.0, -2.0], [9.0, 8.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "segment"
+points = [[9.0, 8.0], [0.0, 0.0, 1.0]]
+stroke = { role = "wire" }
+lead = true
+[[symbol.shape]]
+kind = "line"
+points = [[0.0, -2.0], [0.0, 8.0], [9.0, 8.0]]
+stroke = { role = "wire" }
+[[symbol.shape]]
+kind = "line"
+points = [[-2.5, 2.0], [0.0, -1.0], [2.5, 2.0]]
+stroke = { role = "wire" }

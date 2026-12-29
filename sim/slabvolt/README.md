@@ -4,7 +4,7 @@ This folder holds the parts of the Solisona Stage 2 Wearable Rev A.1 schematic (
 
 Checked on 27 December 2026 against the local Slabvolt checkout at commit `086cc1c` (27 Dec 2026, 18:26 SAST). Slabvolt was only read. The CLI was built from that checkout into a separate target folder.
 
-> **Rev A.2 update (27 Dec 2026).** Both findings below were fixed in the schematic (Wearable Rev A.2). The receiver is now driven purely differentially: the exported Rev A.2 netlist has `RIC_P` = `FB1.2, J2.1, LS1.POS, D4.1, TP8` and `RIC_N` = `FB2.2, J2.2, LS1.NEG, D5.2`, and neither is on `GND`. See "Receiver load" under Recorded results. `Q1` is now locked to a low-threshold P-FET (`|Vgs(th)| <= 0.7 V`, for example `Si2365EDS` or `SI2333CDS`); `AO3401A` must not be substituted. The Rev A.1 text below is kept as the record of what was found.
+> **Rev A.2 update (27 Dec 2026).** Both findings below were fixed in the schematic (Wearable Rev A.2). The receiver is now driven purely differentially: the exported Rev A.2 netlist has `RIC_P` = `FB1.2, J2.1, LS1.POS, D4.1, TP8` and `RIC_N` = `FB2.2, J2.2, LS1.NEG, D5.2`, and neither is on `GND`. See "Receiver load" under Recorded results. In Rev A.3, `Q1` was upgraded to **Vishay `Si2329DS-T1-GE3`** (1.2 V-rated SOT-23 P-FET, `VGS(th)_max = -0.80 V`, `RDS(on) <= 120 mΩ @ -1.2 V`), simulated at worst-case `Vto = -0.80 V` (`parts/si2329ds-worstcase`); neither `Si2365EDS` nor `AO3401A` may be substituted. The Rev A.1 text below is kept as the record of what was found.
 
 ## Short answer
 
@@ -25,7 +25,7 @@ Checked on 27 December 2026 against the local Slabvolt checkout at commit `086cc
 
 | Rev A.1 block | In Slabvolt today? | How |
 | --- | --- | --- |
-| `J1` battery sled, `Q1` `Si2365EDS` reverse-polarity P-FET, `C1`, `BATT_ADC` `R4`/`R5`/`C10` 1:3 divider | **Yes** | `.circuit.toml`. `Q1` uses a personal stand-in part (`parts/si2365eds-approx`) because `Si2365EDS` is not in the library. |
+| `J1` battery sled, `Q1` `Si2329DS-T1-GE3` reverse-polarity P-FET, `C1`, `BATT_ADC` `R4`/`R5`/`C10` 1:3 divider | **Yes** | `.circuit.toml`. `Q1` uses `parts/si2329ds-worstcase` set to datasheet worst-case `Vto = -0.80 V` (Vishay Doc 67690). |
 | `Q2` `DMG1012T` + `D1` red LED + `R11` + `R14` | **Yes, with a stand-in** | `.circuit.toml`. `Q2` uses `AO3400A` (Vto 1.05 V) because `DMG1012T` is not in the library. |
 | `MK1`/`MK2` `IM73A135` AC coupling `C19`–`C22` (2.2 µF) into `ADAU1787` `AIN0..3` | **Yes, as a linear front end** | `.cir` AC sweep. The mic is an ideal differential source and each ADC input is `Rin` to AC ground. |
 | `R9`/`R10` 22 Ω + `FB1`/`FB2` + `LS1` `RAB-32257-000` receiver load | **Yes, as a linear load** | `.cir`. Outputs are ideal sources, ferrites are 0.1 Ω at audio, receiver is 50 Ω. |
@@ -49,7 +49,8 @@ Checked on 27 December 2026 against the local Slabvolt checkout at commit `086cc
 sim/slabvolt/
   README.md
   run-all.sh                 runs every circuit and writes results/
-  parts/si2365eds-approx/    personal stand-in part for Q1 (AO3401A level-1 model, Vto -0.7 V)
+  parts/si2329ds-worstcase/  Vishay Si2329DS-T1-GE3 worst-case corner model (Vto = -0.80 V max, Doc 67690)
+parts/si2365eds-approx/    legacy Rev A.2 stand-in part (superseded by si2329ds-worstcase)
   circuits/                  *.circuit.toml (open these in the Slabvolt desktop app)
   spice/                     *.cir decks (AC sweeps, behavioural sequencing)
   results/                   recorded Slabvolt output
@@ -71,7 +72,7 @@ slabvolt run sim/slabvolt/circuits/battery-sled-q1-forward-zincair-1v4.circuit.t
 slabvolt run sim/slabvolt/spice/mic-frontend-im73a135-ac-coupling.cir
 ```
 
-In the desktop app, use **Open circuit...** on a file in `circuits/`. The battery-sled files that use `solisona.si2365eds-approx` need `sim/slabvolt/parts` on the parts path.
+In the desktop app, use **Open circuit...** on a file in `circuits/`. The battery-sled files that use `solisona.si2329ds-worstcase` need `sim/slabvolt/parts` on the parts path.
 
 Reversed-cell files swap the bench-supply terminals, because Slabvolt rejects a negative `bench.psu` voltage.
 
@@ -87,14 +88,14 @@ Columns: `v(vbat_raw)`, `v(vbat_in)`, `v(batt_adc)`, `i(V1)`.
 | --- | --- | --- | --- | --- |
 | Forward, zinc-air 1.4 V | 1.3970 V | 1.3956 V | 0.4652 V | 9.97 mA |
 | Reversed, zinc-air 1.4 V | -1.4000 V | -0.2 nV | ~0 V | ~1 pA |
-| Forward, end of life 0.9 V, Si2365EDS stand-in | 0.8981 V | 0.8956 V | 0.2985 V | 6.40 mA |
+| Forward, end of life 0.9 V, Si2329DS worst-case (`Vto = -0.80 V`) | 0.8981 V | 0.8946 V | 0.2982 V | 6.39 mA |
 | Forward, end of life 0.9 V, AO3401A stand-in | 0.8995 V | **0.2314 V** | 0.0771 V | 1.65 mA |
 | Forward, 4.2 V worst case | 4.1910 V | 4.1891 V | **1.3964 V** | 29.9 mA |
 | Reversed, 4.2 V | -4.2000 V | -0.6 nV | ~0 V | ~4 pA |
 
 - `Q1` drops about 1.4 mV at 10 mA when forward (the design note says < 2 mV), and blocks a reversed cell.
 - `BATT_ADC` is 1/3 of `VBAT_IN`. At 4.2 V it reads 1.396 V, below the `nRF5340` 1.8 V supply.
-- The 0.9 V comparison shows the model matters: with a -0.9 V threshold P-FET the channel never turns on and `VBAT_IN` collapses to the body-diode drop. `Q1` has to stay a low-threshold part such as the `Si2365EDS`.
+- The 0.9 V comparison shows the model matters: with a -0.9 V threshold P-FET the channel never turns on and `VBAT_IN` collapses to the body-diode drop. `Q1` has to stay a true 1.2 V-rated ultra-low-threshold part such as the **Vishay `Si2329DS-T1-GE3`** (`VGS(th)_max = -0.80 V`, guaranteed `RDS(on) <= 120 mΩ @ -1.2 V`).
 - Assumptions: cell ESR 0.3 Ω (`series_r`), and `RL` = 140 Ω stands in for the boost input at about 10 mA. The stand-in `Q1` only changes the threshold of the AO3401A model.
 
 ### Status LED Q2

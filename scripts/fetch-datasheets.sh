@@ -73,6 +73,7 @@ fetch "power-batteries/TI_TPS61099.pdf" "https://www.ti.com/lit/ds/symlink/tps61
 fetch "power-batteries/TI_TPS62840_TPS62841.pdf" "https://www.ti.com/lit/ds/symlink/tps62840.pdf"
 fetch "power-batteries/TI_TPS7A20.pdf" "https://www.ti.com/lit/ds/symlink/tps7a20.pdf"
 fetch "power-batteries/TI_TPD1E10B06.pdf" "https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf"
+fetch "power-batteries/Vishay_Si2329DS.pdf" "https://www.vishay.com/doc?67690"
 fetch "power-batteries/Vishay_Si2365EDS.pdf" "https://www.vishay.com/docs/63199/si2365eds.pdf"
 fetch "power-batteries/Varta_CP1254_A4.pdf" "https://www.elektronik.ropla.eu/pdf/stock/vmb/cp1254a4.pdf"
 fetch "power-batteries/Varta_PowerOne_p13_EVOLUTION.pdf" "https://www.microbattery.com/pub/media/tech-specs/power-one/Data_Sheet_p13_EVOLUTION.pdf"

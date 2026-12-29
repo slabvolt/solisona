@@ -3,7 +3,7 @@ format = 1
 [circuit]
 name = "Solisona Rev A.1 battery sled: Q1 forward, 0.9 V, AO3401A stand-in"
 ground = "gnd"
-description = "Forward cell at 0.9 V with Slabvolt's stock AO3401A P-FET (Vto -0.9 V) in place of Q1. The channel stays off and only the body diode conducts, so VBAT_IN collapses. Comparison case only; the real Q1 is a Si2365EDS."
+description = "Forward cell at 0.9 V with Slabvolt's stock AO3401A P-FET (Vto -0.9 V) in place of Q1. The channel stays off and only the body diode conducts, so VBAT_IN collapses. Comparison case only; the real Q1 is a Vishay Si2329DS-T1-GE3."
 
 [sim]
 max_step = 1e-5

@@ -64,6 +64,7 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 - [sim/dsp/](sim/dsp/): software DSP simulator (48 kHz) for the hearing-aid chain, with the NAL-NL2-inspired fitting, beamformer, WDRC, feedback suppressor and hard MPO limiter.
 - [firmware/teensy-bench/README.md](firmware/teensy-bench/README.md): starter sketch for Stage 1, with wiring, build steps, and serial commands.
 - [docs/open-source-benchmark-deep-dive.md](docs/open-source-benchmark-deep-dive.md): review of open-source hearing-aid hardware, DSP, speech enhancement, benchmarks and LE Audio firmware, with prioritised upgrades for the bench, Rev A.3 and Rev B.
+- [docs/datasheets-index.md](docs/datasheets-index.md): public hardware datasheet index, verified package, pin, receiver, battery and FET figures, and the download script [scripts/fetch-datasheets.sh](scripts/fetch-datasheets.sh).
 
 ## Licence
 

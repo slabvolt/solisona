@@ -155,3 +155,187 @@ def read_wav(path: str | Path) -> tuple[int, np.ndarray]:
     else:
         raise ValueError(f"unsupported sample width {sw}")
     return fs, x.reshape(-1, ch)
+
+
+def feedback_path_ir(fs: int = FS, delay_ms: float = 1.5, length: int = 160) -> np.ndarray:
+    """Receiver-to-microphone leakage through a vent, unit peak gain.
+
+    A pure delay of ``delay_ms`` (about 1.5 ms for a BTE vent and the ear
+    canal) followed by a short resonance around 3 kHz, the region where
+    hearing-aid feedback usually oscillates, plus a weaker 1.2 kHz mode.
+    """
+    d = int(round(delay_ms * 1e-3 * fs))
+    t = np.arange(length - d) / fs
+    tail = (np.exp(-t / 0.0006) * np.sin(2 * np.pi * 3100.0 * t)
+            + 0.45 * np.exp(-t / 0.0012) * np.sin(2 * np.pi * 1250.0 * t + 0.7))
+    h = np.zeros(length)
+    h[d:] = tail
+    # Normalise so the peak magnitude response is 1 (0 dB at the worst frequency).
+    H = np.abs(np.fft.rfft(h, 4096)).max()
+    return h / H
+
+
+try:  # numba is optional; the pure-Python path gives identical results.
+    from numba import njit as _njit
+except Exception:  # pragma: no cover
+    _njit = None
+
+
+def _sosfilt_df2t(sos: np.ndarray, x: np.ndarray, zi: np.ndarray) -> np.ndarray:
+    y = np.empty_like(x)
+    for n in range(len(x)):
+        v = x[n]
+        for s in range(sos.shape[0]):
+            b0, b1, b2, a0, a1, a2 = sos[s]
+            out = b0 * v + zi[s, 0]
+            zi[s, 0] = b1 * v - a1 * out + zi[s, 1]
+            zi[s, 1] = b2 * v - a2 * out
+            v = out
+        y[n] = v
+    return y
+
+
+if _njit is not None:
+    _sosfilt_df2t = _njit(cache=False)(_sosfilt_df2t)
+
+
+class _StreamingSOS:
+    """Transposed direct-form II cascade, same convention as scipy sosfilt."""
+
+    def __init__(self, sos: np.ndarray) -> None:
+        self.sos = np.ascontiguousarray(np.asarray(sos, dtype=float))
+        self.zi = np.zeros((self.sos.shape[0], 2))
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        return _sosfilt_df2t(self.sos, np.ascontiguousarray(x, dtype=float), self.zi)
+
+
+class _StreamingFIR:
+    def __init__(self, h: np.ndarray) -> None:
+        self.h = np.asarray(h, dtype=float)
+        self.zi = np.zeros(max(0, len(self.h) - 1))
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        if len(self.h) == 1:
+            return self.h[0] * x
+        y, self.zi = signal.lfilter(self.h, [1.0], x, zi=self.zi)
+        return y
+
+
+class _StreamingFilterbank:
+    """Block-wise version of wdrc.Filterbank with state between blocks."""
+
+    def __init__(self, fs: int) -> None:
+        from .wdrc import CROSSOVERS_HZ, lr4
+
+        self.cross = list(CROSSOVERS_HZ)
+        self.tree = [(_StreamingSOS(lr4(fc, "low", fs)), _StreamingSOS(lr4(fc, "high", fs)))
+                     for fc in self.cross]
+        self.comp = {(k, j): (_StreamingSOS(lr4(self.cross[j], "low", fs)),
+                              _StreamingSOS(lr4(self.cross[j], "high", fs)))
+                     for k in range(len(self.cross)) for j in range(k + 1, len(self.cross))}
+
+    def split(self, x: np.ndarray) -> np.ndarray:
+        rem = x
+        bands = []
+        for lo, hi in self.tree:
+            bands.append(lo(rem))
+            rem = hi(rem)
+        bands.append(rem)
+        for k in range(len(self.cross)):
+            for j in range(k + 1, len(self.cross)):
+                lo, hi = self.comp[(k, j)]
+                bands[k] = lo(bands[k]) + hi(bands[k])
+        return np.vstack(bands)
+
+
+def simulate_feedback_loop(source: np.ndarray, fitting, method: str = "none",
+                          forward_gain_db: float = 0.0, path_gain_db: float = -20.0,
+                          fs: int = FS, block: int = 32, mpo_db_spl: float = 100.0,
+                          decorrelation_ms: float = 0.5, nfxlms_mu: float = 0.02,
+                          bulk_delay_ms: float = 1.0,
+                          path_ir: np.ndarray | None = None) -> dict[str, np.ndarray]:
+    """Closed-loop simulation of one ear with acoustic feedback.
+
+    ``source`` is the sound arriving at the microphone. In each block the
+    microphone signal is ``source + path_gain * F * receiver``, with F from
+    :func:`feedback_path_ir`. The block is shorter than the feedback delay, so
+    the loop only uses receiver samples that have already been produced.
+
+    Chain: 100 Hz high-pass, NFXLMS canceller (``nfxlms`` only), 8-band WDRC,
+    notch suppressor (``notch`` only), extra forward gain, decorrelation delay
+    (``nfxlms`` only), hard MPO limiter.
+
+    The canceller reference is delayed by ``bulk_delay_ms`` so that its 64 taps
+    (1.33 ms) straddle the feedback arrival instead of being spent on the
+    silent part of the path delay.
+
+    ``method`` is ``none``, ``notch`` or ``nfxlms``.
+    """
+    from .feedback import FeedbackSuppressor
+    from .mpo import MPOLimiter
+    from .nfxlms import NFXLMSCanceller
+    from .pipeline import highpass_sos
+    from .wdrc import LevelDetector, WDRC, gain_for_level
+
+    if method not in ("none", "notch", "nfxlms"):
+        raise ValueError("method must be none, notch or nfxlms")
+    x = np.asarray(source, dtype=float)
+    n = len(x)
+    h = feedback_path_ir(fs) if path_ir is None else np.asarray(path_ir, dtype=float)
+    h = np.asarray(h, dtype=float) * 10 ** (path_gain_db / 20.0)
+    Lh = len(h)
+    hp = _StreamingSOS(highpass_sos(fs))
+    fb = _StreamingFilterbank(fs)
+    wdrc = WDRC(fitting, fs=fs)
+    dets = [LevelDetector(fs, wdrc.attack_ms, wdrc.release_ms) for _ in fitting.bands]
+    notch = FeedbackSuppressor(fs=fs, enabled=(method == "notch"))
+    canc = NFXLMSCanceller(fs=fs, mu=nfxlms_mu) if method == "nfxlms" else None
+    lim = MPOLimiter(mpo_db_spl)
+    g = 10 ** (forward_gain_db / 20.0)
+    dec = int(round(decorrelation_ms * 1e-3 * fs)) if method == "nfxlms" else 0
+    dec_buf = np.zeros(dec)
+    bulk = int(round(bulk_delay_ms * 1e-3 * fs))
+
+    mic = np.zeros(n)
+    out = np.zeros(n)
+    rx = np.zeros(Lh + 1)  # rx[k] = receiver output k samples ago (rx[0] unused: path starts later)
+    ref = np.zeros((canc.taps if canc else 1) + bulk + 2)
+    for s in range(0, n, block):
+        e = min(n, s + block)
+        m = e - s
+        # Feedback depends only on receiver samples before this block, because
+        # the path delay is longer than the block.
+        prev = out[max(0, s - Lh):s]
+        if len(prev):
+            # conv[len(prev) + i] is the feedback arriving at sample s + i.
+            conv = signal.fftconvolve(prev, h)
+            seg = conv[len(prev):len(prev) + m]
+            fbs = np.zeros(m)
+            fbs[:len(seg)] = seg
+        else:
+            fbs = np.zeros(m)
+        mic[s:e] = x[s:e] + fbs
+        d = hp(mic[s:e])
+        if canc is not None:
+            dc = np.empty(m)
+            for i in range(m):
+                idx = s + i
+                u_now = out[idx - 1 - bulk] if idx - 1 - bulk >= 0 else 0.0
+                dc[i] = canc.cancel(float(d[i]), float(u_now))
+            d = dc
+        bands = fb.split(d)
+        y = np.zeros(m)
+        for b, band in enumerate(fitting.bands):
+            rms = dets[b].process(bands[b])
+            level = 20 * np.log10(np.maximum(rms * np.sqrt(2.0), 1e-12)) + wdrc.full_scale_spl
+            y += bands[b] * 10 ** (gain_for_level(level, band, wdrc.expansion_ratio) / 20.0)
+        if method == "notch":
+            y = notch.process(y)
+        y = y * g
+        if dec:
+            yd = np.concatenate([dec_buf, y])
+            y = yd[:m]
+            dec_buf = yd[m:]
+        out[s:e] = lim.process(y)
+    return {"mic": mic, "output": out}

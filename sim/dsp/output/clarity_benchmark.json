@@ -1,0 +1,143 @@
+{
+  "sample_rate_hz": 48000,
+  "seconds": 4.0,
+  "scoring": "pyclarity HASPI v2 and HAAQI v1, signals resampled to 24 kHz, left ear",
+  "scene_a_restaurant_120deg_0db": {
+    "mild-sloping-hf": {
+      "raw_noisy": {
+        "haspi_v2": 0.0257,
+        "haaqi": 0.1715
+      },
+      "baseline_cardioid_notch": {
+        "haspi_v2": 0.8594,
+        "haaqi": 0.2698
+      },
+      "upgraded_gsc_nfxlms": {
+        "haspi_v2": 0.8493,
+        "haaqi": 0.3218
+      }
+    },
+    "moderate-cookie-bite": {
+      "raw_noisy": {
+        "haspi_v2": 0.0114,
+        "haaqi": 0.1174
+      },
+      "baseline_cardioid_notch": {
+        "haspi_v2": 0.4812,
+        "haaqi": 0.229
+      },
+      "upgraded_gsc_nfxlms": {
+        "haspi_v2": 0.5744,
+        "haaqi": 0.2205
+      }
+    },
+    "off_axis_rejection_db": {
+      "cardioid": 10.3,
+      "adaptive_gsc": 11.74,
+      "improvement": 1.44,
+      "definition": "output target-to-interferer ratio minus input SNR, beamformer only, angle 120 deg"
+    }
+  },
+  "scene_b_moving_90_to_150deg": {
+    "mild-sloping-hf": {
+      "raw_noisy": {
+        "haspi_v2": 0.0258,
+        "haaqi": 0.1715
+      },
+      "baseline_cardioid_notch": {
+        "haspi_v2": 0.8098,
+        "haaqi": 0.2673
+      },
+      "upgraded_gsc_nfxlms": {
+        "haspi_v2": 0.8504,
+        "haaqi": 0.3085
+      }
+    },
+    "moderate-cookie-bite": {
+      "raw_noisy": {
+        "haspi_v2": 0.0115,
+        "haaqi": 0.1174
+      },
+      "baseline_cardioid_notch": {
+        "haspi_v2": 0.5114,
+        "haaqi": 0.2266
+      },
+      "upgraded_gsc_nfxlms": {
+        "haspi_v2": 0.5881,
+        "haaqi": 0.2139
+      }
+    },
+    "off_axis_rejection_db": {
+      "cardioid": 9.81,
+      "adaptive_gsc": 11.0,
+      "improvement": 1.19
+    }
+  },
+  "scene_c_closed_loop_feedback": {
+    "path_gain_db": -15.0,
+    "feedback_delay_ms": 1.5,
+    "mild-sloping-hf": {
+      "max_stable_extra_gain_db": {
+        "uncompensated": -2,
+        "notch": -1,
+        "nfxlms": 10
+      },
+      "added_stable_gain_db": {
+        "notch": 1,
+        "nfxlms": 12
+      },
+      "scores_at_uncompensated_msg": {
+        "extra_gain_db": -2,
+        "uncompensated": {
+          "haspi_v2": 0.6217,
+          "haaqi": 0.4014
+        },
+        "notch": {
+          "haspi_v2": 0.6214,
+          "haaqi": 0.4013
+        },
+        "nfxlms": {
+          "haspi_v2": 0.6652,
+          "haaqi": 0.3325
+        }
+      },
+      "nfxlms_scores_at_own_msg": {
+        "extra_gain_db": 10,
+        "haspi_v2": 0.4524,
+        "haaqi": 0.1849
+      }
+    },
+    "moderate-cookie-bite": {
+      "max_stable_extra_gain_db": {
+        "uncompensated": -14,
+        "notch": -14,
+        "nfxlms": -1
+      },
+      "added_stable_gain_db": {
+        "notch": 0,
+        "nfxlms": 13
+      },
+      "scores_at_uncompensated_msg": {
+        "extra_gain_db": -14,
+        "uncompensated": {
+          "haspi_v2": 0.4804,
+          "haaqi": 0.1772
+        },
+        "notch": {
+          "haspi_v2": 0.4808,
+          "haaqi": 0.1771
+        },
+        "nfxlms": {
+          "haspi_v2": 0.4644,
+          "haaqi": 0.1414
+        }
+      },
+      "nfxlms_scores_at_own_msg": {
+        "extra_gain_db": -1,
+        "haspi_v2": 0.4921,
+        "haaqi": 0.1349
+      }
+    }
+  },
+  "runtime_s": 300.7
+}

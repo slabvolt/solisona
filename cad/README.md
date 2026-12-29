@@ -1,6 +1,6 @@
 # Solisona Wearable Rev A.2 — Ergonomic BTE / RIC Enclosure & Modular Battery Sleds
 
-Parametric OpenSCAD mechanical design for the **Solisona Stage 2 Wearable (Rev A.2)** behind-the-ear (BTE / RIC) enclosure and all three hot-swappable bottom-docked battery sleds. Designed in Solisona's dual-theme industrial audio aesthetic (**Field-Series Silver** and **Matte Carbon**) with genuine behind-the-ear wearability, glue-free Torx M1.4 serviceability, and zero medical-blob styling.
+Parametric OpenSCAD mechanical design for the **Solisona Stage 2 Wearable (Rev A.2)** behind-the-ear (BTE / RIC) enclosure and all three hot-swappable bottom-docked battery sleds. Rendered in Solisona's **frosted smoky-teal polycarbonate**, **brushed titanium**, and **charcoal** brand finishes, with genuine behind-the-ear wearability, glue-free Torx M1.4 serviceability, and zero medical-blob styling.
 
 > **Ear & skin-contact safety notice.** Solisona is an open-source research hardware project (AGPL-3.0-or-later), **not** a certified medical device. Prototype enclosures printed in standard hobby SLA resin are **not** biocompatible for prolonged skin contact; use ISO 10993-5 / 10993-10 certified biocompatible SLA resin (e.g. Formlabs BioMed Clear/Black) or SLS PA12 nylon with medical-grade vapor smoothing before any human wear testing. See [SAFETY.md](../SAFETY.md).
 
@@ -8,15 +8,17 @@ Parametric OpenSCAD mechanical design for the **Solisona Stage 2 Wearable (Rev A
 
 ## Studio Renders
 
-| Field-Series Silver (L & R Pair) | Matte Carbon (L & R Pair) |
+| Smoky Teal (L & R Pair) | Deep Smoky Teal (L & R Pair) |
 | :---: | :---: |
-| ![Field-Series Silver Hero](renders/hero_field_series_silver.png) | ![Matte Carbon Hero](renders/hero_matte_carbon.png) |
+| ![Smoky Teal Hero](renders/hero_field_series_silver.png) | ![Deep Smoky Teal Hero](renders/hero_matte_carbon.png) |
 
 | Exploded Internal Assembly (Rev A.2 PCB + Dock) | All 3 Swappable Battery Sleds |
 | :---: | :---: |
 | ![Exploded Assembly](renders/exploded_assembly.png) | ![Battery Sled Comparison](renders/sled_comparison_all3.png) |
 
 *Technical 4-angle orthographic inspection sheet:* [renders/orthographic_views.png](renders/orthographic_views.png)
+
+Regenerate all studio renders from the repository root with `blender -b -P cad/render_studio.py`. The two hero renders retain their original filenames for compatibility.
 
 ---
 

@@ -65,7 +65,8 @@ function initialTheme(): Theme {
     const s = localStorage.getItem("solisona.theme");
     if (s === "light" || s === "dark") return s;
   } catch {}
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  // Dark flagship is the brand default; only an explicit light system preference switches.
+  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
 function cloneProfile(p: Profile): Profile {
@@ -110,7 +111,7 @@ export default function App() {
       localStorage.setItem("solisona.theme", theme);
     } catch {}
     const meta = document.querySelector('meta[name="theme-color"]:not([media])');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#0F1012" : "#F7F7F5");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0B0F12" : "#F5F8F8");
   }, [theme]);
 
   // Load saved profile
@@ -202,12 +203,9 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <img className="mark-light" src="./brand/solisona-mark-light.svg" alt="" width={36} height={36} />
-          <img className="mark-dark" src="./brand/solisona-mark-dark.svg" alt="" width={36} height={36} />
-          <div>
-            <span className="wordmark">Solisona</span>
-            <span className="mono brand-sub">Companion · Stage 1</span>
-          </div>
+          <img className="lockup-light" src="./brand/solisona-lockup-light.svg" alt="Solisona" width={175} height={40} />
+          <img className="lockup-dark" src="./brand/solisona-lockup-dark.svg" alt="Solisona" width={175} height={40} />
+          <span className="mono brand-sub">Companion · Stage 1</span>
         </div>
         <div className="topbar-mid">
           <div className="readout keep">
@@ -233,11 +231,11 @@ export default function App() {
         </div>
         <div className="topbar-actions">
           <div className="theme-toggle" role="group" aria-label="Theme">
-            <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")} title="Field-Series Silver (light)">
-              Silver
+            <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")} title="Cool Porcelain (light)">
+              Porcelain
             </button>
-            <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} title="Matte Carbon (dark)">
-              Carbon
+            <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} title="Smoky Teal on Charcoal (dark)">
+              Charcoal
             </button>
           </div>
         </div>

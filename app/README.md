@@ -79,11 +79,11 @@ Imports are validated (frequency list, ranges, schema version, no ceiling above 
 
 ## PWA
 
-`public/manifest.webmanifest`, icons from `brand/png/`, and `public/sw.js`. The build writes `dist/precache.json`, and the service worker precaches the app shell so the app loads offline after the first visit. Fonts (Space Grotesk, Inter, JetBrains Mono) are bundled, so nothing is fetched from the network at runtime.
+`public/manifest.webmanifest`, icons from `brand/png/`, and `public/sw.js`. The build writes `dist/precache.json`, and the service worker precaches the app shell so the app loads offline after the first visit. Fonts (Jost, JetBrains Mono) are bundled, so nothing is fetched from the network at runtime.
 
 ## Brand
 
-Colours come from `src/tokens.css`, copied from `brand/tokens.css`: Field-Series Silver for light and Matte Carbon for dark. The Silver/Carbon switch in the top bar changes theme instantly and remembers the choice. `?theme=light|dark`, `?view=daily|fitting|wdrc|device` and `?consent=1` set the starting state, which is how the screenshots are taken.
+Colours come from `src/tokens.css`, copied from `brand/tokens.css`: translucent smoky-teal polycarbonate on deep matte charcoal (dark flagship, the default) and the Cool Porcelain light companion. The Porcelain/Charcoal switch in the top bar changes theme instantly and remembers the choice. `?theme=light|dark`, `?view=daily|fitting|wdrc|device` and `?consent=1` set the starting state, which is how the screenshots are taken.
 
 ## Screenshots
 

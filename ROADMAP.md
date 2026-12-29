@@ -6,7 +6,7 @@ The stages follow [docs/architecture.md](docs/architecture.md). Dates are not se
 
 - Architecture, decision records [ADR-001](docs/decisions/0001-dual-chip-dsp-and-ble-architecture.md) to [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.md), the [South African parts list](docs/bom-sa.md), and the [power budget](docs/power-budget.md) are written.
 - The [Teensy 4.1 starter sketch](firmware/teensy-bench/README.md) compiled with Teensy core 1.62.0 on 27 December 2026. It has not been run on hardware.
-- The sketch has the high-pass, beamformer, 6-band filterbank, per-band gain, hard limiter, muted boot, and raw WAV logging. WDRC, adaptive feedback cancellation, and Bluetooth audio mixing are still to do.
+- The Teensy 4.1 bench firmware now implements the 8-band Linkwitz-Riley WDRC filterbank, 11 mm cardioid beamformer, adaptive feedback notch, hard MPO limiter (`<= 110 dB SPL`), Mic/Stream Blend (`0x0007`), Comfort DSP (`0x0008`), lock-free 3-channel microSD WAV logging, and Web Serial protocol (12/12 host C++17 tests passing and Teensy 4.1 compiled; awaiting bench hardware).
 
 ## Phase 0: PC only
 
@@ -53,7 +53,7 @@ Hardware: a custom PCB with an ADAU1787 and an nRF5340 in a modular BTE/RIC shel
 ### Power
 
 - Start with a Size 13 zinc-air door, with a Size 675 option for longer runtime.
-- Add the drop-in Li-ion sled later, either a 74 mAh coin cell such as the Varta CP1254 or a 100 to 130 mAh pouch. Design its dock or cable, which is not yet specified.
+- Add the drop-in Li-ion sled later, either a Varta CP1254 A4 coin cell (70 mAh nominal / 77 mAh typical, 4.30 V charge) or a 100 to 130 mAh pouch. Design its dock or cable, which is not yet specified.
 - Measure the ADAU1787 current in a mono 16 to 24 kHz configuration, the nRF5340 average current, zinc-air voltage under transmit bursts, and regulator efficiency. The optimised target is about 10 to 11 mW per ear in hearing-aid mode, which would give a Size 13 cell about 30 h.
 
 ### Wireless, recording, and fitting
@@ -66,13 +66,13 @@ Hardware: a custom PCB with an ADAU1787 and an nRF5340 in a modular BTE/RIC shel
 
 ## Approved everyday-use requirements (29 December 2026)
 
-These are approved, not yet implemented. Hardware changes are for Rev A.3 / Rev B; the committed Rev A.2 schematic stays as it is.
+Software items below are implemented in Stage 1 Teensy 4.1 firmware and the Companion App PWA (with the Stage 2 `nRF5340` Zephyr port ahead). Hardware changes remain scheduled for Rev A.3 / Rev B.
 
-- **Mic / Stream Blend mixer.** Ambient Only, Blend (live 0–100% balance with optional gentle auto-duck), and Stream Focus. Fast release of about 150–300 ms (default 200 ms) with an exponential crossfade, and separate rules for calls, media, and short notifications. Specified in [docs/ble-gatt-spec.md](docs/ble-gatt-spec.md) (`0x0007`) and [docs/companion-app.md](docs/companion-app.md). Prototype the mixer on the Teensy bench and in `sim/dsp`.
-- **Sweat and humidity resilience.** PCB conformal coating with ports, contacts, and test pads masked; user-replaceable ePTFE membranes in the `Ø2.6 mm` mic seats; the IP57-rated `IM73A135V01` microphones; hard-gold sled contacts; silicone seam gasket.
+- **Mic / Stream Blend mixer (`0x0007`) — implemented in Stage 1 Teensy + PWA.** Ambient Only, Blend (live 0–100% balance with optional gentle auto-duck), and Stream Focus. Fast release of 100–500 ms (default 200 ms) with an exponential crossfade, and separate rules for calls, media, and short notifications (ignored by default). Specified in [docs/ble-gatt-spec.md](docs/ble-gatt-spec.md) (`0x0007`) and [docs/companion-app.md](docs/companion-app.md).
+- **Sweat and humidity resilience (Rev A.3 / Rev B).** PCB conformal coating with ports, contacts, and test pads masked; user-replaceable ePTFE membranes in the `Ø2.6 mm` mic seats; the IP57-rated `IM73A135V01` microphones; hard-gold sled contacts; silicone seam gasket.
 - **Sealed shell (Rev A.3 / Rev B).** Remove the open rocker and use IMU tap gestures. Check first whether the BMI270 can detect taps, because its datasheet does not list tap detection.
-- **Wind-noise and own-voice handling.**
-- **Overnight dry-and-charge dock** with magnetic Li-ion charging and a silica-gel bay.
-- **On-ear tinnitus / focus masker** generated in the ADAU1787, before the MPO limiter.
-- **Zero-cloud JSON profile backup and restore**, including blend and comfort rules.
-- **Diagnostic recording of the signal delivered to the receiver.** See [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md). First step on the bench: extend the Teensy microSD log from mono raw audio to a time-aligned multichannel WAV with raw front mic, raw rear mic, and post-MPO output.
+- **Wind-noise and own-voice handling (`0x0008`) — implemented in Stage 1 Teensy + PWA.** Dual-mic wind detector and `-6 dB` own-voice low-shelf; Stage 2 `ADAU1787` / `nRF5340` port ahead.
+- **Overnight dry-and-charge dock (Stage 2)** with magnetic Li-ion charging and a silica-gel bay.
+- **On-ear tinnitus / focus masker (`0x0008`) — implemented in Stage 1 Teensy + PWA.** Pre-MPO pink/brown noise masker clamped `<= 110 dB SPL`; Stage 2 `ADAU1787` port ahead.
+- **Zero-cloud JSON profile backup and restore — shipped (`schema_version: 2`).** Offline JSON export/import in the Companion App PWA including audiogram, fitting, MPO, calibration, blend, and comfort rules (backwards-compatible with v1).
+- **Diagnostic recording of the signal delivered to the receiver (`0x0006`) — implemented in Stage 1 Teensy + PWA.** Lock-free 3-channel microSD WAV logging (`[Raw Front | Raw Rear | Exact Post-MPO Speaker Feed]`) and PWA recording source switcher. See [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md).

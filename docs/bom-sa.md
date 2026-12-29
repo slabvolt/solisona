@@ -9,13 +9,13 @@ Nothing here has been ordered.
 | Stage | Contents | Estimate (ZAR) |
 | --- | --- | --- |
 | Buy first | Starter bench tools | R3,369.59 |
-| Buy first | Teensy 4.1, 4x INMP441, Behringer UMC22 (local) | R2,125.90 |
+| Buy first | Teensy 4.1 + 2x 40-pin headers, 4x INMP441, Behringer UMC22 (local) | R2,130.24 |
 | Buy first | 2x Knowles RAB receivers, Audio Shield Rev D, IEC 711 coupler ($133.96, plus estimated 20% import) | R2,851.74 |
-| **Buy first total** | | **R8,347.23** |
+| **Buy first total** | | **R8,351.57** |
 | Buy next | 2x nRF5340 Audio DK ($345.14, plus estimated 20% import) | R7,347.34 |
-| **Both stages** | | **R15,694.57** |
+| **Both stages** | | **R15,698.91** |
 
-Without the TS101 19 V power supply, which is not needed if a USB-C PD laptop charger is available, the buy-first total is R7,918.23.
+Without the TS101 19 V power supply, which is not needed if a USB-C PD laptop charger is available, the buy-first total is R7,922.57.
 
 The international subtotal of $133.96 is below DigiKey's $150 free-shipping threshold. Adding one or both nRF5340 Audio DK boards to the same DigiKey order passes that threshold.
 
@@ -40,13 +40,14 @@ The international subtotal of $133.96 is below DigiKey's $150 free-shipping thre
 | [Male-to-female jumpers, 40 pcs](https://www.diyelectronics.co.za/store/connectors-wiring/258-male-to-female-breadboard-jumpers-40pcs-21cm.html) | Prototyping | 1 | DIY Electronics | R19.95 | In stock | |
 | **Subtotal** | | | | **R3,369.59** | | |
 
-The PiShop listing for the Teensy 4.1 says it comes with pre-soldered headers, so no separate header strip is needed.
+The PiShop listing for the Teensy 4.1 below is the without-headers version (R549.90 vs R749.90 with pre-soldered headers), so two breakaway 40-pin 2.54 mm male header strips (R4.34 total) are included in the Stage 1 audio and DSP kit below to solder onto the Teensy.
 
 ## Stage 1 audio and DSP kit
 
 | Item | Role | Qty | Supplier | Unit price | Line total | Stock on 27 Dec 2026 |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Teensy 4.1 (without headers)](https://www.pishop.co.za/store/teensy-41-without-headers) | Bench DSP, 600 MHz Cortex-M7, two I2S ports, microSD | 1 | PiShop SA | R549.90 | R549.90 | 24 in stock |
+| [40-pin 2.54 mm straight male pin header](https://www.diyelectronics.co.za/store/prototyping/2318-40-pin-254mm-straight-sil-pin-header-male.html) | Breakaway headers for Teensy 4.1 (2x 24-pin needed) | 2 | DIY Electronics | R2.17 | R4.34 | Shipped within 1 day |
 | [Teensy Audio Adapter Board Rev D, SparkFun 15845](https://www.digikey.co.za/en/products/detail/sparkfun-electronics/15845/11205992) | SGTL5000 codec, stereo headphone output for the receivers | 1 | DigiKey | R170.29 | R170.29 | 1,523 in stock |
 | [INMP441 I2S MEMS microphone module](https://www.diyelectronics.co.za/store/audio/5380-inmp441-omnidirectional-mems-microphone-module.html) | Two microphones per ear for beamforming | 4 | DIY Electronics | R119.00 | R476.00 | Listed as shipped within 1 day |
 | [Knowles RAB-32257-000 balanced armature receiver](https://www.digikey.com/en/products/detail/knowles/RAB-32257-000/4895297) | Receiver, 48 ohm, one per ear | 2 | DigiKey | $22.44 (R398.09) | $44.88 (R796.17) | 79 in stock |
@@ -95,7 +96,7 @@ Battery options:
 | --- | --- | --- |
 | [Energizer zinc-air Size 13, 4-pack](https://www.checkers.co.za/product/energizer-zinc-air-size-13-hearing-aid-batteries-4-pack-10860974EA) | Replaceable cell for the first battery bay | R79.99 at Checkers, in stock |
 | Zinc-air Size 675 | Larger cell, longer runtime, better peak current | Not yet priced |
-| Varta CP1254 Li-ion, 74 mAh | Coin-cell rechargeable sled | Not yet priced |
+| Varta CP1254 A4 Li-ion, 70 mAh nom / 77 mAh typ (4.30 V charge) | Coin-cell rechargeable sled | Not yet priced |
 | Li-ion pouch, 100-130 mAh | Larger rechargeable sled along the shell spine | Not yet priced |
 
 For comparison, the [EVAL-ADAU1787Z](https://www.digikey.com/en/products/detail/analog-devices-inc/EVAL-ADAU1787Z/10124786) evaluation board was $664.30 (R11,784.68) with 40 in stock. It is optional for checking the DSP port on real silicon.
@@ -107,7 +108,7 @@ For comparison, the [EVAL-ADAU1787Z](https://www.digikey.com/en/products/detail/
 | `Q1` Vishay `Si2365EDS` (reverse-polarity P-FET) | A standard P-FET with `Vgs(th)` around `-0.9 V`, such as `AO3401A`, barely turns on at the `0.9 V` end-of-life voltage of a zinc-air cell. Slabvolt showed `VBAT_IN` collapsing to `0.231 V` with an `AO3401A` stand-in, against `0.896 V` with the `Si2365EDS` stand-in. | Keep `Q1` a low-threshold P-FET with `\|Vgs(th)\| <= 0.7 V`. `SI2333CDS` is an acceptable alternate. Do not substitute `AO3401A` or any similar standard-threshold P-FET. |
 | ADAU1787BCBZRL | 42-ball WLCSP, 0.35 mm pitch. Cannot be hand soldered, and escape routing needs fine traces and vias. | Have the board assembled by JLCPCB Standard PCBA, likely with an HDI stack-up. Confirm the part is in JLCPCB's assembly library or can be supplied as consigned parts before laying out the board. |
 | TPS61099YFFR | DSBGA package, also fine pitch. The easier 2 x 2 mm WSON version, [TPS61099DRVR](https://www.digikey.com/en/products/detail/texas-instruments/TPS61099DRVR/13283327), showed 0 in stock, with 2,608 expected on 31 December 2026. | Use the WSON version if it is back in stock when ordering, or have the DSBGA assembled with the rest of the board. |
-| TPS62840YBGR | DSBGA package. | Same assembly route as the ADAU1787. |
+| TPS62840YBGR / TPS62841YBGR | WCSP-6 fine-pitch package (0.35 mm pitch). | Same JLCPCB HDI PCBA assembly route as the ADAU1787. |
 | Zinc-air cells | High internal resistance causes voltage sag under Bluetooth transmit bursts. | Limit zinc-air use to hearing-aid mode with occasional control traffic, use Size 675 for more margin, or use the Li-ion sled for streaming. |
 | Knowles RAB-32257-000 | Only 79 in stock at DigiKey. Listed bandwidth is 20 Hz to 11 kHz, which limits high-frequency output. | Buy spares with the first order. Compare other Knowles receiver models for high-frequency response before Stage 2. |
 | IEC 711 clone | Uncalibrated, so absolute SPL readings may be off. | Calibrate against a known source, or compare with an audiologist's test box. |

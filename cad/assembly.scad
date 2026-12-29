@@ -1,7 +1,7 @@
 // ============================================================================
 // Solisona Wearable Rev A.2 — Full Modular BTE / RIC Assembly
 // Views: "assembled" | "exploded" | "sleds_compare"
-// Themes: "silver" (Field-Series Silver) | "carbon" (Matte Carbon)
+// Themes: "smoky_teal" (Smoky Teal Polycarbonate) | "deep_charcoal" (Deep Smoky Charcoal)
 // ============================================================================
 
 include <params.scad>
@@ -12,13 +12,13 @@ use <sled_liion_120mah.scad>
 
 /* [View & Theme] */
 view  = "assembled"; // ["assembled", "exploded", "sleds_compare"]
-theme = "silver";    // ["silver":Field-Series Silver, "carbon":Matte Carbon]
+theme    = "smoky_teal"; // ["smoky_teal":Smoky Teal Polycarbonate, "deep_charcoal":Deep Smoky Charcoal]
 explode_dist = 10.0; // [0:1:20]
 
 // Theme color helpers
-c_outer  = (theme == "carbon") ? col_carbon_body   : col_silver_body;
-c_inner  = (theme == "carbon") ? col_carbon_inner  : col_silver_inner;
-c_accent = (theme == "carbon") ? col_carbon_accent : col_silver_accent;
+c_outer  = (theme == "deep_charcoal") ? col_charcoal_body   : col_teal_body;
+c_inner  = (theme == "deep_charcoal") ? col_charcoal_inner  : col_teal_inner;
+c_accent = (theme == "deep_charcoal") ? col_charcoal_accent : col_teal_accent;
 
 // Hardware visualization helpers (M1.4 Torx screws + 3x pogo pins + RIC cable stub)
 module hardware_screws(s = side, dx = 0) {

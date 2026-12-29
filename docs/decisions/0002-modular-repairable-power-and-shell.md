@@ -34,7 +34,7 @@ Microphone and receiver acoustic paths are kept separate inside the shell to lim
 ### Battery
 
 - **First: zinc-air.** The battery bay accepts a Size 13 cell, with a Size 675 option for longer runtime and better tolerance of current peaks. A boost converter raises the cell voltage (0.9 to 1.45 V) to an intermediate bus of about 2.1 V. The candidate boost converter is the TI TPS61099, which operates from 0.7 V input.
-- **Later: rechargeable.** A drop-in Li-ion sled, either a 74 mAh coin cell such as the Varta CP1254 or a 100 to 130 mAh pouch along the shell spine, with its own charger and gold charging pads. A buck converter brings the Li-ion voltage down to the same 2.1 V bus.
+- **Later: rechargeable.** A drop-in Li-ion sled, either a Varta CP1254 A4 coin cell (70 mAh nominal / 77 mAh typical, 4.30 V charge) or a 100 to 130 mAh pouch along the shell spine, with its own charger and gold charging pads. A buck converter brings the Li-ion voltage down to the same 2.1 V bus.
 - The two battery options feed one reverse-polarity-protected intermediate bus, so the rest of the board does not change between them.
 
 ### Power rails

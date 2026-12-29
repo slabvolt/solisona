@@ -749,6 +749,37 @@ void test_serial_blend_comfort_log_roundtrip() {
   EXPECT_TRUE(proto.handle_line("STOP", resp, sizeof(resp)));
   EXPECT_TRUE(std::strstr(resp, "OK STOP log=off") != nullptr);
   EXPECT_TRUE(!hstate.on);
+
+  // Volume trim aligned to BLE GATT spec (-20..+10 dB)
+  EXPECT_TRUE(proto.handle_line("VOL BOTH -20.0", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK VOL") != nullptr);
+  EXPECT_TRUE(proto.handle_line("VOL BOTH 10.0", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK VOL") != nullptr);
+  EXPECT_TRUE(proto.handle_line("VOL BOTH -20.5", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "ERR 0x84") != nullptr);
+  EXPECT_TRUE(proto.handle_line("VOL BOTH 10.5", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "ERR 0x84") != nullptr);
+
+  // Fitting 0x0004 range bounds aligned to BLE GATT spec (CR 1..4, attack 0.1..100 ms, release 1..2000 ms)
+  EarFitting bad_fit = make_default_fitting(9);
+  uint8_t pkt[kFittingPacketBytes];
+  Ear out_ear = Ear::Left;
+  uint8_t out_op = 0;
+  EarFitting decoded;
+
+  bad_fit.bands[0].compression_ratio = 4.5f;
+  encode_fitting_packet(bad_fit, Ear::Left, 1, pkt);
+  EXPECT_TRUE(decode_fitting_packet(pkt, decoded, out_ear, out_op) == kErrOutOfRange);
+
+  bad_fit = make_default_fitting(9);
+  bad_fit.bands[0].attack_ms = 120.0f;
+  encode_fitting_packet(bad_fit, Ear::Left, 1, pkt);
+  EXPECT_TRUE(decode_fitting_packet(pkt, decoded, out_ear, out_op) == kErrOutOfRange);
+
+  bad_fit = make_default_fitting(9);
+  bad_fit.bands[0].release_ms = 2500.0f;
+  encode_fitting_packet(bad_fit, Ear::Left, 1, pkt);
+  EXPECT_TRUE(decode_fitting_packet(pkt, decoded, out_ear, out_op) == kErrOutOfRange);
 }
 
 }  // namespace

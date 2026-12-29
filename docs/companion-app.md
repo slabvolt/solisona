@@ -162,7 +162,7 @@ Profiles are stored only on the device, as versioned JSON. The `audiogram` objec
 ```json
 {
   "schema": "solisona.profile",
-  "schema_version": 1,
+  "schema_version": 2,
   "profile_name": "daily",
   "created": "2026-12-28T08:00:00+02:00",
   "audiogram": {
@@ -202,9 +202,9 @@ Notes:
 
 ### Zero-cloud backup and restore
 
-Export and import are the backup. There is no account and no cloud copy. A later profile version (`schema_version` 2, *proposed*) adds the settings approved for everyday use, while version 1 files stay importable:
+Export and import are the backup. There is no account and no cloud copy. The shipped profile format (`schema_version: 2`) stores the everyday blend and comfort settings alongside audiogram, fitting, MPO, and calibration, while `schema_version: 1` files and raw `sim/dsp` audiograms remain importable (filling safe defaults for missing v2 keys):
 
-- `stream_blend`: `mode`, `blend_pct`, `auto_duck`, `duck_db`, `release_ms`, `attack_ms`, and the `rule_calls`, `rule_media`, and `rule_notifications` rules.
+- `stream_blend`: `mode`, `blend_pct`, `auto_duck`, `duck_db`, `release_ms`, `attack_ms`, `short_sound_ms`, and the `rule_calls`, `rule_media`, and `rule_notifications` rules.
 - `comfort`: `wind_mode`, `own_voice`, `masker_mode`, `masker_level`, `tap_double`, and `tap_triple`.
 
 A restored profile holds the audiogram, the WDRC fitting, the MPO settings, presets, calibration, and these blend and comfort rules, so moving to a new phone or rebuilding an ear is a file import. Import still validates ranges, never pushes to the aids automatically, and never accepts a ceiling above 110.0 dB SPL.

@@ -32,7 +32,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | Module | Contents | Interconnect | Target Envelope |
 | --- | --- | --- | --- |
 | **1. Main HDI PCB** | `ADAU1787`, `nRF5340-QKAA`, `TPS62840`, `TPS62841`, `TPS7A2018`, 2× `IM73A135`, 3 crystals, 2.4 GHz chip antenna, `SW1` SafeMute button, `D1` LED, `J3` SWD pogo pads | Rigid 6-layer 0.8 mm HDI PCB | ~24 × 11 × 0.8 mm (fits inside ~32 × 14 × 8 mm BTE shell) |
-| **2. Swappable Battery Sled** | **Option A:** Size 13 (or Size 675) zinc-air cell + air-vented door (+ `TPS61099` boost). **Option B:** Varta CP1254 (74 mAh) or 120 mAh Li-ion pouch + charger + protection + 2.10 V buck | 3-pin spring contact (`J1`: `VBAT_IN/VBUS`, `SLED_ID`, `GND`) | Snap-in spine bay |
+| **2. Swappable Battery Sled** | **Option A:** Size 13 (or Size 675) zinc-air cell + air-vented door (+ `TPS61099` boost). **Option B:** Varta CP1254 A4 (70 mAh nominal / 77 mAh typical, 4.30 V charge) or 120 mAh Li-ion pouch + charger + protection + 2.10 V buck | 3-pin spring contact (`J1`: `VBAT_IN/VBUS`, `SLED_ID`, `GND`) | Snap-in spine bay |
 | **3. Detachable RIC Receiver** | `Knowles RAB-32257-000` (50 Ω) in ear-canal dome + twisted micro-cable | 2-pin micro connector (`J2`) at shell nose | Field-replaceable |
 | **4. Acoustic Mic Ports** | Front & rear top/bottom acoustic channels with replaceable mesh/wax filters | 10–12 mm end-fire spacing between `MK1` and `MK2` | Isolated from RIC nose |
 
@@ -68,7 +68,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 ### Runtime Sanity Check (Hearing-Aid Mode, Per Ear)
 - **Size 13 zinc-air** (300 mAh @ 1.4 V, 80% usable = 336.0 mWh) @ 12.0 mW avg: **~28.0 hours** (~2.3 days of 12 h wear)
 - **Size 675 zinc-air** (600 mAh @ 1.4 V, 80% usable = 672.0 mWh) @ 12.0 mW avg: **~56.0 hours** (~4.6 days of 12 h wear)
-- **Varta CP1254 Li-ion** (74 mAh @ 3.7 V, 85% usable = 232.7 mWh) @ 11.74 mW avg: **~19.8 hours**
+- **Varta CP1254 A4 Li-ion** (70 mAh nominal / 77 mAh typical @ 3.7 V, 4.30 V charge, 85% usable = 220.2 mWh nominal / 242.2 mWh typical) @ 11.74 mW avg: **~18.8 hours nominal (~20.6 hours typical)**
 - **120 mAh Li-ion pouch** (120 mAh @ 3.7 V, 85% usable = 377.4 mWh) @ 11.74 mW avg: **~32.2 hours**
 
 ---

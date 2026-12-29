@@ -161,6 +161,6 @@ if (part == "body") {
 } else if (part == "door") {
   sled_zinc_air_13_door(side);
 } else {
-  color(col_silver_inner) sled_zinc_air_13_body(side);
-  color(col_silver_body)  sled_zinc_air_13_door(side);
+  color(col_teal_inner) sled_zinc_air_13_body(side);
+  color(col_teal_body)  sled_zinc_air_13_door(side);
 }

@@ -15,7 +15,7 @@
 side = "R";              // ["R":Right Ear, "L":Left Ear]
 process = "SLA";         // ["SLA":SLA Tough Resin (0.15 mm), "SLS":SLS PA12 Nylon (0.20 mm)]
 sled_type = "zinc13";    // ["zinc13":Size 13 Zinc-Air, "zinc675":Size 675 Zinc-Air, "liion":120mAh Li-ion]
-liion_cell_mode = "pouch"; // ["pouch":18x10x4.5mm Pouch (120mAh), "cp1254":Varta CP1254 Coin (74mAh)]
+liion_cell_mode = "pouch"; // ["pouch":18x10x4.5mm Pouch (120mAh), "cp1254":Varta CP1254 A4 Coin (70mAh nom / 77mAh typ)]
 
 /* [Quality] */
 $fn = 48;
@@ -29,8 +29,8 @@ eps = 0.04;                               // Boolean overlap epsilon (prevents c
 pcb_len   = 24.0;   // Z axis (vertical along spine)
 pcb_wid   = 11.0;   // Y axis (front-to-back)
 pcb_thk   = 0.8;    // X axis (6-layer rigid HDI)
-pcb_top_keepout = 1.6; // +X side (nRF5340, IM73A135, inductors, SW1)
-pcb_bot_keepout = 1.0; // -X side (passives, ESD, test pads)
+pcb_top_keepout = 1.6; // +X side / F.Cu (nRF5340, ADAU1787, inductors, SW1)
+pcb_bot_keepout = 1.0; // -X side / B.Cu (MK1/MK2 IM73A135 mics, J1 sled pads, passives, ESD)
 pcb_z_base = 1.6;   // Bottom edge of PCB above Z = 0 dock plane
 pcb_y_center = -0.2; // Slight rearward offset to give front curve room
 pcb_x_center = -0.2; // PCB center shifted slightly medial so +X has 1.6mm keepout
@@ -55,8 +55,18 @@ screw_head_d   = 2.6 + tol;      // Counterbore diameter on +X face
 screw_head_h   = 1.1;            // Counterbore depth
 screw_pilot_d  = 1.15;           // Self-tapping / M1.4 thread-forming pilot in inner shell
 
+/* [Internal PCB Alignment Pins — H1 / H2 (M1.2, 1.35 mm NPTH, 21.30 mm pitch)] */
+// Matches KiCad H1 (101.35, 109.65) and H2 (122.65, 109.65) along the 24.0 mm PCB axis
+pcb_mount_pos = [
+  [ 0,  3.95,  2.95],  // H1 lower PCB locating pin
+  [ 0,  3.95, 24.25]   // H2 upper PCB locating pin (21.30 mm above H1)
+];
+pcb_pin_d      = 1.20;           // Locating pin OD for 1.35 mm NPTH holes (0.15 mm clearance)
+
 /* [Dual End-Fire MEMS Mic Ports — IM73A135V01] */
-// Exact 11.00 mm center-to-center spacing along upper-rear spine
+// Exact 11.00 mm center-to-center spacing along upper-rear spine (52 deg);
+// internal silicone/printed acoustic ducts couple the straight 11.00 mm B.Cu (-X)
+// PCB mic array (MK1/MK2) to these two spine ports.
 mic1_pos = [0,  1.2, 25.0];      // Front-top acoustic port
 mic_spacing = 11.0;              // Exact end-fire spacing (mm)
 mic_angle = 52;                  // Spine angle from horizontal (deg)
@@ -96,8 +106,8 @@ dock_w_wide    = 5.6;            // Flared dovetail top width inside shell
 dock_key_x     = 1.3;            // Asymmetric X keyway rib (prevents reverse insertion)
 dock_key_w     = 0.9;
 dock_key_h     = 0.8;
-pogo_pitch     = 1.8;            // 3 pins at Y = -1.8, 0, +1.8
-pogo_bore_d    = 1.15;           // Ø1.1mm spring pogo pin bore
+pogo_pitch     = 1.27;           // 3 pins at Y = -1.27, 0, +1.27 (matches PCB J1 P1.27mm)
+pogo_bore_d    = 0.90;           // Ø0.81mm 1.27mm-pitch spring pogo pin bore (0.37mm wall)
 latch_y        = -5.2;           // Rear snap-latch detent position
 
 /* [Battery Cell Real-World Dimensions] */
@@ -124,14 +134,14 @@ li_sled_d      = (liion_cell_mode == "cp1254") ? 14.4 : 13.0;
 li_charge_pitch = 2.54;          // 2-pin recessed magnetic/pogo charge contacts on bottom
 li_magnet_d    = 3.0;            // Ø3x1mm alignment magnet pocket on bottom
 
-/* [Brand Palette — Field-Series Silver & Matte Carbon] */
-col_silver_body   = [0.91, 0.91, 0.90]; // #EFEFEF / #E8E8E6 Anodized Silver
-col_silver_inner  = [0.85, 0.85, 0.84]; // Matte warm grey skin-facing half
-col_silver_accent = [1.00, 0.30, 0.00]; // #FF4D00 Signal Orange
-col_carbon_body   = [0.11, 0.11, 0.13]; // #18191C Matte Carbon
-col_carbon_inner  = [0.08, 0.08, 0.09]; // #0F1012 Anodized Black
-col_carbon_accent = [1.00, 0.27, 0.00]; // #FF4500 Solar Vermilion
-col_carbon_amber  = [1.00, 0.69, 0.00]; // #FFB000 Telemetry Amber
+/* [Brand Palette — Smoky Teal Polycarbonate & Deep Charcoal] */
+col_teal_body       = [0.16, 0.32, 0.33]; // Frosted smoky-teal polycarbonate shell
+col_teal_inner      = [0.09, 0.13, 0.15]; // Deep matte charcoal inner contour (#0B0F12)
+col_teal_accent     = [0.31, 0.82, 0.77]; // #4FD1C5 Seafoam Teal accent
+col_charcoal_body   = [0.08, 0.11, 0.13]; // #0B0F12 Deep Smoky Charcoal
+col_charcoal_inner  = [0.06, 0.08, 0.10]; // Matte obsidian skin-facing half
+col_charcoal_accent = [0.39, 0.89, 0.84]; // #64E3D6 Luminous Teal accent
+col_titanium        = [0.58, 0.61, 0.63]; // Brushed titanium hardware trim
 col_pcb_dark      = [0.08, 0.10, 0.11]; // Matte black solder mask
 col_gold          = [0.86, 0.72, 0.28]; // ENIG / pogo brass
 col_steel         = [0.35, 0.36, 0.38]; // Black-oxide Torx M1.4
@@ -142,30 +152,24 @@ module apply_side(s = side) {
   else children();
 }
 
-/* [Helper: Solisona Standing-Wave Encoder Mark (64x64 grid scaled to size_mm)] */
-// Exact geometry from brand/BRAND-GUIDE.md:
-// - 58x58 outer frame (2px stroke), 90-deg corners
-// - 7 vertical standing-wave bars peaking on bar 4
-// - Baseline datum rail + top encoder index bar
+/* [Helper: Solisona Concentric 64-deg Cardioid Resonance Mark (128x128 SVG scaled to size_mm)] */
+// Exact geometry from brand/svg/solisona-mark-dark.svg:
+// - Outer full ring: R = 52 / 44
+// - Inner 64-deg open cardioid ring: R = 33 / 25.5 (gap -32 deg to +32 deg)
+// - Centre acoustic node: R = 11
 module solisona_mark_2d(size_mm = 5.4) {
-  s = size_mm / 64.0;
-  scale([s, s]) translate([-32, -32]) {
-    // Outer square frame (58x58, 2.6px stroke for crisp 3D print relief)
+  s = size_mm / 104.0;
+  scale([s, s]) {
     difference() {
-      translate([3, 3]) square([58, 58]);
-      translate([5.6, 5.6]) square([52.8, 52.8]);
+      circle(r = 52, $fn = 64);
+      circle(r = 44, $fn = 64);
     }
-    // 7 standing wave bars (y-flipped from SVG top-down into OpenSCAD +Y up)
-    // Heights symmetric around bar 4
-    bar_h = [11, 18, 26, 33, 26, 18, 11];
-    for (i = [0 : 6]) {
-      bx = 10.5 + i * 6.5;
-      translate([bx, 15]) square([4.0, bar_h[i]]);
+    difference() {
+      circle(r = 33, $fn = 64);
+      circle(r = 25.5, $fn = 64);
+      polygon([[0, 0], [42, 42 * tan(32)], [42, -42 * tan(32)]]);
     }
-    // Baseline datum rail
-    translate([10.5, 10]) square([43.0, 2.2]);
-    // Top encoder index bar
-    translate([28.0, 53.5]) square([8.0, 3.6]);
+    circle(r = 11, $fn = 48);
   }
 }
 

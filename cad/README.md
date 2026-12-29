@@ -10,7 +10,7 @@ Parametric OpenSCAD mechanical design for the **Solisona Stage 2 Wearable (Rev A
 
 | Smoky Teal (L & R Pair) | Deep Smoky Teal (L & R Pair) |
 | :---: | :---: |
-| ![Smoky Teal Hero](renders/hero_field_series_silver.png) | ![Deep Smoky Teal Hero](renders/hero_matte_carbon.png) |
+| ![Smoky Teal Hero](renders/hero_smoky_teal.png) | ![Deep Smoky Teal Hero](renders/hero_deep_charcoal.png) |
 
 | Exploded Internal Assembly (Rev A.2 PCB + Dock) | All 3 Swappable Battery Sleds |
 | :---: | :---: |
@@ -18,7 +18,7 @@ Parametric OpenSCAD mechanical design for the **Solisona Stage 2 Wearable (Rev A
 
 *Technical 4-angle orthographic inspection sheet:* [renders/orthographic_views.png](renders/orthographic_views.png)
 
-Regenerate all studio renders from the repository root with `blender -b -P cad/render_studio.py`. The two hero renders retain their original filenames for compatibility.
+Regenerate all studio renders from the repository root with `blender -b -P cad/render_studio.py`.
 
 ---
 
@@ -35,15 +35,15 @@ All parts are parameterized in [`params.scad`](params.scad) in millimeters (mm) 
 
 ### Ergonomic & Structural Specs
 - **Skin-facing inner contour (`-X`):** Smooth spherical quarter-fillet (`R = 2.10 mm`) across the entire medial perimeter — zero sharp edges touching the pinna or mastoid.
-- **Outer industrial face (`+X`):** Crisp flat anodized-style facet framed by a `0.65 mm` 45° bevel chamfer, recessed Solisona standing-wave encoder mark (`5.4 × 5.4 mm × 0.35 mm` deep, exact `64×64` grid from `brand/BRAND-GUIDE.md`), recessed `R`/`L` side indicator, and 2 recessed M1.4 Torx screw counterbores.
-- **Internal PCB cavity:** Sized for the `24.0 × 11.0 × 0.8 mm` rigid 6-layer HDI PCB plus `1.6 mm` top (`+X`) and `1.0 mm` bottom (`-X`) component keepout clearances, internal alignment rails, and two M1.4 pass-through screw bosses.
+- **Outer industrial face (`+X`):** Crisp flat anodized-style facet framed by a `0.65 mm` 45° bevel chamfer, recessed Solisona concentric 64° cardioid resonance mark (`5.4 mm` OD × `0.35 mm` deep, exact geometry from `brand/svg/solisona-mark-dark.svg`), recessed `R`/`L` side indicator, and 2 recessed M1.4 Torx screw counterbores.
+- **Internal PCB cavity:** Sized for the `24.0 × 11.0 × 0.8 mm` rigid 6-layer HDI PCB plus `1.6 mm` top (`+X`) and `1.0 mm` bottom (`-X`) component keepout clearances, internal alignment rails, two M1.4 shell-closure screw bosses (`18.40 mm` apart at `(Y=3.4, Z=4.4)` and `(Y=3.0, Z=22.8)`), and two dedicated `Ø1.20 mm` PCB retention pins (`21.30 mm` apart at `(Y=3.95, Z=2.95)` and `(Y=3.95, Z=24.25)`) matching KiCad `H1`/`H2` (`1.35 mm` NPTH).
 - **Wall thickness:** `1.15 mm` minimum structural wall (`1.4–2.1 mm` nominal across outer/inner faces).
 - **Acoustic & hardware openings:**
-  - **Dual end-fire MEMS mic ports (`MK1`, `MK2` — `IM73A135V01`):** Exact `11.00 mm` center-to-center spacing along the upper-rear spine; `Ø1.2 mm` acoustic bores with `Ø2.6 × 0.55 mm` recessed hydrophobic wax-guard / mesh seats.
+  - **Dual end-fire MEMS mic ports (`MK1`, `MK2` — `IM73A135V01`):** Exact `11.00 mm` center-to-center spacing along the upper-rear spine (`52°`); `Ø1.2 mm` acoustic bores with `Ø2.6 × 0.55 mm` recessed hydrophobic wax-guard / mesh seats, coupled via internal acoustic channels to `MK1`/`MK2` mounted on the PCB `B.Cu` (`-X`) side.
   - **Tactile multi-function rocker (`SW1` — Omron `B3U-1000P`):** Rear-spine captive accent button with 3 tactile grip micro-ridges for blind thumb location.
   - **Status LED light-pipe (`D1` / `Q2`):** `Ø1.0 mm` pinhole with `Ø1.6 mm` chamfered bezel on the upper-rear spine.
   - **Detachable RIC exit (`J2` — Knowles `RAB-32257-000`):** Upper-front nose socket angled `-32°` over the pinna with keyed `3.0 × 3.8 mm` boot relief.
-  - **Modular bottom dock (`J1` — `BATT+`, `GND`, `SLED_ID`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and 3-pin `1.8 mm` pitch spring pogo-pin bores.
+  - **Modular bottom dock (`J1` — `BATT+`, `GND`, `SLED_ID`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and 3-pin `1.27 mm` pitch spring pogo-pin bores (`Ø0.90 mm`, matching Rev A.2 PCB `J1` `Solisona_Sled_3Pin_SMD_P1.27mm`).
 
 ---
 
@@ -55,7 +55,7 @@ Select the tolerance preset in `params.scad` before exporting:
 
 | Process | Recommended Material | Layer Height | Orientation & Supports |
 | --- | --- | :---: | --- |
-| **SLA Resin** (prototyping) | Tough / ABS-like matte grey or black resin (Signal Orange dyed/painted rocker) | `0.025–0.05 mm` | Angle `30–45°` with supports on the internal cavity / split seam only; keep `+X` engraved face and `-X` skin contour support-free. |
+| **SLA Resin** (prototyping) | Translucent smoky-teal or matte charcoal tough resin (seafoam-teal dyed/painted rocker) | `0.025–0.05 mm` | Angle `30–45°` with supports on the internal cavity / split seam only; keep `+X` engraved face and `-X` skin contour support-free. |
 | **SLA Biocompatible** (wear testing) | Formlabs BioMed Clear / BioMed Black (ISO 10993) | `0.05 mm` | Same `30–45°` orientation; full UV post-cure + IPA wash per manufacturer IFU. |
 | **SLS / MJF** (durable daily shell) | PA12 Nylon (bead-blasted or vapor-smoothed, dyed matte black or natural silver-grey) | `0.10 mm` | Self-supporting powder bed; blow out `Ø1.0–1.2 mm` mic/LED/pogo bores thoroughly during depowdering. |
 
@@ -66,7 +66,7 @@ Select the tolerance preset in `params.scad` before exporting:
 | Item | Specification | Qty | Purpose |
 | --- | --- | :---: | --- |
 | Micro-screws | **M1.4 × 5 mm** Torx T4 pan/cheese head (black-oxide or stainless) | 2 (+1 for Li-ion sled) | Glue-free split-shell & Li-ion cap closure |
-| Pogo pins (`J1`) | `Ø0.9–1.0 mm` spring-loaded brass/gold pogo pins, `1.8 mm` pitch (e.g. Mill-Max 0906 / 0908 series) | 3 | Modular dock `BATT+`, `GND`, `SLED_ID` |
+| Pogo pins (`J1`) | `Ø0.81 mm` spring-loaded brass/gold pogo pins, `1.27 mm` pitch (e.g. Mill-Max 0906 / 854 series) | 3 | Modular dock `BATT+`, `GND`, `SLED_ID` |
 | Battery door hinge pin | `Ø1.1–1.2 mm × 7.5 mm` stainless dowel pin (or 1.15 mm brass rod) | 1 (per Zinc-Air sled) | Size 13 / Size 675 swing-out door pivot |
 | Acoustic mesh | `Ø2.5 mm` hydrophobic ePTFE acoustic mesh / wax guard (Saati Acoustex / Gore) | 2 | Recessed `MK1` / `MK2` mic port protection |
 | Light-pipe | `Ø1.0 mm × 3.0 mm` clear PMMA / acrylic optical rod | 1 | `D1` status LED pin-dot indicator |
@@ -84,7 +84,7 @@ All 11 exported STLs were compiled with **OpenSCAD 2026.01.02 (Manifold backend)
 - `sled_zinc_air_13.scad` — Size 13 (PR48, `Ø7.9 × 5.4 mm`) sled body & hinged swing-out door with 4 air-intake micro-vents.
 - `sled_zinc_air_675.scad` — Size 675 (PR44, `Ø11.6 × 5.4 mm`) high-capacity sled body & swing-out door with 5 air-intake micro-vents.
 - `sled_liion_120mah.scad` — Rechargeable 120 mAh Li-ion pouch (`18 × 10 × 4.5 mm`) / Varta CP1254 coin sled with bottom magnetic/pogo charge dock & serviceable cap.
-- `assembly.scad` — Full assembly viewer (`assembled`, `exploded`, `sleds_compare`) in `silver` and `carbon` themes.
+- `assembly.scad` — Full assembly viewer (`assembled`, `exploded`, `sleds_compare`) in `smoky_teal` and `deep_charcoal` themes.
 
 ### Watertight STLs (`cad/stl/`)
 

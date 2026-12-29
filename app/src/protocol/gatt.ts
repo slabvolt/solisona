@@ -542,6 +542,20 @@ export function encodeStreamBlend(s: StreamBlendWire): Uint8Array {
   return appendCrc(b);
 }
 
+/**
+ * BLE write-safe encoder for 0x0007 (docs/ble-gatt-spec.md §3.8):
+ * zeroes read-only telemetry fields (flags bits 1-2, active_type, applied_stream_pct).
+ */
+export function encodeStreamBlendWrite(s: StreamBlendWire): Uint8Array {
+  return encodeStreamBlend({
+    ...s,
+    streamDetected: false,
+    micsDucked: false,
+    activeType: 0,
+    appliedStreamPct: 0,
+  });
+}
+
 export function decodeStreamBlend(value: Uint8Array): StreamBlendWire {
   const v = expectLength(value, BLEND_PACKET_BYTES, "0x0007 stream blend");
   const ver = v.getUint8(0);
@@ -642,6 +656,20 @@ export function encodeComfort(c: ComfortWire): Uint8Array {
     (c.diagRecordingActive ? 8 : 0);
   v.setUint16(8, 0, true);
   return appendCrc(b);
+}
+
+/**
+ * BLE write-safe encoder for 0x0008 (docs/ble-gatt-spec.md §3.9):
+ * zeroes the read-only status byte (byte 7).
+ */
+export function encodeComfortWrite(c: ComfortWire): Uint8Array {
+  return encodeComfort({
+    ...c,
+    windDetected: false,
+    ownVoiceDetected: false,
+    maskerPlaying: false,
+    diagRecordingActive: false,
+  });
 }
 
 export function decodeComfort(value: Uint8Array): ComfortWire {

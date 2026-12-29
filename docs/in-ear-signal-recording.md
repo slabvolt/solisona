@@ -199,7 +199,7 @@ Baseline runtimes are the Rev A.2 hearing-aid figures in [hardware-wearable-revA
 | --- | --- | --- | --- | --- |
 | Size 13 zinc-air | 336 mWh | ~28.0 h | ~7.5 h | ~73% |
 | Size 675 zinc-air | 672 mWh | ~56.0 h | ~15.0 h | ~73% |
-| Varta CP1254 A4 Li-ion | 232.7 mWh (74 mAh planning figure used in Rev A.2) | ~19.8 h | ~5.2 h | ~74% |
+| Varta CP1254 A4 Li-ion | 220.2 mWh nominal (70 mAh nom / 77 mAh typ @ 3.7 V, 4.30 V charge) | ~18.8 h | ~4.9 h | ~74% |
 | 120 mAh Li-ion pouch | 377.4 mWh | ~32.2 h | ~8.4 h | ~74% |
 
 What this means:

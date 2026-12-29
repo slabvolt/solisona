@@ -13,7 +13,7 @@ Accepted
 Moving Solisona from Stage 1 bench prototyping to Stage 2 (`hardware/wearable-revA/`) requires locking three physical hardware decisions that strongly affect shell size, assembly cost, RF performance, and repairability:
 
 1. How the electronics are partitioned across the BTE/RIC shell so the battery sled and receiver stay field-replaceable.
-2. Which `nRF5340` package to use on Rev A: `QKAA` (aQFN-94, 7.0 × 7.0 mm, 0.4 mm pitch) vs `CLAA` (WLCSP-95, 3.6 × 3.5 mm, 0.35 mm pitch).
+2. Which `nRF5340` package to use on Rev A: `QKAA` (aQFN-94, 7.0 × 7.0 mm, 0.4 mm pitch) vs `CLAA` (WLCSP-95, 4.4 × 4.0 mm, 0.35 mm pitch).
 3. What PCB layer count and via technology can reliably break out the 42-ball 0.35 mm pitch `ADAU1787` WLCSP while providing a controlled 50 Ω 2.4 GHz RF feed and low-noise analog audio.
 
 Datasheet verification during schematic capture also revealed two circuit-level constraints:
@@ -41,7 +41,7 @@ Datasheet verification during schematic capture also revealed two circuit-level 
 
 ## Alternatives considered
 
-### `nRF5340-CLAA` (WLCSP-95, 3.6 × 3.5 mm) on Rev A
+### `nRF5340-CLAA` (WLCSP-95, 4.4 × 4.0 mm) on Rev A
 - Pros: saves ~36 mm² of board area; enables a sleeker shell.
 - Cons: adds a second 0.35 mm pitch WLCSP with 95 balls (far higher assembly risk and harder bring-up probing), requires finer escape routing across more layers, and lacks the robust central ground slug of the aQFN-94.
 - Rejected for Rev A; kept as the Rev B shrink path once firmware and RF performance are proven.

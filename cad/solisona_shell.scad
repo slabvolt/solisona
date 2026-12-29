@@ -161,6 +161,12 @@ module internal_bosses_and_rails() {
     translate([pcb_x_center - pcb_thk/2 - 0.7,  4.8, z_rail])
       cube([1.4, 1.4, 3.0], center = true);
   }
+  // Dedicated Ø1.20 mm PCB alignment/retention pins matching KiCad H1/H2 (21.30 mm pitch)
+  for (mp = pcb_mount_pos) {
+    translate([pcb_x_center + pcb_thk/2 + 0.35, mp[1], mp[2]])
+      rotate([0, -90, 0])
+        cylinder(d = pcb_pin_d, h = shell_w/2 - 0.6);
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -172,7 +178,7 @@ module outer_face_engravings(s = side) {
   depth  = 0.35;
   sx = (s == "L") ? -1 : 1;
 
-  // 1. Solisona Standing-Wave Encoder Mark (exact 64x64 grid scaled to 5.4 mm)
+  // 1. Solisona Concentric 64-deg Cardioid Resonance Mark (5.4 mm OD)
   translate([sx * (face_x - depth), -0.4, 13.8])
     rotate([90, 0, sx > 0 ? 90 : -90])
       linear_extrude(height = depth + 0.4)
@@ -329,11 +335,11 @@ module revA2_pcb_reference(s = side) {
     difference() {
       translate([pcb_x_center, pcb_y_center, pcb_z_base + pcb_len/2])
         cube([pcb_thk, pcb_wid, pcb_len], center = true);
-      // 2x M1.4 mounting holes matching shell bosses
-      for (sp = screw_pos) {
-        translate([0, sp[1], sp[2]])
+      // 2x M1.2 (1.35 mm NPTH) mounting holes H1/H2 at 21.30 mm pitch
+      for (mp = pcb_mount_pos) {
+        translate([0, mp[1], mp[2]])
           rotate([0, 90, 0])
-            cylinder(d = 1.6, h = 6, center = true);
+            cylinder(d = 1.35, h = 6, center = true);
       }
     }
 
@@ -347,10 +353,11 @@ module revA2_pcb_reference(s = side) {
     color([0.22, 0.23, 0.26])
       translate([top_x + 0.25, 0.5, 7.5])
         cube([0.5, 2.3, 2.7], center = true);
-    // MK1, MK2: Dual Infineon IM73A135V01 MEMS mics (4.0 x 3.0 x 1.2 mm)
+    // MK1, MK2: Dual Infineon IM73A135V01 MEMS mics on B.Cu (-X side, 11.00 mm straight array)
+    bot_x = pcb_x_center - pcb_thk/2;
     color(col_gold) {
-      translate([top_x + 0.6,  0.8, 22.8]) cube([1.2, 3.0, 4.0], center = true);
-      translate([top_x + 0.6, -3.5, 16.5]) cube([1.2, 3.0, 4.0], center = true);
+      translate([bot_x - 0.5, -1.5, 19.1]) cube([1.0, 3.0, 4.0], center = true);
+      translate([bot_x - 0.5, -1.5,  8.1]) cube([1.0, 3.0, 4.0], center = true);
     }
     // AE1: 2.45 GHz Johanson ceramic chip antenna (3.2 x 1.6 x 1.1 mm)
     color([0.82, 0.78, 0.70])
@@ -381,7 +388,7 @@ if (part == "outer") {
 } else if (part == "pcb") {
   revA2_pcb_reference(side);
 } else {
-  color(col_silver_body)   solisona_shell_outer(side);
-  color(col_silver_inner)  solisona_shell_inner(side);
-  color(col_silver_accent) solisona_rocker_button(side);
+  color(col_teal_body)   solisona_shell_outer(side);
+  color(col_teal_inner)  solisona_shell_inner(side);
+  color(col_teal_accent) solisona_rocker_button(side);
 }

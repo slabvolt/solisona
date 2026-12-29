@@ -6,7 +6,7 @@
  *   ARM | MUTE                              -> output arm / SafeMute
  *   PROG <0..3>                             -> Quiet, Restaurant, Music, Calls/Stream
  *   BEAM <omni|cardioid> | FB <0|1>         -> beamformer & adaptive feedback notch
- *   VOL [L|R|BOTH] <db>                     -> volume trim (-24..+12 dB)
+ *   VOL [L|R|BOTH] <db>                     -> volume trim (-20..+10 dB)
  *   TONE <bass> <speech> <treble>           -> 3-band tone tilt (-6..+6 dB)
  *   FIT_STAGE <276-hex>                     -> 138-byte GATT 0x0004 WDRC table + CRC-16
  *   FIT_COMMIT <left|right> <table_id>      -> atomic lock-free commit

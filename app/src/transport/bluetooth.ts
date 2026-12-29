@@ -15,12 +15,12 @@ import {
   decodeStatus,
   decodeStreamBlend,
   decodeSync,
-  encodeComfort,
+  encodeComfortWrite,
   encodeControl,
   encodeFittingTable,
   encodeMpoWrite,
   encodeRawStream,
-  encodeStreamBlend,
+  encodeStreamBlendWrite,
   FittingOp,
   Opcode,
   RawStreamSource,
@@ -252,7 +252,7 @@ export class BluetoothTransport implements Transport {
   }
 
   async setStreamBlend(blend: StreamBlendWire): Promise<StreamBlendWire> {
-    const bytes = encodeStreamBlend(blend);
+    const bytes = encodeStreamBlendWrite(blend);
     let readback = blend;
     for (const link of this.targets()) {
       await this.write(link, "blend", "0x0007", bytes);
@@ -265,7 +265,7 @@ export class BluetoothTransport implements Transport {
   }
 
   async setComfort(comfort: ComfortWire): Promise<ComfortWire> {
-    const bytes = encodeComfort(comfort);
+    const bytes = encodeComfortWrite(comfort);
     let readback = comfort;
     for (const link of this.targets()) {
       await this.write(link, "comfort", "0x0008", bytes);

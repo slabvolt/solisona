@@ -285,7 +285,7 @@ def render_hero(theme="silver"):
     add_screws(m["titanium"], offset_mm=(0, -8, 0))
 
     setup_camera(scene, loc_mm=(122, -84, 34), target_mm=(-2, 2, 8.5), lens=75, res=(1600, 1100))
-    save(scene, "hero_matte_carbon.png" if darker else "hero_field_series_silver.png")
+    save(scene, "hero_deep_charcoal.png" if darker else "hero_smoky_teal.png")
 
 
 def render_exploded():

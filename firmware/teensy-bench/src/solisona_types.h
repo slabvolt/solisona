@@ -24,8 +24,8 @@ constexpr float kMinMpoDbSpl = 60.0f;
 constexpr float kDefaultMpoDbSpl = 100.0f;
 constexpr float kMaxMpoDbSpl = 110.0f;  // Hard firmware maximum, never exceeded.
 
-constexpr float kMinVolumeDb = -24.0f;
-constexpr float kMaxVolumeDb = 12.0f;
+constexpr float kMinVolumeDb = -20.0f;
+constexpr float kMaxVolumeDb = 10.0f;
 constexpr float kMinToneDb = -6.0f;
 constexpr float kMaxToneDb = 6.0f;
 constexpr float kMinCalOffsetDb = -30.0f;
@@ -197,11 +197,11 @@ inline EarFitting make_default_fitting(uint16_t table_id = 1) {
   f.table_id = table_id;
   f.expansion_threshold_db_spl = 40.0f;
   f.loaded = true;
-  // Mild sloping high-frequency loss defaults
-  constexpr float g50[kBandCount] = {2.0f, 4.0f, 8.0f, 14.0f, 18.0f, 22.0f, 24.0f, 22.0f};
-  constexpr float g65[kBandCount] = {1.0f, 2.5f, 5.0f, 10.0f, 13.0f, 16.0f, 17.5f, 16.0f};
-  constexpr float g80[kBandCount] = {0.0f, 1.0f, 2.0f, 6.0f, 8.0f, 10.0f, 11.0f, 10.0f};
-  constexpr float cr[kBandCount]  = {1.1f, 1.2f, 1.3f, 1.6f, 1.8f, 2.0f, 2.1f, 2.0f};
+  // Mild sloping high-frequency loss defaults (exact match to sim/dsp/output/fitting.json left ear)
+  constexpr float g50[kBandCount] = {3.75f, 4.82f, 16.11f, 18.41f, 21.45f, 25.30f, 27.17f, 29.01f};
+  constexpr float g65[kBandCount] = {0.00f, 0.20f, 10.75f, 11.85f, 13.95f, 17.05f, 18.60f, 20.15f};
+  constexpr float g80[kBandCount] = {0.00f, 0.00f,  5.39f,  5.29f,  6.45f,  8.80f, 10.03f, 11.29f};
+  constexpr float cr[kBandCount]  = {1.33f, 1.44f,  1.56f,  1.78f,  2.00f,  2.22f,  2.33f,  2.44f};
   for (size_t i = 0; i < kBandCount; ++i) {
     f.bands[i] = BandFit{
         g50[i],
@@ -322,8 +322,9 @@ inline uint8_t decode_fitting_packet(const uint8_t in[kFittingPacketBytes],
     if (b.band_mpo_db_spl < kMinMpoDbSpl || b.gain_soft_db < -20.0f || b.gain_soft_db > 60.0f ||
         b.gain_conv_db < -20.0f || b.gain_conv_db > 60.0f ||
         b.gain_loud_db < -20.0f || b.gain_loud_db > 60.0f ||
-        b.compression_ratio < 1.0f || b.compression_ratio > 10.0f ||
-        b.attack_ms < 0.5f || b.release_ms < 5.0f) {
+        b.compression_ratio < 1.0f || b.compression_ratio > 4.0f ||
+        b.attack_ms < 0.1f || b.attack_ms > 100.0f ||
+        b.release_ms < 1.0f || b.release_ms > 2000.0f) {
       return kErrOutOfRange;
     }
   }

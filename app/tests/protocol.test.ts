@@ -19,7 +19,9 @@ import {
   decodeComfort,
   decodeStreamBlend,
   encodeComfort,
+  encodeComfortWrite,
   encodeStreamBlend,
+  encodeStreamBlendWrite,
   solisonaUuid,
   UUID,
 } from "../src/protocol/gatt";
@@ -345,6 +347,47 @@ describe("0x0007 Mic/Stream Blend Mixer (20 B) and 0x0008 Comfort Features (12 B
     badCrc[3] ^= 0x01;
     expect(() => decodeComfort(badCrc)).toThrow(/CRC/i);
     expect(() => encodeComfort({ ...DEFAULT_COMFORT, maskerLevel: 105 })).toThrow(/out of range/i);
+  });
+
+  it("zeroes Write: 0 telemetry bits on BLE write encoders for 0x0007 and 0x0008", () => {
+    const blendWrite = encodeStreamBlendWrite({
+      ...DEFAULT_STREAM_BLEND,
+      mode: 1,
+      blendPct: 60,
+      autoDuck: true,
+      streamDetected: true,
+      micsDucked: true,
+      activeType: 2,
+      appliedStreamPct: 60,
+    });
+    expect(blendWrite[3]).toBe(1); // only bit 0 (autoDuck) set; bits 1-2 masked to 0
+    expect(blendWrite[14]).toBe(0); // active_type Write: 0
+    expect(blendWrite[15]).toBe(0); // applied_stream_pct Write: 0
+    const decodedBlend = decodeStreamBlend(blendWrite);
+    expect(decodedBlend.autoDuck).toBe(true);
+    expect(decodedBlend.streamDetected).toBe(false);
+    expect(decodedBlend.micsDucked).toBe(false);
+    expect(decodedBlend.activeType).toBe(0);
+    expect(decodedBlend.appliedStreamPct).toBe(0);
+
+    const comfortWrite = encodeComfortWrite({
+      ...DEFAULT_COMFORT,
+      windMode: true,
+      ownVoice: true,
+      maskerMode: 2,
+      maskerLevel: 35,
+      windDetected: true,
+      ownVoiceDetected: true,
+      maskerPlaying: true,
+      diagRecordingActive: true,
+    });
+    expect(comfortWrite[7]).toBe(0); // status byte Write: 0
+    const decodedComfort = decodeComfort(comfortWrite);
+    expect(decodedComfort.windMode).toBe(true);
+    expect(decodedComfort.windDetected).toBe(false);
+    expect(decodedComfort.ownVoiceDetected).toBe(false);
+    expect(decodedComfort.maskerPlaying).toBe(false);
+    expect(decodedComfort.diagRecordingActive).toBe(false);
   });
 
   it("maps 0x0006 §3.11 diagnostic recording sources to 1/2/3 channels", () => {

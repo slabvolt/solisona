@@ -47,14 +47,16 @@ Line-delimited (`\n`), case-insensitive command verbs. Every command returns `OK
 | `PROG <0..3>` | Select program: `0` Quiet (omni), `1` Restaurant (cardioid), `2` Music (omni, feedback notch off), `3` Calls/Stream (cardioid). |
 | `BEAM <omni\|cardioid>` | Override beamformer mode directly. |
 | `FB <0\|1>` | Toggle adaptive feedback notch. |
-| `VOL [L\|R\|BOTH] <db>` | Set volume trim (`-24.0..+12.0 dB`). |
+| `VOL [L\|R\|BOTH] <db>` | Set volume trim (`-20.0..+10.0 dB`). |
 | `TONE <bass> <speech> <treble>` | Set 3-band tone tilt (`-6.0..+6.0 dB`). |
 | `FIT_STAGE <276-hex>` | Stage a 138-byte GATT `0x0004` 8-band WDRC fitting packet with little-endian CRC-16/CCITT-FALSE verification. |
 | `FIT_COMMIT <left\|right> <table_id>` | Atomically commit the staged fitting table to the DSP snapshot. |
 | `FIT_READ <left\|right>` | Read back the active 138-byte GATT `0x0004` fitting packet as 276 hex chars with CRC-16. |
 | `MPO_REQ [left\|right\|both] <db>` | Lower MPO immediately, or return `OK MPO_PENDING ... token=<HEX4>` when raising. Rejects `> 110.0 dB SPL` with `ERR 0x80`. |
 | `MPO_CONFIRM <HEX4>` | Complete a pending two-step MPO raise using the issued 16-bit token. |
-| `LOG` / `STOP` | Start / stop raw 16-bit mono WAV recording to the Teensy 4.1 onboard microSD slot. |
+| `BLEND <mode> <pct> <duck> <duck_db> <rel_ms> <att_ms> <rc> <rm> <rn>` | Configure Mic/Stream Blend (`0x0007`): mode `0..2`, blend `0..100%`, auto-duck `0\|1`, duck `0..12 dB`, release `100..500 ms`, attack `5..200 ms`, call/media/notification rules `0..4`. |
+| `COMFORT <wind> <ov> <off\|pink\|brown> <mlev> <td> <tt>` | Configure Comfort DSP (`0x0008`): wind mode `0\|1`, own-voice `0\|1`, pre-MPO tinnitus masker, masker level `0..100`, double-tap `0..1`, triple-tap `0..3`. |
+| `LOG [diag_3ch\|raw_front\|raw_rear\|post_mpo\|front_post]` / `STOP` | Start / stop lock-free 16-bit PCM WAV logging to microSD (default `diag_3ch`: time-aligned 3-ch `[Raw Front \| Raw Rear \| Exact Post-MPO Speaker Feed]`). |
 
 ---
 

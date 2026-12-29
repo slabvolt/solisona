@@ -159,6 +159,6 @@ if (part == "body") {
 } else if (part == "cap") {
   sled_liion_120mah_cap(side);
 } else {
-  color(col_silver_inner) sled_liion_120mah_body(side);
-  color(col_silver_body)  sled_liion_120mah_cap(side);
+  color(col_teal_inner) sled_liion_120mah_body(side);
+  color(col_teal_body)  sled_liion_120mah_cap(side);
 }

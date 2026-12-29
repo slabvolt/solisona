@@ -43,8 +43,8 @@ The ear-safety notice is shown on first launch and stays in a strip under the to
 All three live in `src/transport/` behind one `Transport` interface.
 
 - **Demo simulator** (`demo.ts`), the default. A simulated binaural pair: left on a zinc-air Size 13 sled, right on a Li-ion sled. Every command is encoded into the real GATT byte layout with CRC-16 and decoded again by the simulated ear, so the codec runs end to end without hardware. Telemetry updates about 8 times a second. The Device screen has a demo-only button that simulates a passed IEC 711 calibration so arming can be tried.
-- **Web Serial** (`serial.ts`) for the Stage 1 Teensy 4.1 bench at 115200 baud. Sends `arm`, `mute`, `log`, `stop` and `?`, and parses the once-a-second status line (`out=`, `peakL=`, `peakR=`, `ceil=`, `log=`, `cpu=`, `mem=`). The sketch has no preset, volume, fitting or MPO commands yet, so those controls are disabled on this link, as the design doc says.
-- **Web Bluetooth** (`bluetooth.ts`) for the Solisona Control Service `557397ea-0000-463c-8dcf-d3ef99a1577e`, characteristics `0x0001` to `0x0006`. Subscribes to status, sync and raw-stream notifications, writes control commands, and does the MPO read, write and readback with the confirmation token. Fitting tables go through stage, commit and readback. Connect the left ear first, then use "Connect other ear".
+- **Web Serial** (`serial.ts`) for the Stage 1 Teensy 4.1 bench at 115200 baud. Supports `STATUS`, `ARM`, `MUTE`, `PROG`, `BEAM`, `FB`, `VOL`, `TONE`, `FIT_STAGE`/`FIT_COMMIT`/`FIT_READ`, two-step `MPO_REQ`/`MPO_CONFIRM`, `CAL_SET`/`CAL_CLEAR`, `BLEND`, `COMFORT`, and `LOG [source]`/`STOP`.
+- **Web Bluetooth** (`bluetooth.ts`) for the Solisona Control Service `557397ea-0000-463c-8dcf-d3ef99a1577e`, characteristics `0x0001` to `0x0008`. Subscribes to status, sync and raw-stream notifications, writes control, blend, and comfort commands (with `Write: 0` telemetry bits masked), and does the MPO read, write and readback with the confirmation token. Fitting tables go through stage, commit and readback. Connect the left ear first, then use "Connect other ear".
 
 ## Protocol codec
 
@@ -55,7 +55,9 @@ All three live in `src/transport/` behind one `Transport` interface.
 - `0x0003` MPO ceiling, 10-byte write and 12-byte read
 - `0x0004` 8-band WDRC fitting table, 138 bytes (6-byte header, 8 x 16-byte band records, expansion threshold, CRC)
 - `0x0005` binaural sync, 12 bytes
-- `0x0006` raw stream control, 16 bytes
+- `0x0006` raw stream control, 16 bytes (1/2/3-ch recording sources: `raw_front`, `post_mpo`, `front_post`, `diag_3ch`)
+- `0x0007` stream blend, 20 bytes (Ambient / Blend 0–100% + auto-duck / Stream Focus, per-type rules, CRC-16)
+- `0x0008` comfort features, 12 bytes (wind reduction, own-voice, pre-MPO pink/brown tinnitus masker, tap actions, CRC-16)
 
 ## Fitting and files
 

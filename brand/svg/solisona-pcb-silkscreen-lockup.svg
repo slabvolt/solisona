@@ -1,26 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 64" width="290" height="64" role="img" aria-label="Solisona PCB Silkscreen Lockup">
-  <title>Solisona PCB Silkscreen Lockup (1-bit Vector, F.SilkS)</title>
-  <g>
-  <path fill="#FFFFFF" fill-rule="evenodd" d="M2 2 H62 V62 H2 Z M4.5 4.5 V59.5 H59.5 V4.5 Z"/>
-  <path fill="#FFFFFF" d="M4.5 9 H9 V4.5 H11 V11 H4.5 Z M53 4.5 H55 V9 H59.5 V11 H53 Z M4.5 53 H11 V59.5 H9 V55 H4.5 Z M53 53 H59.5 V55 H55 V59.5 H53 Z"/>
-  <rect x="28" y="6.5" width="8" height="3.5" fill="#FFFFFF"/>
-  <rect x="10.5" y="39" width="4" height="10" fill="#FFFFFF"/>
-  <rect x="17" y="31" width="4" height="18" fill="#FFFFFF"/>
-  <rect x="23.5" y="22" width="4" height="27" fill="#FFFFFF"/>
-  <rect x="30" y="14" width="4" height="35" fill="#FFFFFF"/>
-  <rect x="36.5" y="22" width="4" height="27" fill="#FFFFFF"/>
-  <rect x="43" y="31" width="4" height="18" fill="#FFFFFF"/>
-  <rect x="49.5" y="39" width="4" height="10" fill="#FFFFFF"/>
-  <rect x="10.5" y="52" width="43" height="2.2" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 100" width="36mm" height="7.8mm" fill="none">
+  <g transform="translate(8, 8) scale(0.65625)">
+    <path d="M 12 64 A 52 52 0 1 0 116 64 A 52 52 0 1 0 12 64 Z M 20 64 A 44 44 0 1 1 108 64 A 44 44 0 1 1 20 64 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+    <path d="M 91.986 81.487 A 33 33 0 1 1 91.986 46.513 L 85.625 50.487 A 25.5 25.5 0 1 0 85.625 77.513 Z" fill="#FFFFFF"/>
+    <path d="M 53 64 A 11 11 0 1 0 75 64 A 11 11 0 1 0 53 64 Z" fill="#FFFFFF"/>
   </g>
-  <g>
-    <path fill="#FFFFFF" d="M80 17 H100 V21.2 H84.2 V29.9 H100 V47 H80 V42.8 H95.8 V34.1 H80 Z"/>
-    <path fill="#FFFFFF" fill-rule="evenodd" d="M107 17 H127 V47 H107 Z M111.2 21.2 V42.8 H122.8 V21.2 Z"/>
-    <path fill="#FFFFFF" d="M134 17 H138.2 V42.8 H152 V47 H134 Z"/>
-    <rect x="159" y="17" width="4.4" height="30" fill="#FFFFFF"/>
-    <path fill="#FFFFFF" d="M171 17 H191 V21.2 H175.2 V29.9 H191 V47 H171 V42.8 H186.8 V34.1 H171 Z"/>
-    <path fill="#FFFFFF" fill-rule="evenodd" d="M198 17 H218 V47 H198 Z M202.2 21.2 V42.8 H213.8 V21.2 Z"/>
-    <path fill="#FFFFFF" d="M225 17 H229.4 L241.6 38.5 V17 H246 V47 H241.6 L229.4 25.5 V47 H225 Z"/>
-    <path fill="#FFFFFF" fill-rule="evenodd" d="M253 47 L261.2 17 H266.8 L275 47 H270.4 L268.5 39.8 H259.5 L257.6 47 Z M260.6 35.6 H267.4 L264 22.8 Z"/>
-  </g>
+  <path d="M 114 31 H 140 V 36.5 H 114 Z M 114 31 H 119.5 V 52.75 H 114 Z M 114 47.25 H 140 V 52.75 H 114 Z M 134.5 47.25 H 140 V 69 H 134.5 Z M 114 63.5 H 140 V 69 H 114 Z M 154 31 H 180 V 36.5 H 154 Z M 154 63.5 H 180 V 69 H 154 Z M 154 31 H 159.5 V 69 H 154 Z M 174.5 31 H 180 V 69 H 174.5 Z M 194 31 H 199.5 V 69 H 194 Z M 194 63.5 H 220 V 69 H 194 Z M 242 31 H 247.5 V 69 H 242 Z M 264 31 H 290 V 36.5 H 264 Z M 264 31 H 269.5 V 52.75 H 264 Z M 264 47.25 H 290 V 52.75 H 264 Z M 284.5 47.25 H 290 V 69 H 284.5 Z M 264 63.5 H 290 V 69 H 264 Z M 304 31 H 330 V 36.5 H 304 Z M 304 63.5 H 330 V 69 H 304 Z M 304 31 H 309.5 V 69 H 304 Z M 324.5 31 H 330 V 69 H 324.5 Z M 344 31 H 349.5 V 69 H 344 Z M 364.5 31 H 370 V 69 H 364.5 Z M 344 31 L 349.5 31 L 370 69 L 364.5 69 Z M 394.25 31 L 399.75 31 L 410 69 L 404.5 69 L 397 39.5 L 389.5 69 L 384 69 Z M 388 54.56 H 406 V 60.06 H 388 Z" fill="#FFFFFF"/>
 </svg>

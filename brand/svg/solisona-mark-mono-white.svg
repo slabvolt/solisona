@@ -1,14 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Solisona Mark (Monochrome White)">
-  <title>Solisona Mark (Monochrome White)</title>
-  <rect x="3" y="3" width="58" height="58" fill="none" stroke="#FFFFFF" stroke-width="2"/>
-  <path d="M3 9 H9 V3 M55 3 V9 H61 M3 55 H9 V61 M55 61 V55 H61" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
-  <rect x="28" y="6.5" width="8" height="3.5" fill="#FFFFFF"/>
-  <rect x="10.5" y="39" width="4" height="10" fill="#FFFFFF"/>
-  <rect x="17" y="31" width="4" height="18" fill="#FFFFFF"/>
-  <rect x="23.5" y="22" width="4" height="27" fill="#FFFFFF"/>
-  <rect x="30" y="14" width="4" height="35" fill="#FFFFFF"/>
-  <rect x="36.5" y="22" width="4" height="27" fill="#FFFFFF"/>
-  <rect x="43" y="31" width="4" height="18" fill="#FFFFFF"/>
-  <rect x="49.5" y="39" width="4" height="10" fill="#FFFFFF"/>
-  <rect x="10.5" y="52" width="43" height="2" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  
+  
+  
+  
+  <path d="M 12 64 A 52 52 0 1 0 116 64 A 52 52 0 1 0 12 64 Z M 20 64 A 44 44 0 1 1 108 64 A 44 44 0 1 1 20 64 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+  <path d="M 91.986 81.487 A 33 33 0 1 1 91.986 46.513 L 85.625 50.487 A 25.5 25.5 0 1 0 85.625 77.513 Z" fill="#FFFFFF"/>
+  <path d="M 53 64 A 11 11 0 1 0 75 64 A 11 11 0 1 0 53 64 Z" fill="#FFFFFF"/>
 </svg>

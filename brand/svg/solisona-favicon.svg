@@ -1,12 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Solisona Favicon">
-  <title>Solisona Favicon</title>
-  <rect width="64" height="64" fill="#0F1012"/>
-  <rect x="4" y="4" width="56" height="56" fill="none" stroke="#F5F5F7" stroke-width="3"/>
-  <rect x="26" y="9" width="12" height="5" fill="#FF4500"/>
-  <rect x="12.25" y="36" width="5.5" height="12" fill="#F5F5F7"/>
-  <rect x="20.75" y="26" width="5.5" height="22" fill="#F5F5F7"/>
-  <rect x="29.25" y="18" width="5.5" height="30" fill="#FFB000"/>
-  <rect x="37.75" y="26" width="5.5" height="22" fill="#F5F5F7"/>
-  <rect x="46.25" y="36" width="5.5" height="12" fill="#F5F5F7"/>
-  <rect x="12.25" y="51" width="39.5" height="3" fill="#F5F5F7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#4FD1C5" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#4FD1C5" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#4FD1C5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="24" fill="#0B0F12"/>
+  <rect x="0" y="0" width="128" height="128" rx="24" fill="url(#g)"/>
+  <rect x="1.5" y="1.5" width="125" height="125" rx="22.5" fill="none" stroke="#233A3F" stroke-width="2"/>
+  <path d="M 12 64 A 52 52 0 1 0 116 64 A 52 52 0 1 0 12 64 Z M 20 64 A 44 44 0 1 1 108 64 A 44 44 0 1 1 20 64 Z" fill="#EEF4F5" fill-rule="evenodd"/>
+  <path d="M 91.986 81.487 A 33 33 0 1 1 91.986 46.513 L 85.625 50.487 A 25.5 25.5 0 1 0 85.625 77.513 Z" fill="#4FD1C5"/>
+  <path d="M 53 64 A 11 11 0 1 0 75 64 A 11 11 0 1 0 53 64 Z" fill="#64E3D6"/>
 </svg>

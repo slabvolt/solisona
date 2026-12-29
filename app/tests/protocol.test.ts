@@ -9,7 +9,17 @@ import {
   encodeFittingTable,
   encodeMpoWrite,
   encodeStatus,
+  BLEND_PACKET_BYTES,
+  COMFORT_PACKET_BYTES,
+  DEFAULT_COMFORT,
+  DEFAULT_STREAM_BLEND,
   FITTING_PACKET_BYTES,
+  RawStreamSource,
+  channelsForRawSource,
+  decodeComfort,
+  decodeStreamBlend,
+  encodeComfort,
+  encodeStreamBlend,
   solisonaUuid,
   UUID,
 } from "../src/protocol/gatt";
@@ -220,7 +230,7 @@ describe("sim/dsp JSON compatibility", () => {
     p.mpo.left.user_ceiling_db_spl = 111;
     expect(() => importJsonText(JSON.stringify(p))).toThrow(/110/);
     p.mpo.left.user_ceiling_db_spl = 100;
-    p.schema_version = 2;
+    p.schema_version = 99;
     expect(() => importJsonText(JSON.stringify(p))).toThrow(/schema_version/);
   });
 
@@ -256,5 +266,133 @@ describe("demo fitting push", () => {
     expect(back.bands).toEqual(decodeFittingTable(encodeFittingTable({ ...wire, operation: 0 })).bands);
     expect(t.getTelemetry().ears.left?.status.flags.fittingLoaded).toBe(true);
     await t.disconnect();
+  });
+});
+
+describe("0x0007 Mic/Stream Blend Mixer (20 B) and 0x0008 Comfort Features (12 B)", () => {
+  it("round-trips 20-byte 0x0007 with CRC-16 and rejects out-of-range fields", () => {
+    const pkt = encodeStreamBlend({
+      ...DEFAULT_STREAM_BLEND,
+      mode: 1,
+      blendPct: 65,
+      autoDuck: true,
+      duckDb: 8,
+      releaseMs: 250,
+      attackMs: 40,
+      ruleCalls: 0,
+      ruleMedia: 2,
+      ruleNotifications: 4,
+      shortSoundMs: 1200,
+      streamDetected: true,
+      micsDucked: true,
+      activeType: 2,
+      appliedStreamPct: 65,
+    });
+    expect(pkt.length).toBe(BLEND_PACKET_BYTES);
+    const back = decodeStreamBlend(pkt);
+    expect(back).toMatchObject({
+      mode: 1,
+      blendPct: 65,
+      autoDuck: true,
+      duckDb: 8,
+      releaseMs: 250,
+      attackMs: 40,
+      ruleCalls: 0,
+      ruleMedia: 2,
+      ruleNotifications: 4,
+      shortSoundMs: 1200,
+      streamDetected: true,
+      micsDucked: true,
+      activeType: 2,
+      appliedStreamPct: 65,
+    });
+
+    const badCrc = pkt.slice();
+    badCrc[5] ^= 0xff;
+    expect(() => decodeStreamBlend(badCrc)).toThrow(/CRC/i);
+    expect(() => encodeStreamBlend({ ...DEFAULT_STREAM_BLEND, releaseMs: 50 })).toThrow(/out of range/i);
+    expect(() => encodeStreamBlend({ ...DEFAULT_STREAM_BLEND, duckDb: 15 })).toThrow(/out of range/i);
+  });
+
+  it("round-trips 12-byte 0x0008 with CRC-16 and rejects out-of-range fields", () => {
+    const pkt = encodeComfort({
+      ...DEFAULT_COMFORT,
+      windMode: true,
+      ownVoice: true,
+      maskerMode: 1,
+      maskerLevel: 45,
+      tapDouble: 1,
+      tapTriple: 2,
+      windDetected: true,
+      maskerPlaying: true,
+      diagRecordingActive: true,
+    });
+    expect(pkt.length).toBe(COMFORT_PACKET_BYTES);
+    const back = decodeComfort(pkt);
+    expect(back).toMatchObject({
+      windMode: true,
+      ownVoice: true,
+      maskerMode: 1,
+      maskerLevel: 45,
+      tapDouble: 1,
+      tapTriple: 2,
+      windDetected: true,
+      maskerPlaying: true,
+      diagRecordingActive: true,
+    });
+
+    const badCrc = pkt.slice();
+    badCrc[3] ^= 0x01;
+    expect(() => decodeComfort(badCrc)).toThrow(/CRC/i);
+    expect(() => encodeComfort({ ...DEFAULT_COMFORT, maskerLevel: 105 })).toThrow(/out of range/i);
+  });
+
+  it("maps 0x0006 §3.11 diagnostic recording sources to 1/2/3 channels", () => {
+    expect(channelsForRawSource(RawStreamSource.RawFront)).toBe(1);
+    expect(channelsForRawSource(RawStreamSource.PostMpo)).toBe(1);
+    expect(channelsForRawSource(RawStreamSource.RawFrontAndPostMpo)).toBe(2);
+    expect(channelsForRawSource(RawStreamSource.Diag3Ch)).toBe(3);
+  });
+
+  it("exports v2 offline JSON backup and stays backwards-compatible with v1 profiles & sim/dsp audiograms", () => {
+    const v1AudiogramText = readFileSync(resolve(repo, "sim/dsp/presets/mild-sloping-hf.json"), "utf8");
+    const importedV1 = importJsonText(v1AudiogramText);
+    expect(importedV1.kind).toBe("audiogram");
+    expect(importedV1.profile.schema_version).toBe(2);
+    expect(importedV1.profile.stream_blend.release_ms).toBe(200);
+    expect(importedV1.profile.stream_blend.rule_notifications).toBe(4);
+    expect(importedV1.profile.comfort.masker_mode).toBe(0);
+
+    // Customize v2 fields, export, and re-import
+    importedV1.profile.stream_blend = {
+      ...importedV1.profile.stream_blend,
+      mode: 2,
+      blend_pct: 75,
+      release_ms: 300,
+    };
+    importedV1.profile.comfort = {
+      ...importedV1.profile.comfort,
+      wind_mode: true,
+      own_voice: true,
+      masker_mode: 2,
+      masker_level: 30,
+    };
+    const v2Json = serializeProfile(importedV1.profile);
+    const parsedV2 = JSON.parse(v2Json);
+    expect(parsedV2.schema_version).toBe(2);
+    const reimported = importJsonText(v2Json);
+    expect(reimported.profile.stream_blend.mode).toBe(2);
+    expect(reimported.profile.stream_blend.release_ms).toBe(300);
+    expect(reimported.profile.comfort.wind_mode).toBe(true);
+    expect(reimported.profile.comfort.masker_mode).toBe(2);
+
+    // Simulate a legacy v1 profile (no stream_blend or comfort keys)
+    const legacyV1 = { ...parsedV2, schema_version: 1 };
+    delete legacyV1.stream_blend;
+    delete legacyV1.comfort;
+    const fromLegacy = importJsonText(JSON.stringify(legacyV1));
+    expect(fromLegacy.kind).toBe("profile");
+    expect(fromLegacy.profile.stream_blend.release_ms).toBe(200);
+    expect(fromLegacy.profile.comfort.wind_mode).toBe(false);
   });
 });

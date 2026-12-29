@@ -12,6 +12,7 @@
 #include "../src/solisona_handoff.h"
 #include "../src/solisona_protocol.h"
 #include "../src/solisona_types.h"
+#include "../src/solisona_wav_logger.h"
 
 // Track heap allocations to prove zero-allocation audio ISR path
 static std::atomic<uint64_t> g_alloc_count{0};
@@ -458,6 +459,298 @@ void test_serial_protocol_and_fitting_roundtrip() {
   EXPECT_TRUE(std::strstr(resp, "cpu=4.2 mem=12") != nullptr);
 }
 
+
+void test_blend_mixer_modes_release_and_notification_ignore() {
+  constexpr float fs = 48000.0f;
+  BlendMixer mixer;
+  mixer.init(fs);
+
+  // 1. AmbientOnly ignores stream completely
+  BlendConfig cfg;
+  cfg.mode = BlendMode::AmbientOnly;
+  cfg.blend_pct = 50;
+  cfg.release_ms = 200;
+  cfg.attack_ms = 20;
+  for (int i = 0; i < 4800; ++i) {
+    const float y = mixer.process(0.25f, 0.80f, cfg, StreamType::Media);
+    EXPECT_NEAR(y, 0.25f, 1e-4f);
+  }
+  EXPECT_TRUE(mixer.applied_stream_pct() == 0);
+
+  // 2. Notification with default rule_notifications=Ignore leaves room untouched
+  mixer.reset();
+  cfg.mode = BlendMode::StreamFocus;
+  cfg.rule_notifications = StreamRule::Ignore;
+  for (int i = 0; i < 4800; ++i) {
+    const float y = mixer.process(0.30f, 0.90f, cfg, StreamType::Notification);
+    EXPECT_NEAR(y, 0.30f, 1e-4f);
+  }
+  EXPECT_TRUE(!mixer.stream_detected());
+  EXPECT_TRUE(mixer.applied_stream_pct() == 0);
+
+  // 3. StreamFocus engages smoothly on active Media stream, then releases exponentially over 200 ms
+  mixer.reset();
+  cfg.mode = BlendMode::StreamFocus;
+  cfg.attack_ms = 30;
+  cfg.release_ms = 200;
+  float last_active = 0.0f;
+  for (int i = 0; i < 9600; ++i) {  // 200 ms active
+    last_active = mixer.process(0.20f, 0.70f, cfg, StreamType::Media);
+  }
+  EXPECT_TRUE(mixer.stream_detected());
+  EXPECT_TRUE(mixer.applied_stream_pct() >= 95);
+  EXPECT_NEAR(last_active, 0.70f, 0.03f);
+
+  // Now stream stops -> mid-release (~67 ms) should be partially back, after 250 ms mostly back to room
+  float mid_y = 0.0f;
+  for (int i = 0; i < 3200; ++i) {
+    mid_y = mixer.process(0.20f, 0.0f, cfg, StreamType::None);
+  }
+  EXPECT_TRUE(mid_y > 0.05f && mid_y < 0.19f);
+
+  float after_rel = 0.0f;
+  for (int i = 0; i < 12000; ++i) {  // +250 ms
+    after_rel = mixer.process(0.20f, 0.0f, cfg, StreamType::None);
+  }
+  EXPECT_NEAR(after_rel, 0.20f, 0.01f);
+  EXPECT_TRUE(mixer.applied_stream_pct() <= 5);
+
+  // 4. Blend mode (50% stream, auto_duck off vs on)
+  mixer.reset();
+  cfg.mode = BlendMode::Blend;
+  cfg.blend_pct = 50;
+  cfg.auto_duck = false;
+  float y_noduck = 0.0f;
+  for (int i = 0; i < 9600; ++i) {
+    y_noduck = mixer.process(0.40f, 0.20f, cfg, StreamType::Call);
+  }
+  // Expected: 0.5*0.40 + 0.5*0.20 = 0.30
+  EXPECT_NEAR(y_noduck, 0.30f, 0.02f);
+
+  cfg.auto_duck = true;
+  cfg.duck_db = 6;  // ~0.5x mic duck
+  float y_duck = 0.0f;
+  for (int i = 0; i < 9600; ++i) {
+    y_duck = mixer.process(0.40f, 0.20f, cfg, StreamType::Call);
+  }
+  // Room component is ducked by 6 dB (~0.5x), so output is lower than y_noduck
+  EXPECT_TRUE(y_duck < y_noduck - 0.05f);
+}
+
+void test_comfort_wind_own_voice_and_masker_mpo_clamp() {
+  constexpr float fs = 48000.0f;
+  constexpr size_t N = 24000;  // 0.5 s
+
+  // 1. Dual-mic wind detector attenuates uncorrelated 180 Hz rumble
+  WindNoiseProcessor wind;
+  wind.init(fs);
+  uint32_t rng = 0x13579BDFu;
+  auto next_white = [&]() -> float {
+    rng ^= rng << 13;
+    rng ^= rng >> 17;
+    rng ^= rng << 5;
+    return static_cast<float>(static_cast<int32_t>(rng)) * (1.0f / 2147483648.0f);
+  };
+  Biquad lp1 = Biquad::butterworth_lp(220.0f, fs);
+  Biquad lp2 = Biquad::butterworth_lp(220.0f, fs);
+  double in_e = 0.0, out_e = 0.0;
+  for (size_t i = 0; i < N; ++i) {
+    const float f_wind = lp1.process(next_white()) * 0.2f;
+    const float r_wind = lp2.process(next_white()) * 0.2f;
+    const float y = wind.process(f_wind, f_wind, r_wind, true);
+    if (i > N / 2) {
+      in_e += static_cast<double>(f_wind) * f_wind;
+      out_e += static_cast<double>(y) * y;
+    }
+  }
+  EXPECT_TRUE(wind.wind_detected());
+  EXPECT_TRUE(out_e < in_e * 0.45);  // Significant LF rumble attenuation
+
+  // 2. Own-voice gentle low-band attenuation at 200 Hz
+  OwnVoiceProcessor ov;
+  ov.init(fs);
+  double ov_in = 0.0, ov_out = 0.0;
+  for (size_t i = 0; i < N; ++i) {
+    const float x = 0.1f * std::sin(2.0f * kPi * 200.0f * static_cast<float>(i) / fs);
+    const float y = ov.process(x, true);
+    if (i > N / 2) {
+      ov_in += static_cast<double>(x) * x;
+      ov_out += static_cast<double>(y) * y;
+    }
+  }
+  const double ov_gain_db = 10.0 * std::log10(ov_out / ov_in);
+  EXPECT_TRUE(ov_gain_db < -2.5 && ov_gain_db > -7.5);
+
+  // 3. Pink & Brown masker + strict MPO hard clamp <= 110.0 dB SPL
+  SolisonaDspEngine eng;
+  eng.init(fs);
+  DspSnapshot snap = make_boot_snapshot();
+  snap.calibration_valid = true;
+  snap.armed = true;
+  snap.safe_mute = false;
+  snap.mpo_ceiling_db_spl[0] = kMaxMpoDbSpl;
+  snap.mpo_ceiling_db_spl[1] = kMaxMpoDbSpl;
+  for (size_t b = 0; b < kBandCount; ++b) {
+    snap.fitting[0].bands[b].band_mpo_db_spl = kMaxMpoDbSpl;
+    snap.fitting[1].bands[b].band_mpo_db_spl = kMaxMpoDbSpl;
+  }
+
+  float zeros[128] = {};
+  float loud[128] = {};
+  float lo[128] = {};
+  float ro[128] = {};
+  for (size_t i = 0; i < 128; ++i) {
+    loud[i] = 0.85f * std::sin(2.0f * kPi * 1000.0f * static_cast<float>(i) / fs);
+  }
+
+  // Pink masker alone produces audible output
+  snap.comfort.masker_mode = MaskerMode::Pink;
+  snap.comfort.masker_level = 60;
+  AudioTelemetry telem;
+  for (int blk = 0; blk < 20; ++blk) {
+    eng.process_block(snap, blk == 0, zeros, zeros, zeros, zeros, lo, ro, 128, telem);
+  }
+  EXPECT_TRUE(telem.masker_active);
+  EXPECT_TRUE(telem.peak_l > 0.005f);
+
+  // Brown masker at max level (100) + loud 1 kHz room audio STILL hard-clamped by MPO
+  snap.comfort.masker_mode = MaskerMode::Brown;
+  snap.comfort.masker_level = 100;
+  const float max_ceil = mpo_ceiling_amplitude(kMaxMpoDbSpl, 0.0f);
+  for (int blk = 0; blk < 20; ++blk) {
+    eng.process_block(snap, false, loud, loud, loud, loud, lo, ro, 128, telem);
+    for (size_t i = 0; i < 128; ++i) {
+      EXPECT_TRUE(std::isfinite(lo[i]));
+      EXPECT_TRUE(std::fabs(lo[i]) <= max_ceil + 1e-6f);
+      EXPECT_TRUE(std::fabs(ro[i]) <= max_ceil + 1e-6f);
+    }
+  }
+}
+
+void test_wav_logger_3ch_alignment_header_and_zero_isr_alloc() {
+  // 1. Validate 44-byte 3-ch 48 kHz 16-bit PCM WAV header
+  uint8_t hdr[44];
+  build_wav_header(hdr, 48000u, 3u, 128u * 3u * 2u);
+  EXPECT_TRUE(std::memcmp(hdr + 0, "RIFF", 4) == 0);
+  EXPECT_TRUE(std::memcmp(hdr + 8, "WAVEfmt ", 8) == 0);
+  EXPECT_TRUE(std::memcmp(hdr + 36, "data", 4) == 0);
+  uint16_t ch = 0, bps = 0, align = 0;
+  uint32_t sr = 0, br = 0, dbytes = 0;
+  std::memcpy(&ch, hdr + 22, 2);
+  std::memcpy(&sr, hdr + 24, 4);
+  std::memcpy(&br, hdr + 28, 4);
+  std::memcpy(&align, hdr + 32, 2);
+  std::memcpy(&bps, hdr + 34, 2);
+  std::memcpy(&dbytes, hdr + 40, 4);
+  EXPECT_TRUE(ch == 3);
+  EXPECT_TRUE(sr == 48000u);
+  EXPECT_TRUE(align == 6);
+  EXPECT_TRUE(br == 48000u * 6u);
+  EXPECT_TRUE(bps == 16);
+  EXPECT_TRUE(dbytes == 768u);
+
+  // 2. Push 3-ch block in simulated ISR with 0 heap allocations and verify exact sample alignment
+  static LockFreeWavLogger logger;
+  logger.start(LogSource::Diag3Ch);
+
+  float front[64], rear[64], mpo[64];
+  for (size_t i = 0; i < 64; ++i) {
+    front[i] = static_cast<float>(i) / 100.0f;
+    rear[i] = -static_cast<float>(i) / 120.0f;
+    mpo[i] = 0.25f + static_cast<float>(i) / 200.0f;
+  }
+
+  const uint64_t alloc_before = g_alloc_count.load(std::memory_order_relaxed);
+  logger.push_block_isr(front, rear, mpo, 64);
+  const uint64_t alloc_after = g_alloc_count.load(std::memory_order_relaxed);
+  EXPECT_TRUE(alloc_after == alloc_before);  // Strictly 0 ISR heap allocations
+  EXPECT_TRUE(logger.dropped_frames() == 0);
+  EXPECT_TRUE(logger.available_frames() == 64);
+
+  int16_t out[64 * 3];
+  const size_t drained = logger.drain_interleaved(out, 64 * 3);
+  EXPECT_TRUE(drained == 64 * 3);
+  for (size_t i = 0; i < 64; ++i) {
+    const int16_t exp_f = static_cast<int16_t>(std::lround(front[i] * 32767.0f));
+    const int16_t exp_r = static_cast<int16_t>(std::lround(rear[i] * 32767.0f));
+    const int16_t exp_m = static_cast<int16_t>(std::lround(mpo[i] * 32767.0f));
+    EXPECT_TRUE(out[i * 3 + 0] == exp_f);
+    EXPECT_TRUE(out[i * 3 + 1] == exp_r);
+    EXPECT_TRUE(out[i * 3 + 2] == exp_m);
+  }
+  logger.stop();
+}
+
+void test_serial_blend_comfort_log_roundtrip() {
+  struct HookState {
+    bool on = false;
+    LogSource src = LogSource::RawFront;
+  } hstate;
+
+  ProtocolHooks hooks;
+  hooks.ctx = &hstate;
+  hooks.set_logging_source = [](bool enable, LogSource src, void* ctx) -> bool {
+    auto* st = static_cast<HookState*>(ctx);
+    st->on = enable;
+    st->src = src;
+    return true;
+  };
+  hooks.get_log_label = [](void* ctx) -> const char* {
+    auto* st = static_cast<HookState*>(ctx);
+    return st->on ? "DIAG_001.WAV" : "off";
+  };
+
+  LockFreeAudioHandoff handoff;
+  SolisonaProtocol proto(handoff, hooks);
+  char resp[512];
+
+  // Valid BLEND command
+  EXPECT_TRUE(proto.handle_line("BLEND 1 65 1 8 250 40 0 2 4", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK BLEND mode=1 pct=65 duck=1 duck_db=8 rel=250 att=40 rc=0 rm=2 rn=4") != nullptr);
+  const auto& b = handoff.control_snapshot().blend;
+  EXPECT_TRUE(b.mode == BlendMode::Blend);
+  EXPECT_TRUE(b.blend_pct == 65);
+  EXPECT_TRUE(b.auto_duck);
+  EXPECT_TRUE(b.duck_db == 8);
+  EXPECT_TRUE(b.release_ms == 250);
+  EXPECT_TRUE(b.attack_ms == 40);
+  EXPECT_TRUE(b.rule_notifications == StreamRule::Ignore);
+
+  // Out-of-range BLEND release_ms -> ERR 0x84
+  EXPECT_TRUE(proto.handle_line("BLEND 1 50 1 6 50 40 0 0 4", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "ERR 0x84") != nullptr);
+
+  // Valid COMFORT command
+  EXPECT_TRUE(proto.handle_line("COMFORT 1 1 pink 35 1 2", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK COMFORT wind=1 ov=1 mask=1 mlev=35 td=1 tt=2") != nullptr);
+  const auto& c = handoff.control_snapshot().comfort;
+  EXPECT_TRUE(c.wind_mode);
+  EXPECT_TRUE(c.own_voice);
+  EXPECT_TRUE(c.masker_mode == MaskerMode::Pink);
+  EXPECT_TRUE(c.masker_level == 35);
+  EXPECT_TRUE(c.tap_triple == 2);
+
+  // Default LOG -> diag_3ch (3 channels)
+  EXPECT_TRUE(proto.handle_line("LOG", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK LOG log=on src=diag_3ch ch=3") != nullptr);
+  EXPECT_TRUE(hstate.on && hstate.src == LogSource::Diag3Ch);
+
+  // Explicit LOG post_mpo -> 1 channel
+  EXPECT_TRUE(proto.handle_line("LOG post_mpo", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK LOG log=on src=post_mpo ch=1") != nullptr);
+  EXPECT_TRUE(hstate.on && hstate.src == LogSource::PostMpo);
+
+  // STATUS reflects blend, comfort, and log_src
+  EXPECT_TRUE(proto.handle_line("STATUS", resp, sizeof(resp), 3.1f, 10));
+  EXPECT_TRUE(std::strstr(resp, "blend_mode=1 blend_pct=65") != nullptr);
+  EXPECT_TRUE(std::strstr(resp, "wind=1 ov=1 mask=1 mlev=35") != nullptr);
+  EXPECT_TRUE(std::strstr(resp, "log_src=post_mpo") != nullptr);
+
+  EXPECT_TRUE(proto.handle_line("STOP", resp, sizeof(resp)));
+  EXPECT_TRUE(std::strstr(resp, "OK STOP log=off") != nullptr);
+  EXPECT_TRUE(!hstate.on);
+}
+
 }  // namespace
 
 int main() {
@@ -471,6 +764,13 @@ int main() {
   run_test("lock_free_handoff_coalescing_barriers_and_zero_alloc",
            test_lock_free_handoff_coalescing_barriers_and_zero_alloc);
   run_test("serial_protocol_and_fitting_roundtrip", test_serial_protocol_and_fitting_roundtrip);
+  run_test("blend_mixer_modes_release_and_notification_ignore",
+           test_blend_mixer_modes_release_and_notification_ignore);
+  run_test("comfort_wind_own_voice_and_masker_mpo_clamp",
+           test_comfort_wind_own_voice_and_masker_mpo_clamp);
+  run_test("wav_logger_3ch_alignment_header_and_zero_isr_alloc",
+           test_wav_logger_3ch_alignment_header_and_zero_isr_alloc);
+  run_test("serial_blend_comfort_log_roundtrip", test_serial_blend_comfort_log_roundtrip);
   std::printf("Result: %d passed, %d failed\n", g_passed, g_failed);
   return (g_failed == 0) ? 0 : 1;
 }

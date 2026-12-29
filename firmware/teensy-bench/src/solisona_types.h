@@ -69,6 +69,85 @@ enum class FittingOp : uint8_t {
   Discard = 4,
 };
 
+// GATT 0x0007 Mic/Stream Blend Mixer enums & config
+enum class BlendMode : uint8_t {
+  AmbientOnly = 0,
+  Blend = 1,
+  StreamFocus = 2,
+};
+
+enum class StreamRule : uint8_t {
+  FollowMode = 0,
+  ForceAmbient = 1,
+  ForceBlend = 2,
+  ForceStreamFocus = 3,
+  Ignore = 4,
+};
+
+enum class StreamType : uint8_t {
+  None = 0,
+  Call = 1,
+  Media = 2,
+  Notification = 3,
+};
+
+struct BlendConfig {
+  BlendMode mode = BlendMode::Blend;
+  uint8_t blend_pct = 50;          // 0..100 share of streamed audio in Blend
+  bool auto_duck = true;           // gentle auto-duck in Blend
+  uint8_t duck_db = 6;             // 0..12 dB
+  uint16_t release_ms = 200;       // 100..1000 ms, default 200 ms exponential crossfade
+  uint16_t attack_ms = 50;         // 10..500 ms, default 50 ms
+  StreamRule rule_calls = StreamRule::FollowMode;
+  StreamRule rule_media = StreamRule::FollowMode;
+  StreamRule rule_notifications = StreamRule::Ignore;
+  uint16_t short_sound_ms = 1500;
+};
+
+// GATT 0x0008 Comfort Features enums & config
+enum class MaskerMode : uint8_t {
+  Off = 0,
+  Pink = 1,
+  Brown = 2,
+};
+
+struct ComfortConfig {
+  bool wind_mode = false;
+  bool own_voice = false;
+  MaskerMode masker_mode = MaskerMode::Off;
+  uint8_t masker_level = 20;       // 0..100 relative level (mixed pre-MPO)
+  uint8_t tap_double = 1;          // 0=disabled, 1=cycle Ambient/Blend/StreamFocus
+  uint8_t tap_triple = 1;          // 0=disabled, 1=SafeMute, 2=diag record, 3=save buffer
+};
+
+// GATT 0x0006 §3.11 Diagnostic output capture sources
+enum class LogSource : uint8_t {
+  RawFront = 0,            // 1 ch: [Raw Front Mic]
+  PostMpo = 1,             // 1 ch: [Exact Post-MPO Speaker Feed]
+  RawFrontAndPostMpo = 2,  // 2 ch: [Raw Front Mic | Exact Post-MPO Speaker Feed]
+  Diag3Ch = 3,             // 3 ch: [Raw Front Mic | Raw Rear Mic | Exact Post-MPO Speaker Feed]
+};
+
+inline uint16_t channels_for_log_source(LogSource s) {
+  switch (s) {
+    case LogSource::RawFront: return 1;
+    case LogSource::PostMpo: return 1;
+    case LogSource::RawFrontAndPostMpo: return 2;
+    case LogSource::Diag3Ch: return 3;
+  }
+  return 3;
+}
+
+inline const char* log_source_name(LogSource s) {
+  switch (s) {
+    case LogSource::RawFront: return "raw_front";
+    case LogSource::PostMpo: return "post_mpo";
+    case LogSource::RawFrontAndPostMpo: return "raw_post_mpo";
+    case LogSource::Diag3Ch: return "diag_3ch";
+  }
+  return "diag_3ch";
+}
+
 struct BandFit {
   float gain_soft_db;       // gain at 50 dB SPL
   float gain_conv_db;       // gain at 65 dB SPL
@@ -104,6 +183,9 @@ struct DspSnapshot {
 
   float mpo_ceiling_db_spl[2] = {kDefaultMpoDbSpl, kDefaultMpoDbSpl};
   EarFitting fitting[2] = {};
+
+  BlendConfig blend = {};
+  ComfortConfig comfort = {};
 
   uint32_t generation = 0;
   bool is_barrier = false;

@@ -399,6 +399,245 @@ inline float mpo_ceiling_amplitude(float mpo_db_spl, float coupler_offset_db) {
   return clamp_f(amp, 0.0001f, 1.0f);
 }
 
+// Dual-mic wind-noise detector & low-frequency rumble roll-off (GATT 0x0008)
+// Real acoustic waves below 350 Hz across 11 mm mic spacing have wavelength > 1 m,
+// so front & rear mics are highly correlated (coherence > 0.7). Uncorrelated wind
+// turbulence drops coherence below ~0.45 while carrying strong LF energy.
+class WindNoiseProcessor {
+ public:
+  void init(float fs) {
+    fs_ = fs;
+    lp_f_ = Biquad::butterworth_lp(350.0f, fs);
+    lp_r_ = Biquad::butterworth_lp(350.0f, fs);
+    hp_rumble_ = Biquad::butterworth_hp(350.0f, fs);
+    a_coh_ = std::exp(-1.0f / (0.020f * fs));
+    a_att_ = std::exp(-1.0f / (0.025f * fs));
+    a_rel_ = std::exp(-1.0f / (0.150f * fs));
+    reset();
+  }
+
+  void reset() {
+    lp_f_.reset();
+    lp_r_.reset();
+    hp_rumble_.reset();
+    pf_ = 0.0f;
+    pr_ = 0.0f;
+    pfr_ = 0.0f;
+    wind_mix_ = 0.0f;
+  }
+
+  inline float process(float x, float f_hp, float r_hp, bool enabled) {
+    const float lf_f = lp_f_.process(f_hp);
+    const float lf_r = lp_r_.process(r_hp);
+    pf_ = a_coh_ * pf_ + (1.0f - a_coh_) * (lf_f * lf_f);
+    pr_ = a_coh_ * pr_ + (1.0f - a_coh_) * (lf_r * lf_r);
+    pfr_ = a_coh_ * pfr_ + (1.0f - a_coh_) * (lf_f * lf_r);
+
+    const float denom = std::sqrt(pf_ * pr_) + 1e-12f;
+    const float coh = pfr_ / denom;
+    const bool wind_now = enabled && ((pf_ + pr_) > 1e-6f) && (coh < 0.45f);
+
+    const float target = wind_now ? 1.0f : 0.0f;
+    const float a = (target > wind_mix_) ? a_att_ : a_rel_;
+    wind_mix_ = a * wind_mix_ + (1.0f - a) * target;
+
+    const float hp = hp_rumble_.process(x);
+    if (wind_mix_ <= 1e-4f) return x;
+    return (1.0f - wind_mix_) * x + wind_mix_ * hp;
+  }
+
+  bool wind_detected() const { return wind_mix_ > 0.25f; }
+  float wind_mix() const { return wind_mix_; }
+
+ private:
+  float fs_ = kDefaultSampleRateHz;
+  Biquad lp_f_, lp_r_, hp_rumble_;
+  float a_coh_ = 0.999f;
+  float a_att_ = 0.999f;
+  float a_rel_ = 0.999f;
+  float pf_ = 0.0f, pr_ = 0.0f, pfr_ = 0.0f;
+  float wind_mix_ = 0.0f;
+};
+
+// Gentle own-voice low-band reduction (-6 dB shelf below ~400 Hz, GATT 0x0008)
+class OwnVoiceProcessor {
+ public:
+  void init(float fs) {
+    shelf_ = Biquad::low_shelf_1st(400.0f, -6.0f, fs);
+    alpha_ = std::exp(-1.0f / (0.020f * fs));
+    reset();
+  }
+
+  void reset() {
+    shelf_.reset();
+    mix_ = 0.0f;
+  }
+
+  inline float process(float x, bool enabled) {
+    const float target = enabled ? 1.0f : 0.0f;
+    mix_ = alpha_ * mix_ + (1.0f - alpha_) * target;
+    const float y = shelf_.process(x);
+    if (mix_ <= 1e-4f) return x;
+    return (1.0f - mix_) * x + mix_ * y;
+  }
+
+ private:
+  Biquad shelf_;
+  float alpha_ = 0.999f;
+  float mix_ = 0.0f;
+};
+
+// Zero-allocation on-ear tinnitus / focus masker (Paul Kellet pink + brown noise)
+// Always mixed post-WDRC / pre-MPO so the hard <= 110.0 dB SPL ceiling still protects the ear.
+class TinnitusMasker {
+ public:
+  void init(float fs) {
+    alpha_ = std::exp(-1.0f / (0.020f * fs));
+    reset();
+  }
+
+  void reset() {
+    b0_ = b1_ = b2_ = b3_ = b4_ = b5_ = b6_ = 0.0f;
+    brown_ = 0.0f;
+    gain_ = 0.0f;
+    rng_ = 0x5011504Au;
+  }
+
+  inline float next_sample(MaskerMode mode, uint8_t level_0_100) {
+    const float norm_lvl = clamp_f(static_cast<float>(level_0_100) * 0.01f, 0.0f, 1.0f);
+    // Quadratic taper up to ~0.35 peak (~-12 dBFS RMS at level=100, gentle at 20)
+    const float target_gain = (mode == MaskerMode::Off) ? 0.0f : (0.35f * norm_lvl * norm_lvl);
+    gain_ = alpha_ * gain_ + (1.0f - alpha_) * target_gain;
+    if (gain_ <= 1e-6f) return 0.0f;
+
+    // xorshift32 white noise in [-1, 1]
+    uint32_t x = rng_;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    rng_ = x;
+    const float white = static_cast<float>(static_cast<int32_t>(x)) * (1.0f / 2147483648.0f);
+
+    if (mode == MaskerMode::Pink) {
+      b0_ = 0.99886f * b0_ + white * 0.0555179f;
+      b1_ = 0.99332f * b1_ + white * 0.0750759f;
+      b2_ = 0.96900f * b2_ + white * 0.1538520f;
+      b3_ = 0.86650f * b3_ + white * 0.3104856f;
+      b4_ = 0.55000f * b4_ + white * 0.5329522f;
+      b5_ = -0.7616f * b5_ - white * 0.0168980f;
+      const float pink = (b0_ + b1_ + b2_ + b3_ + b4_ + b5_ + b6_ + white * 0.5362f) * 0.11f;
+      b6_ = white * 0.115926f;
+      return clamp_f(pink, -1.0f, 1.0f) * gain_;
+    }
+
+    // Brown noise (leaky integrator)
+    brown_ = clamp_f(0.985f * brown_ + white * 0.06f, -1.0f, 1.0f);
+    return brown_ * gain_;
+  }
+
+  bool active() const { return gain_ > 1e-4f; }
+
+ private:
+  float alpha_ = 0.999f;
+  float gain_ = 0.0f;
+  float b0_ = 0.0f, b1_ = 0.0f, b2_ = 0.0f, b3_ = 0.0f, b4_ = 0.0f, b5_ = 0.0f, b6_ = 0.0f;
+  float brown_ = 0.0f;
+  uint32_t rng_ = 0x5011504Au;
+};
+
+// GATT 0x0007 Mic / Stream Blend Mixer with fast exponential release & per-type rules
+class BlendMixer {
+ public:
+  void init(float fs) {
+    fs_ = fs;
+    a_det_ = std::exp(-1.0f / (0.005f * fs));
+    reset();
+  }
+
+  void reset() {
+    stream_env_ = 0.0f;
+    gate_ = 0.0f;
+    applied_stream_pct_ = 0;
+    stream_detected_ = false;
+    active_type_ = StreamType::None;
+  }
+
+  inline float process(float room_sig, float stream_sig, const BlendConfig& cfg,
+                       StreamType stream_type) {
+    const float abs_s = std::fabs(stream_sig);
+    stream_env_ = a_det_ * stream_env_ + (1.0f - a_det_) * abs_s;
+    const bool raw_detected = (stream_env_ > 1e-4f);
+    const StreamType eff_type =
+        raw_detected ? ((stream_type == StreamType::None) ? StreamType::Media : stream_type)
+                     : StreamType::None;
+
+    // Resolve per-type rule
+    StreamRule rule = StreamRule::FollowMode;
+    switch (eff_type) {
+      case StreamType::Call: rule = cfg.rule_calls; break;
+      case StreamType::Media: rule = cfg.rule_media; break;
+      case StreamType::Notification: rule = cfg.rule_notifications; break;
+      case StreamType::None: rule = StreamRule::FollowMode; break;
+    }
+
+    const bool ignored = (rule == StreamRule::Ignore);
+    const bool active = raw_detected && !ignored;
+    stream_detected_ = active;
+    active_type_ = active ? eff_type : StreamType::None;
+
+    BlendMode eff_mode = cfg.mode;
+    if (rule == StreamRule::ForceAmbient) eff_mode = BlendMode::AmbientOnly;
+    else if (rule == StreamRule::ForceBlend) eff_mode = BlendMode::Blend;
+    else if (rule == StreamRule::ForceStreamFocus) eff_mode = BlendMode::StreamFocus;
+
+    // Exponential attack / release crossfade (default 50 ms attack, 200 ms release)
+    const float att_ms = clamp_f(static_cast<float>(cfg.attack_ms), 10.0f, 500.0f);
+    const float rel_ms = clamp_f(static_cast<float>(cfg.release_ms), 100.0f, 1000.0f);
+    const float a_att = std::exp(-3.0f / (att_ms * 1e-3f * fs_));
+    const float a_rel = std::exp(-3.0f / (rel_ms * 1e-3f * fs_));
+
+    const float target_gate = (active && eff_mode != BlendMode::AmbientOnly) ? 1.0f : 0.0f;
+    const float a = (target_gate > gate_) ? a_att : a_rel;
+    gate_ = a * gate_ + (1.0f - a) * target_gate;
+
+    float mic_target = 1.0f;
+    float stream_target = 0.0f;
+    if (eff_mode == BlendMode::StreamFocus) {
+      mic_target = 0.0f;
+      stream_target = 1.0f;
+    } else if (eff_mode == BlendMode::Blend) {
+      const float s = clamp_f(static_cast<float>(cfg.blend_pct), 0.0f, 100.0f) * 0.01f;
+      stream_target = s;
+      float mic_base = 1.0f - s;
+      if (cfg.auto_duck && cfg.duck_db > 0) {
+        const float duck_db = clamp_f(static_cast<float>(cfg.duck_db), 0.0f, 12.0f);
+        mic_base *= std::pow(10.0f, -duck_db * 0.05f);
+      }
+      mic_target = mic_base;
+    }
+
+    const float mic_gain = 1.0f + gate_ * (mic_target - 1.0f);
+    const float stream_gain = gate_ * stream_target;
+    applied_stream_pct_ =
+        static_cast<uint8_t>(std::lround(clamp_f(stream_gain, 0.0f, 1.0f) * 100.0f));
+    return mic_gain * room_sig + stream_gain * stream_sig;
+  }
+
+  uint8_t applied_stream_pct() const { return applied_stream_pct_; }
+  bool stream_detected() const { return stream_detected_; }
+  StreamType active_type() const { return active_type_; }
+  float gate() const { return gate_; }
+
+ private:
+  float fs_ = kDefaultSampleRateHz;
+  float a_det_ = 0.99f;
+  float stream_env_ = 0.0f;
+  float gate_ = 0.0f;
+  uint8_t applied_stream_pct_ = 0;
+  bool stream_detected_ = false;
+  StreamType active_type_ = StreamType::None;
+};
+
 // Per-ear real-time DSP processor
 class EarDsp {
  public:
@@ -407,8 +646,12 @@ class EarDsp {
     front_hp_ = Biquad::butterworth_hp(100.0f, fs);
     rear_hp_ = Biquad::butterworth_hp(100.0f, fs);
     beam_.init(fs);
+    wind_.init(fs);
+    own_voice_.init(fs);
     fb_.init(fs);
     notch_.init(fs);
+    masker_.init(fs);
+    blend_.init(fs);
     reset_states();
   }
 
@@ -416,8 +659,12 @@ class EarDsp {
     front_hp_.reset();
     rear_hp_.reset();
     beam_.reset();
+    wind_.reset();
+    own_voice_.reset();
     fb_.reset();
     notch_.reset();
+    masker_.reset();
+    blend_.reset();
     for (float& e : env_pow_) e = 0.0f;
   }
 
@@ -425,12 +672,68 @@ class EarDsp {
     notch_.reset();
   }
 
+  // Process one float32 sample through the complete ear chain (zero heap allocation).
+  // Hard brick-wall MPO ceiling is ALWAYS last — after Blend and Tinnitus Masker.
+  inline float process_sample(const DspSnapshot& snap, const EarFitting& fit,
+                              float full_scale, float ceiling,
+                              const float a_att[kBandCount], const float a_rel[kBandCount],
+                              const float band_offset_db[kBandCount],
+                              float front_x, float rear_x, float stream_x,
+                              StreamType stream_type, uint32_t& out_clips) {
+    const float f_hp = front_hp_.process(front_x);
+    const float r_hp = rear_hp_.process(rear_x);
+    const float beamed = beam_.process(f_hp, r_hp, snap.beamformer_mode);
+    const float wind_clean = wind_.process(beamed, f_hp, r_hp, snap.comfort.wind_mode);
+    const float ov_clean = own_voice_.process(wind_clean, snap.comfort.own_voice);
+
+    float bands[kBandCount];
+    fb_.split(ov_clean, bands);
+
+    float summed = 0.0f;
+    for (size_t b = 0; b < kBandCount; ++b) {
+      const float xb = bands[b];
+      const float p = xb * xb;
+      const float a = (p > env_pow_[b]) ? a_att[b] : a_rel[b];
+      env_pow_[b] = a * env_pow_[b] + (1.0f - a) * p;
+
+      const float rms = std::sqrt(env_pow_[b]);
+      const float rms_scaled = (rms * kSqrt2 > 1e-12f) ? (rms * kSqrt2) : 1e-12f;
+      const float level_db_spl = 20.0f * std::log10(rms_scaled) + full_scale;
+
+      const float g_db = wdrc_gain_for_level(
+          level_db_spl, fit.bands[b], fit.expansion_threshold_db_spl) + band_offset_db[b];
+      const float g_lin = std::pow(10.0f, g_db * 0.05f);
+      summed += xb * g_lin;
+    }
+
+    const float cleaned = notch_.process(summed, snap.feedback_enabled);
+    const float mixed = blend_.process(cleaned, stream_x, snap.blend, stream_type);
+    const float masked = mixed + masker_.next_sample(snap.comfort.masker_mode,
+                                                     snap.comfort.masker_level);
+
+    // Brick-wall hard MPO limiter + NaN/Inf silence guard (strictly last!)
+    float y = masked;
+    if (!std::isfinite(y)) {
+      y = 0.0f;
+      ++out_clips;
+    } else if (y > ceiling) {
+      y = ceiling;
+      ++out_clips;
+    } else if (y < -ceiling) {
+      y = -ceiling;
+      ++out_clips;
+    }
+    return y;
+  }
+
   // Process one block of float32 samples (zero heap allocation)
   void process_block(const DspSnapshot& snap, size_t ear_idx,
                      const float* front_in, const float* rear_in,
                      float* out, size_t n,
                      float& out_rms_db_spl, float& out_peak,
-                     float& out_ceiling, uint32_t& out_clips) {
+                     float& out_ceiling, uint32_t& out_clips,
+                     const float* stream_in = nullptr,
+                     StreamType stream_type = StreamType::None) {
     const float full_scale = kReceiverFullScaleSpl +
                              clamp_f(snap.coupler_offset_db, kMinCalOffsetDb, kMaxCalOffsetDb);
     const EarFitting& fit = snap.fitting[ear_idx];
@@ -473,47 +776,12 @@ class EarDsp {
 
     float sum_sq = 0.0f;
     float peak = 0.0f;
-    float bands[kBandCount];
 
     for (size_t i = 0; i < n; ++i) {
-      const float f_hp = front_hp_.process(front_in[i]);
-      const float r_hp = rear_in ? rear_hp_.process(rear_in[i]) : 0.0f;
-      const float beamed = beam_.process(f_hp, r_hp, snap.beamformer_mode);
-
-      fb_.split(beamed, bands);
-
-      float summed = 0.0f;
-      for (size_t b = 0; b < kBandCount; ++b) {
-        const float xb = bands[b];
-        const float p = xb * xb;
-        const float a = (p > env_pow_[b]) ? a_att[b] : a_rel[b];
-        env_pow_[b] = a * env_pow_[b] + (1.0f - a) * p;
-
-        const float rms = std::sqrt(env_pow_[b]);
-        const float rms_scaled = (rms * kSqrt2 > 1e-12f) ? (rms * kSqrt2) : 1e-12f;
-        const float level_db_spl = 20.0f * std::log10(rms_scaled) + full_scale;
-
-        const float g_db = wdrc_gain_for_level(
-            level_db_spl, fit.bands[b], fit.expansion_threshold_db_spl) + band_offset_db[b];
-        const float g_lin = std::pow(10.0f, g_db * 0.05f);
-        summed += xb * g_lin;
-      }
-
-      const float cleaned = notch_.process(summed, snap.feedback_enabled);
-
-      // Brick-wall hard MPO limiter + NaN/Inf silence guard
-      float y = cleaned;
-      if (!std::isfinite(y)) {
-        y = 0.0f;
-        ++out_clips;
-      } else if (y > ceiling) {
-        y = ceiling;
-        ++out_clips;
-      } else if (y < -ceiling) {
-        y = -ceiling;
-        ++out_clips;
-      }
-
+      const float y = process_sample(
+          snap, fit, full_scale, ceiling, a_att, a_rel, band_offset_db,
+          front_in[i], rear_in ? rear_in[i] : 0.0f,
+          stream_in ? stream_in[i] : 0.0f, stream_type, out_clips);
       out[i] = y;
       sum_sq += y * y;
       const float ay = std::fabs(y);
@@ -530,13 +798,20 @@ class EarDsp {
   }
 
   const FeedbackNotch& notch() const { return notch_; }
+  const WindNoiseProcessor& wind() const { return wind_; }
+  const TinnitusMasker& masker() const { return masker_; }
+  const BlendMixer& blend() const { return blend_; }
 
  private:
   float fs_ = kDefaultSampleRateHz;
   Biquad front_hp_, rear_hp_;
   EndFireBeamformer beam_;
+  WindNoiseProcessor wind_;
+  OwnVoiceProcessor own_voice_;
   Filterbank8 fb_;
   FeedbackNotch notch_;
+  TinnitusMasker masker_;
+  BlendMixer blend_;
   float env_pow_[kBandCount] = {};
 };
 
@@ -556,7 +831,10 @@ class SolisonaDspEngine {
                      const float* l_front, const float* l_rear,
                      const float* r_front, const float* r_rear,
                      float* l_out, float* r_out, size_t n,
-                     AudioTelemetry& telem) {
+                     AudioTelemetry& telem,
+                     const float* l_stream = nullptr,
+                     const float* r_stream = nullptr,
+                     StreamType stream_type = StreamType::None) {
     if (barrier_applied) {
       if (!snap.armed || snap.safe_mute || snap.beamformer_mode != last_beam_ ||
           snap.armed != last_armed_) {
@@ -571,8 +849,10 @@ class SolisonaDspEngine {
     float peak_l = 0.0f, peak_r = 0.0f;
     float ceil_l = 0.0f, ceil_r = 0.0f;
 
-    ear_[0].process_block(snap, 0, l_front, l_rear, l_out, n, rms_l, peak_l, ceil_l, clip_count_);
-    ear_[1].process_block(snap, 1, r_front, r_rear, r_out, n, rms_r, peak_r, ceil_r, clip_count_);
+    ear_[0].process_block(snap, 0, l_front, l_rear, l_out, n, rms_l, peak_l, ceil_l, clip_count_,
+                          l_stream, stream_type);
+    ear_[1].process_block(snap, 1, r_front, r_rear, r_out, n, rms_r, peak_r, ceil_r, clip_count_,
+                          r_stream, stream_type);
 
     ++blocks_processed_;
     telem.rms_l_db_spl = rms_l;
@@ -584,6 +864,11 @@ class SolisonaDspEngine {
     telem.clip_count = clip_count_;
     telem.blocks_processed = blocks_processed_;
     telem.active_generation = snap.generation;
+    telem.applied_stream_pct = ear_[0].blend().applied_stream_pct();
+    telem.active_stream_type = static_cast<uint8_t>(ear_[0].blend().active_type());
+    telem.stream_detected = ear_[0].blend().stream_detected() || ear_[1].blend().stream_detected();
+    telem.wind_detected = ear_[0].wind().wind_detected() || ear_[1].wind().wind_detected();
+    telem.masker_active = ear_[0].masker().active() || ear_[1].masker().active();
   }
 
   const EarDsp& ear(size_t idx) const { return ear_[idx & 1u]; }

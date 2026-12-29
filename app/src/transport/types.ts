@@ -1,4 +1,4 @@
-import type { DeviceStatus, EarSide, FittingTableWire, MpoRead, RawStreamState, SyncState } from "../protocol/gatt";
+import type { ComfortWire, DeviceStatus, EarSide, FittingTableWire, MpoRead, RawStreamSourceCode, RawStreamState, StreamBlendWire, SyncState } from "../protocol/gatt";
 
 export type TransportKind = "demo" | "serial" | "bluetooth";
 
@@ -19,6 +19,7 @@ export interface BenchTelemetry {
   peakR: number;
   ceilingFraction: number;
   logging: string;
+  logSource?: RawStreamSourceCode;
   cpuPct: number;
   memMax: number;
   rmsLDbSpl?: number;
@@ -36,6 +37,8 @@ export interface Telemetry {
   sync: SyncState | null;
   raw: Partial<Record<EarSide, RawStreamState>>;
   mpo: Partial<Record<EarSide, MpoRead>>;
+  blend: StreamBlendWire | null;
+  comfort: ComfortWire | null;
   bench: BenchTelemetry | null;
   /** Estimated processing latency in ms (simulated on the demo transport). */
   latencyMs: number | null;
@@ -74,7 +77,9 @@ export interface Transport {
   setVolumeTrim(side: EarSide | "both", db: number): Promise<void>;
   setToneTilt(bass: number, speech: number, treble: number): Promise<void>;
   setLinked(linked: boolean): Promise<void>;
-  setRecording(on: boolean): Promise<void>;
+  setRecording(on: boolean, source?: RawStreamSourceCode): Promise<void>;
+  setStreamBlend(blend: StreamBlendWire): Promise<StreamBlendWire>;
+  setComfort(comfort: ComfortWire): Promise<ComfortWire>;
   /** Write a user ceiling. Rejects values outside 60..110 dB SPL. Returns readback. */
   setMpo(side: EarSide, ceilingDbSpl: number, confirmed: boolean): Promise<MpoRead>;
   /** Stage, commit and read back a fitting table. Returns the readback. */
@@ -97,6 +102,8 @@ export function emptyTelemetry(kind: TransportKind): Telemetry {
     sync: null,
     raw: {},
     mpo: {},
+    blend: null,
+    comfort: null,
     bench: null,
     latencyMs: null,
     linked: true,

@@ -8,7 +8,10 @@ import {
 import {
   decodeFittingTable,
   encodeFittingTable,
+  DEFAULT_COMFORT,
+  DEFAULT_STREAM_BLEND,
   FittingOp,
+  RawStreamSource,
   type FittingTableWire,
 } from "../src/protocol/gatt";
 import { toHex } from "../src/protocol/crc16";
@@ -187,9 +190,18 @@ function createMockTeensyPort() {
       emit(`OK FIT_READ ear=${side} hex=${toHex(pkt, "")}`);
       return;
     }
+    if (cmd === "BLEND") {
+      emit(`OK BLEND mode=${parts[1]} pct=${parts[2]} duck=${parts[3]} duck_db=${parts[4]} rel=${parts[5]} att=${parts[6]} rc=${parts[7]} rm=${parts[8]} rn=${parts[9]}`);
+      return;
+    }
+    if (cmd === "COMFORT") {
+      emit(`OK COMFORT wind=${parts[1]} ov=${parts[2]} mask=${parts[3]} mlev=${parts[4]} td=${parts[5] ?? 1} tt=${parts[6] ?? 1}`);
+      return;
+    }
     if (cmd === "LOG") {
-      state.log = "RAW_001.WAV";
-      emit("OK LOG log=on");
+      const src = parts[1] ?? "diag_3ch";
+      state.log = src === "post_mpo" ? "MPO_001.WAV" : "DIAG_001.WAV";
+      emit(`OK LOG log=on src=${src} ch=${src === "diag_3ch" ? 3 : 1}`);
       return;
     }
     if (cmd === "STOP") {
@@ -315,7 +327,7 @@ describe("SerialTransport full live controls", () => {
 
     // Recording
     await transport.setRecording(true);
-    expect(transport.getTelemetry().bench?.logging).toBe("RAW_001.WAV");
+    expect(transport.getTelemetry().bench?.logging).toBe("DIAG_001.WAV");
     await transport.setRecording(false);
     expect(transport.getTelemetry().bench?.logging).toBe("off");
 
@@ -358,6 +370,44 @@ describe("SerialTransport full live controls", () => {
     expect(readback.bands[3].gainSoftDb).toBe(16.5);
     expect(readback.bands[3].gainConvDb).toBe(11.25);
     expect(readback.bands[3].bandMpoDbSpl).toBe(104);
+
+    await transport.disconnect();
+  });
+
+  it("sends BLEND, COMFORT, and source-selectable LOG commands to Teensy bench", async () => {
+    const { port, txLog } = createMockTeensyPort();
+    const transport = new SerialTransport();
+    await transport.connect(port);
+
+    await transport.setStreamBlend({
+      ...DEFAULT_STREAM_BLEND,
+      mode: 1,
+      blendPct: 60,
+      autoDuck: true,
+      duckDb: 6,
+      releaseMs: 225,
+      attackMs: 50,
+      ruleCalls: 0,
+      ruleMedia: 0,
+      ruleNotifications: 4,
+    });
+    expect(txLog).toContain("BLEND 1 60 1 6 225 50 0 0 4");
+
+    await transport.setComfort({
+      ...DEFAULT_COMFORT,
+      windMode: true,
+      ownVoice: true,
+      maskerMode: 1,
+      maskerLevel: 30,
+      tapDouble: 1,
+      tapTriple: 2,
+    });
+    expect(txLog).toContain("COMFORT 1 1 1 30 1 2");
+
+    await transport.setRecording(true, RawStreamSource.Diag3Ch);
+    expect(txLog).toContain("LOG diag_3ch");
+    await transport.setRecording(false);
+    expect(txLog).toContain("STOP");
 
     await transport.disconnect();
   });

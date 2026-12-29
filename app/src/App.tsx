@@ -4,11 +4,33 @@ import { SerialTransport, webSerialSupported } from "./transport/serial";
 import { BluetoothTransport, webBluetoothSupported } from "./transport/bluetooth";
 import type { LogEntry, Telemetry, Transport, TransportKind } from "./transport/types";
 import { emptyTelemetry } from "./transport/types";
-import { OUTPUT_STATES, PRESET_NAMES, SLED_TYPES, UUID, type EarSide } from "./protocol/gatt";
+import {
+  BLEND_MODE_NAMES,
+  MASKER_MODE_NAMES,
+  OUTPUT_STATES,
+  PRESET_NAMES,
+  RAW_STREAM_SOURCE_LABELS,
+  RawStreamSource,
+  SLED_TYPES,
+  STREAM_RULE_NAMES,
+  STREAM_TYPE_NAMES,
+  UUID,
+  type ComfortWire,
+  type EarSide,
+  type RawStreamSourceCode,
+  type StreamBlendWire,
+} from "./protocol/gatt";
 import { cloneAudiogram, PRESETS, serializeAudiogram, type Audiogram } from "./dsp/audiogram";
 import { fitAudiogram, fittingToWire, type BandFit, type Fitting } from "./dsp/fitting";
 import { appliedCeiling, checkMpo, clampMpo, confirmationsRequired, DEFAULT_MPO_DB_SPL, MAX_MPO_DB_SPL, MIN_MPO_DB_SPL } from "./dsp/mpo";
-import { createProfile, importJsonText, serializeProfile, type Profile } from "./dsp/profile";
+import {
+  createProfile,
+  DEFAULT_COMFORT_PROFILE,
+  DEFAULT_STREAM_BLEND_PROFILE,
+  importJsonText,
+  serializeProfile,
+  type Profile,
+} from "./dsp/profile";
 import { downloadText, kvGet, kvSet } from "./state/storage";
 import { Dialog, fmtHz, Panel, SafeMuteButton, signed, Slider, Toggle } from "./ui/common";
 import { AudiogramChart } from "./ui/AudiogramChart";
@@ -94,7 +116,13 @@ export default function App() {
   // Load saved profile
   useEffect(() => {
     kvGet<Profile>("profile").then((p) => {
-      if (p && p.schema === "solisona.profile") setProfile(p);
+      if (p && p.schema === "solisona.profile") {
+        setProfile({
+          ...p,
+          stream_blend: { ...DEFAULT_STREAM_BLEND_PROFILE, ...(p.stream_blend ?? {}) },
+          comfort: { ...DEFAULT_COMFORT_PROFILE, ...(p.comfort ?? {}) },
+        });
+      }
       setLoaded(true);
     });
   }, []);
@@ -254,6 +282,7 @@ export default function App() {
               activePreset={activePreset}
               run={run}
               profile={profile}
+              setProfile={setProfile}
             />
           )}
           {view === "fitting" && (
@@ -430,6 +459,7 @@ function DailyView({
   activePreset,
   run,
   profile,
+  setProfile,
 }: {
   kind: TransportKind;
   telemetry: Telemetry;
@@ -440,10 +470,72 @@ function DailyView({
   activePreset: number;
   run: Run;
   profile: Profile;
+  setProfile: (p: Profile) => void;
 }) {
   const connected = telemetry.connection === "connected";
   const [tilt, setTilt] = useState({ bass: 0, speech: 0, treble: 0 });
   const [recConsent, setRecConsent] = useState(false);
+  const [recSource, setRecSource] = useState<RawStreamSourceCode>(RawStreamSource.Diag3Ch);
+
+  const blendProf = profile.stream_blend ?? DEFAULT_STREAM_BLEND_PROFILE;
+  const comfortProf = profile.comfort ?? DEFAULT_COMFORT_PROFILE;
+  const blendWire: StreamBlendWire = {
+    mode: blendProf.mode,
+    blendPct: blendProf.blend_pct,
+    autoDuck: blendProf.auto_duck,
+    duckDb: blendProf.duck_db,
+    releaseMs: blendProf.release_ms,
+    attackMs: blendProf.attack_ms,
+    ruleCalls: blendProf.rule_calls,
+    ruleMedia: blendProf.rule_media,
+    ruleNotifications: blendProf.rule_notifications,
+    shortSoundMs: blendProf.short_sound_ms,
+    streamDetected: telemetry.blend?.streamDetected,
+    activeType: telemetry.blend?.activeType,
+    appliedStreamPct: telemetry.blend?.appliedStreamPct,
+  };
+  const comfortWire: ComfortWire = {
+    windMode: comfortProf.wind_mode,
+    ownVoice: comfortProf.own_voice,
+    maskerMode: comfortProf.masker_mode,
+    maskerLevel: comfortProf.masker_level,
+    tapDouble: comfortProf.tap_double,
+    tapTriple: comfortProf.tap_triple,
+    windDetected: telemetry.comfort?.windDetected,
+    maskerPlaying: telemetry.comfort?.maskerPlaying,
+  };
+
+  const updateBlend = (patch: Partial<typeof blendProf>) => {
+    const nextProf = { ...blendProf, ...patch };
+    setProfile({ ...profile, stream_blend: nextProf });
+    const wire: StreamBlendWire = {
+      mode: nextProf.mode,
+      blendPct: nextProf.blend_pct,
+      autoDuck: nextProf.auto_duck,
+      duckDb: nextProf.duck_db,
+      releaseMs: nextProf.release_ms,
+      attackMs: nextProf.attack_ms,
+      ruleCalls: nextProf.rule_calls,
+      ruleMedia: nextProf.rule_media,
+      ruleNotifications: nextProf.rule_notifications,
+      shortSoundMs: nextProf.short_sound_ms,
+    };
+    if (connected) void run((t) => t.setStreamBlend(wire));
+  };
+
+  const updateComfort = (patch: Partial<typeof comfortProf>) => {
+    const nextProf = { ...comfortProf, ...patch };
+    setProfile({ ...profile, comfort: nextProf });
+    const wire: ComfortWire = {
+      windMode: nextProf.wind_mode,
+      ownVoice: nextProf.own_voice,
+      maskerMode: nextProf.masker_mode,
+      maskerLevel: nextProf.masker_level,
+      tapDouble: nextProf.tap_double,
+      tapTriple: nextProf.tap_triple,
+    };
+    if (connected) void run((t) => t.setComfort(wire));
+  };
   const l = telemetry.ears.left;
   const r = telemetry.ears.right;
   const linked = telemetry.linked;
@@ -510,6 +602,141 @@ function DailyView({
               Trim and tilt sit on top of the fitting. They never change the MPO ceiling.
             </p>
           </Panel>
+
+          <Panel
+            title="Mic / Stream Blend"
+            meta={
+              blendWire.streamDetected
+                ? `GATT 0x0007 · ${STREAM_TYPE_NAMES[blendWire.activeType ?? 0]} · ${blendWire.appliedStreamPct ?? 0}% stream`
+                : "GATT 0x0007 · fast release"
+            }
+          >
+            <div className="btn-row" style={{ marginBottom: 12, justifyContent: "space-between" }}>
+              <div className="seg" role="group" aria-label="Blend mode">
+                {BLEND_MODE_NAMES.map((name, idx) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={blendProf.mode === idx}
+                    onClick={() => updateBlend({ mode: idx })}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <Toggle
+                pressed={blendProf.auto_duck}
+                disabled={blendProf.mode !== 1}
+                onChange={(v) => updateBlend({ auto_duck: v })}
+                label={`Auto-duck (-${blendProf.duck_db} dB)`}
+              />
+            </div>
+
+            <div className="grid-2">
+              <Slider
+                id="blend-pct"
+                label="Room ↔ Stream balance"
+                value={blendProf.blend_pct}
+                min={0}
+                max={100}
+                step={5}
+                unit="%"
+                disabled={blendProf.mode !== 1}
+                onChange={(v) => updateBlend({ blend_pct: v })}
+              />
+              <Slider
+                id="blend-release"
+                label="Release crossfade"
+                value={blendProf.release_ms}
+                min={100}
+                max={1000}
+                step={25}
+                unit="ms"
+                onChange={(v) => updateBlend({ release_ms: v })}
+              />
+            </div>
+
+            <div className="grid-3" style={{ marginTop: 12 }}>
+              {(
+                [
+                  ["rule_calls", "Calls"],
+                  ["rule_media", "Media"],
+                  ["rule_notifications", "Notifications"],
+                ] as const
+              ).map(([field, label]) => (
+                <label key={field} style={{ display: "grid", gap: 4 }}>
+                  <span className="mono" style={{ color: "var(--ink-2)" }}>{label} rule</span>
+                  <select
+                    value={blendProf[field]}
+                    onChange={(e) => updateBlend({ [field]: Number(e.target.value) })}
+                    style={{
+                      background: "var(--sol-bg-canvas)",
+                      color: "var(--ink)",
+                      border: "1px solid var(--ink)",
+                      padding: "6px 8px",
+                      fontFamily: "var(--sol-font-mono)",
+                      fontSize: 12,
+                    }}
+                  >
+                    {STREAM_RULE_NAMES.map((rname, ridx) => (
+                      <option key={rname} value={ridx}>{rname}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <p className="mono" style={{ color: "var(--ink-2)", margin: "10px 0 0" }}>
+              Follows active stream audio, not the BT link. Notifications default to Ignore so room mics stay open.
+            </p>
+          </Panel>
+
+          <Panel
+            title="Comfort"
+            meta={comfortWire.maskerPlaying ? "GATT 0x0008 · masker live (pre-MPO)" : "GATT 0x0008 · wind · own-voice · masker"}
+          >
+            <div className="btn-row" style={{ marginBottom: 12 }}>
+              <Toggle
+                pressed={comfortProf.wind_mode}
+                onChange={(v) => updateComfort({ wind_mode: v })}
+                label="Wind rumble roll-off"
+              />
+              <Toggle
+                pressed={comfortProf.own_voice}
+                onChange={(v) => updateComfort({ own_voice: v })}
+                label="Own-voice attenuation"
+              />
+            </div>
+            <div className="grid-2" style={{ alignItems: "end" }}>
+              <div>
+                <span className="mono" style={{ color: "var(--ink-2)", display: "block", marginBottom: 6 }}>
+                  Tinnitus / focus masker
+                </span>
+                <div className="seg" role="group" aria-label="Masker mode">
+                  {MASKER_MODE_NAMES.map((mname, midx) => (
+                    <button
+                      key={mname}
+                      type="button"
+                      aria-pressed={comfortProf.masker_mode === midx}
+                      onClick={() => updateComfort({ masker_mode: midx })}
+                    >
+                      {mname.replace(" noise", "")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Slider
+                id="masker-level"
+                label="Masker level"
+                value={comfortProf.masker_level}
+                min={0}
+                max={100}
+                step={5}
+                unit="%"
+                disabled={comfortProf.masker_mode === 0}
+                onChange={(v) => updateComfort({ masker_level: v })}
+              />
+            </div>
+          </Panel>
         </div>
 
         <div className="stack">
@@ -517,20 +744,39 @@ function DailyView({
             <SafeMuteButton muted={isMuted} mode={muteMode} onToggle={toggleMute} disabled={!connected} />
           </div>
 
-          <Panel title="Raw recording" meta={kind === "serial" ? "Teensy microSD" : "GATT 0x0006"}>
+          <Panel title="Diagnostic speaker recording" meta={kind === "serial" ? "Teensy microSD · 48 kHz" : "GATT 0x0006 §3.11"}>
             <div className="kv" style={{ borderTop: 0, marginBottom: 12 }}>
               <div>
                 <span className="mono k">State</span>
                 <span className="v">{recording ? "recording" : "idle"}</span>
               </div>
               <div>
-                <span className="mono k">Format</span>
-                <span className="v">{kind === "serial" ? "16-bit WAV" : "PCM 16 kHz"}</span>
+                <span className="mono k">Capture</span>
+                <span className="v">{RAW_STREAM_SOURCE_LABELS[recSource]}</span>
               </div>
               <div>
                 <span className="mono k">Dropped</span>
                 <span className="v">{kind === "serial" ? "n/a" : (telemetry.raw.left?.droppedFrames ?? 0) + " L / " + (telemetry.raw.right?.droppedFrames ?? 0) + " R"}</span>
               </div>
+            </div>
+            <div className="seg" role="group" aria-label="Recording source" style={{ marginBottom: 12 }}>
+              {(
+                [
+                  [RawStreamSource.PostMpo, "Post-MPO"],
+                  [RawStreamSource.Diag3Ch, "3-Ch Raw+MPO"],
+                  [RawStreamSource.RawFront, "Raw Front"],
+                ] as const
+              ).map(([src, label]) => (
+                <button
+                  key={src}
+                  type="button"
+                  disabled={recording}
+                  aria-pressed={recSource === src}
+                  onClick={() => setRecSource(src)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             {kind !== "serial" && (
               <div className="meter" style={{ marginBottom: 12 }}>
@@ -540,8 +786,8 @@ function DailyView({
             )}
             <p style={{ margin: "0 0 12px", fontSize: 13.5, color: "var(--ink-2)" }}>
               {kind === "serial"
-                ? "Logs the raw left front microphone, after the 100 Hz high-pass, to the next free RAWnnn.WAV on the Teensy microSD card."
-                : "Stage 1 controls recording only. The lossless PCM stream uses an L2CAP channel, which browsers cannot open; the Stage 2 mobile app receives it."}
+                ? "Logs time-aligned 16-bit 48 kHz WAV to Teensy microSD (3-Ch: Raw Front | Raw Rear | Exact Post-MPO Speaker Feed)."
+                : "Stage 1 controls GATT 0x0006 capture source (Post-MPO or 3-Ch Golden Diagnostic Stream). L2CAP audio transfer runs in Stage 2 mobile."}
             </p>
             {!recording && (
               <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13.5, marginBottom: 12 }}>
@@ -553,9 +799,9 @@ function DailyView({
               type="button"
               className={"btn" + (recording ? "" : " primary")}
               disabled={!connected || (!recording && !recConsent)}
-              onClick={() => run((t) => t.setRecording(!recording), recording ? "Recording stopped" : "Recording started")}
+              onClick={() => run((t) => t.setRecording(!recording, recSource), recording ? "Recording stopped" : "Recording started")}
             >
-              {recording ? (kind === "serial" ? "Stop (stop)" : "Stop recording") : kind === "serial" ? "Start SD log (log)" : "Start recording"}
+              {recording ? (kind === "serial" ? "Stop (STOP)" : "Stop recording") : kind === "serial" ? "Start SD WAV log" : "Start recording"}
             </button>
           </Panel>
 

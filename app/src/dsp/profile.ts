@@ -10,7 +10,51 @@ import { fitAudiogram, parseFitting, type Fitting } from "./fitting";
 import { checkMpo, DEFAULT_MPO_DB_SPL } from "./mpo";
 
 export const PROFILE_SCHEMA = "solisona.profile";
-export const PROFILE_SCHEMA_VERSION = 1;
+export const PROFILE_SCHEMA_VERSION = 2;
+
+export interface StreamBlendProfile {
+  mode: number;
+  blend_pct: number;
+  auto_duck: boolean;
+  duck_db: number;
+  release_ms: number;
+  attack_ms: number;
+  rule_calls: number;
+  rule_media: number;
+  rule_notifications: number;
+  short_sound_ms: number;
+}
+
+export interface ComfortProfile {
+  wind_mode: boolean;
+  own_voice: boolean;
+  masker_mode: number;
+  masker_level: number;
+  tap_double: number;
+  tap_triple: number;
+}
+
+export const DEFAULT_STREAM_BLEND_PROFILE: StreamBlendProfile = {
+  mode: 1,
+  blend_pct: 50,
+  auto_duck: true,
+  duck_db: 6,
+  release_ms: 200,
+  attack_ms: 50,
+  rule_calls: 0,
+  rule_media: 0,
+  rule_notifications: 4,
+  short_sound_ms: 1500,
+};
+
+export const DEFAULT_COMFORT_PROFILE: ComfortProfile = {
+  wind_mode: false,
+  own_voice: false,
+  masker_mode: 0,
+  masker_level: 20,
+  tap_double: 1,
+  tap_triple: 1,
+};
 
 export interface MpoState {
   user_ceiling_db_spl: number;
@@ -37,6 +81,8 @@ export interface Profile {
   mpo: { left: MpoState; right: MpoState };
   presets: unknown[];
   calibration: { left: CalibrationRecord; right: CalibrationRecord };
+  stream_blend: StreamBlendProfile;
+  comfort: ComfortProfile;
   extra?: Record<string, unknown>;
 }
 
@@ -93,6 +139,8 @@ export function createProfile(audiogram: Audiogram, name = "daily"): Profile {
     },
     presets: DEFAULT_PRESETS,
     calibration: { left: emptyCalibration(), right: emptyCalibration() },
+    stream_blend: { ...DEFAULT_STREAM_BLEND_PROFILE },
+    comfort: { ...DEFAULT_COMFORT_PROFILE },
   };
 }
 
@@ -113,6 +161,43 @@ function parseCalibration(data: unknown): CalibrationRecord {
   return { ...emptyCalibration(), ...(data as Record<string, unknown>) };
 }
 
+function clampInt(val: unknown, fallback: number, min: number, max: number, name: string): number {
+  if (val === undefined || val === null) return fallback;
+  if (typeof val !== "number" || !Number.isFinite(val)) throw new ProfileFormatError(`${name} must be a number`);
+  if (val < min || val > max) throw new ProfileFormatError(`${name} (${val}) out of range [${min}..${max}]`);
+  return Math.round(val);
+}
+
+function parseStreamBlend(data: unknown): StreamBlendProfile {
+  if (!data || typeof data !== "object") return { ...DEFAULT_STREAM_BLEND_PROFILE };
+  const o = data as Record<string, unknown>;
+  return {
+    mode: clampInt(o.mode, DEFAULT_STREAM_BLEND_PROFILE.mode, 0, 2, "stream_blend.mode"),
+    blend_pct: clampInt(o.blend_pct, DEFAULT_STREAM_BLEND_PROFILE.blend_pct, 0, 100, "stream_blend.blend_pct"),
+    auto_duck: typeof o.auto_duck === "boolean" ? o.auto_duck : DEFAULT_STREAM_BLEND_PROFILE.auto_duck,
+    duck_db: clampInt(o.duck_db, DEFAULT_STREAM_BLEND_PROFILE.duck_db, 0, 12, "stream_blend.duck_db"),
+    release_ms: clampInt(o.release_ms, DEFAULT_STREAM_BLEND_PROFILE.release_ms, 100, 1000, "stream_blend.release_ms"),
+    attack_ms: clampInt(o.attack_ms, DEFAULT_STREAM_BLEND_PROFILE.attack_ms, 10, 500, "stream_blend.attack_ms"),
+    rule_calls: clampInt(o.rule_calls, DEFAULT_STREAM_BLEND_PROFILE.rule_calls, 0, 4, "stream_blend.rule_calls"),
+    rule_media: clampInt(o.rule_media, DEFAULT_STREAM_BLEND_PROFILE.rule_media, 0, 4, "stream_blend.rule_media"),
+    rule_notifications: clampInt(o.rule_notifications, DEFAULT_STREAM_BLEND_PROFILE.rule_notifications, 0, 4, "stream_blend.rule_notifications"),
+    short_sound_ms: clampInt(o.short_sound_ms, DEFAULT_STREAM_BLEND_PROFILE.short_sound_ms, 100, 10000, "stream_blend.short_sound_ms"),
+  };
+}
+
+function parseComfort(data: unknown): ComfortProfile {
+  if (!data || typeof data !== "object") return { ...DEFAULT_COMFORT_PROFILE };
+  const o = data as Record<string, unknown>;
+  return {
+    wind_mode: typeof o.wind_mode === "boolean" ? o.wind_mode : DEFAULT_COMFORT_PROFILE.wind_mode,
+    own_voice: typeof o.own_voice === "boolean" ? o.own_voice : DEFAULT_COMFORT_PROFILE.own_voice,
+    masker_mode: clampInt(o.masker_mode, DEFAULT_COMFORT_PROFILE.masker_mode, 0, 2, "comfort.masker_mode"),
+    masker_level: clampInt(o.masker_level, DEFAULT_COMFORT_PROFILE.masker_level, 0, 100, "comfort.masker_level"),
+    tap_double: clampInt(o.tap_double, DEFAULT_COMFORT_PROFILE.tap_double, 0, 1, "comfort.tap_double"),
+    tap_triple: clampInt(o.tap_triple, DEFAULT_COMFORT_PROFILE.tap_triple, 0, 3, "comfort.tap_triple"),
+  };
+}
+
 export function importJsonText(text: string, current?: Profile): ImportResult {
   let data: unknown;
   try {
@@ -127,8 +212,8 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
   // 1. Full profile
   if (obj.schema === PROFILE_SCHEMA || "schema_version" in obj) {
     if (obj.schema !== undefined && obj.schema !== PROFILE_SCHEMA) throw new ProfileFormatError(`Unknown schema "${String(obj.schema)}".`);
-    if (obj.schema_version !== PROFILE_SCHEMA_VERSION) {
-      throw new ProfileFormatError(`Unsupported schema_version ${String(obj.schema_version)}; this app reads version ${PROFILE_SCHEMA_VERSION}.`);
+    if (obj.schema_version !== 1 && obj.schema_version !== PROFILE_SCHEMA_VERSION) {
+      throw new ProfileFormatError(`Unsupported schema_version ${String(obj.schema_version)}; this app reads version 1 or ${PROFILE_SCHEMA_VERSION}.`);
     }
     let audiogram: Audiogram;
     try {
@@ -143,7 +228,7 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
     if (!fObj.left || !fObj.right) notes.push("Fitting was missing, so it was recomputed from the audiogram.");
     const mpoObj = (obj.mpo ?? {}) as Record<string, unknown>;
     const calObj = (obj.calibration ?? {}) as Record<string, unknown>;
-    const known = ["schema", "schema_version", "profile_name", "created", "audiogram", "fitting", "mpo", "presets", "calibration"];
+    const known = ["schema", "schema_version", "profile_name", "created", "audiogram", "fitting", "mpo", "presets", "calibration", "stream_blend", "comfort"];
     const extra: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj)) if (!known.includes(k)) extra[k] = v;
     return {
@@ -159,6 +244,8 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
         mpo: { left: parseMpo(mpoObj.left, "left", left), right: parseMpo(mpoObj.right, "right", right) },
         presets: Array.isArray(obj.presets) ? obj.presets : DEFAULT_PRESETS,
         calibration: { left: parseCalibration(calObj.left), right: parseCalibration(calObj.right) },
+        stream_blend: parseStreamBlend(obj.stream_blend),
+        comfort: parseComfort(obj.comfort),
         extra: Object.keys(extra).length ? extra : undefined,
       },
     };
@@ -172,6 +259,8 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
       p.mpo = current.mpo;
       p.calibration = current.calibration;
       p.presets = current.presets;
+      p.stream_blend = current.stream_blend ?? { ...DEFAULT_STREAM_BLEND_PROFILE };
+      p.comfort = current.comfort ?? { ...DEFAULT_COMFORT_PROFILE };
     }
     notes.push("Imported a sim/dsp audiogram; the fitting was computed with the open research fitter.");
     return { kind: "audiogram", profile: p, notes };
@@ -201,6 +290,8 @@ export function profileToJson(p: Profile): Record<string, unknown> {
     mpo: p.mpo,
     presets: p.presets,
     calibration: p.calibration,
+    stream_blend: p.stream_blend ?? DEFAULT_STREAM_BLEND_PROFILE,
+    comfort: p.comfort ?? DEFAULT_COMFORT_PROFILE,
   };
 }
 

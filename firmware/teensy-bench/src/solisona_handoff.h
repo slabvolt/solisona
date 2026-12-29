@@ -51,6 +51,11 @@ struct AudioTelemetry {
   uint32_t active_generation = 0;
   float cpu_pct = 0.0f;
   uint16_t mem_max = 0;
+  uint8_t applied_stream_pct = 0;
+  uint8_t active_stream_type = 0;
+  bool stream_detected = false;
+  bool wind_detected = false;
+  bool masker_active = false;
 };
 
 class LockFreeAudioHandoff {

@@ -19,14 +19,21 @@
 import {
   APP_ERRORS,
   decodeFittingTable,
+  DEFAULT_COMFORT,
+  DEFAULT_STREAM_BLEND,
   EAR_CODE,
   encodeFittingTable,
   FittingOp,
   PROTOCOL_VERSION,
+  RAW_STREAM_SOURCE_SERIAL,
+  RawStreamSource,
+  type ComfortWire,
   type DeviceStatus,
   type EarSide,
   type FittingTableWire,
   type MpoRead,
+  type RawStreamSourceCode,
+  type StreamBlendWire,
 } from "../protocol/gatt";
 import { toHex } from "../protocol/crc16";
 import { checkMpo, DEFAULT_MPO_DB_SPL } from "../dsp/mpo";
@@ -61,6 +68,19 @@ export interface ParsedSerialStatus {
   clipCount: number;
   underruns: number;
   generation: number;
+  blend?: Partial<StreamBlendWire>;
+  comfort?: Partial<ComfortWire>;
+  logSource?: RawStreamSourceCode;
+}
+
+function parseLogSourceName(s?: string): RawStreamSourceCode | undefined {
+  if (!s) return undefined;
+  const k = s.toLowerCase();
+  if (k === "raw_front" || k === "0") return RawStreamSource.RawFront;
+  if (k === "post_mpo" || k === "1") return RawStreamSource.PostMpo;
+  if (k === "raw_post_mpo" || k === "2") return RawStreamSource.RawFrontAndPostMpo;
+  if (k === "diag_3ch" || k === "3") return RawStreamSource.Diag3Ch;
+  return undefined;
 }
 
 function parseKeyValues(text: string): Record<string, string> {
@@ -96,6 +116,7 @@ export function parseSerialStatus(line: string): ParsedSerialStatus | null {
       peakR: num("peakR"),
       ceilingFraction: Math.max(ceilL, ceilR),
       logging: f.log ?? "off",
+      logSource: parseLogSourceName(f.log_src),
       cpuPct: num("cpu"),
       memMax: Math.round(num("mem")),
       rmsLDbSpl: rmsL,
@@ -123,6 +144,19 @@ export function parseSerialStatus(line: string): ParsedSerialStatus | null {
     clipCount,
     underruns,
     generation,
+    blend: "blend_mode" in f ? {
+      mode: Math.max(0, Math.min(2, Math.round(num("blend_mode", 1)))),
+      blendPct: Math.max(0, Math.min(100, Math.round(num("blend_pct", 50)))),
+      autoDuck: f.duck !== "0",
+      releaseMs: Math.max(100, Math.min(1000, Math.round(num("rel", 200)))),
+    } : undefined,
+    comfort: "wind" in f ? {
+      windMode: f.wind === "1",
+      ownVoice: f.ov === "1",
+      maskerMode: Math.max(0, Math.min(2, Math.round(num("mask", 0)))),
+      maskerLevel: Math.max(0, Math.min(100, Math.round(num("mlev", 20)))),
+    } : undefined,
+    logSource: parseLogSourceName(f.log_src),
   };
 }
 
@@ -339,6 +373,8 @@ export class SerialTransport implements Transport {
 
     this.set({
       bench: parsed.bench,
+      blend: parsed.blend ? { ...(this.telemetry.blend ?? DEFAULT_STREAM_BLEND), ...parsed.blend } : this.telemetry.blend,
+      comfort: parsed.comfort ? { ...(this.telemetry.comfort ?? DEFAULT_COMFORT), ...parsed.comfort } : this.telemetry.comfort,
       ears: { left: makeEar("left"), right: makeEar("right") },
       mpo: { left: makeMpo("left"), right: makeMpo("right") },
       latencyMs: 2.9,
@@ -459,9 +495,26 @@ export class SerialTransport implements Transport {
     this.set({ linked });
   }
 
-  async setRecording(on: boolean): Promise<void> {
-    await this.sendCommand(on ? "LOG" : "STOP");
+  async setRecording(on: boolean, source: RawStreamSourceCode = RawStreamSource.Diag3Ch): Promise<void> {
+    const srcName = RAW_STREAM_SOURCE_SERIAL[source] ?? "diag_3ch";
+    await this.sendCommand(on ? `LOG ${srcName}` : "STOP");
     await this.sendCommand("STATUS");
+  }
+
+  async setStreamBlend(blend: StreamBlendWire): Promise<StreamBlendWire> {
+    const cmd = `BLEND ${Math.round(blend.mode)} ${Math.round(blend.blendPct)} ${blend.autoDuck ? 1 : 0} ${Math.round(blend.duckDb)} ${Math.round(blend.releaseMs)} ${Math.round(blend.attackMs)} ${Math.round(blend.ruleCalls)} ${Math.round(blend.ruleMedia)} ${Math.round(blend.ruleNotifications)}`;
+    await this.sendCommand(cmd);
+    this.set({ blend: { ...blend } });
+    await this.sendCommand("STATUS").catch(() => {});
+    return this.telemetry.blend ?? blend;
+  }
+
+  async setComfort(comfort: ComfortWire): Promise<ComfortWire> {
+    const cmd = `COMFORT ${comfort.windMode ? 1 : 0} ${comfort.ownVoice ? 1 : 0} ${Math.round(comfort.maskerMode)} ${Math.round(comfort.maskerLevel)} ${Math.round(comfort.tapDouble)} ${Math.round(comfort.tapTriple)}`;
+    await this.sendCommand(cmd);
+    this.set({ comfort: { ...comfort } });
+    await this.sendCommand("STATUS").catch(() => {});
+    return this.telemetry.comfort ?? comfort;
   }
 
   async setCalibration(offsetDb: number): Promise<void> {

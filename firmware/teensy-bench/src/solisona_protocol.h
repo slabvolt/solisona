@@ -19,6 +19,8 @@ struct ProtocolHooks {
   bool (*set_logging)(bool enable, void* ctx) = nullptr;
   const char* (*get_log_label)(void* ctx) = nullptr;
   void* ctx = nullptr;
+  // Optional source-aware logging hook (preferred over set_logging when non-null).
+  bool (*set_logging_source)(bool enable, LogSource source, void* ctx) = nullptr;
 };
 
 class SolisonaProtocol {
@@ -42,7 +44,8 @@ class SolisonaProtocol {
         out, cap,
         "STATUS armed=%d mute=%d cal=%d cal_off=%.1f prog=%u beam=%s fb=%d "
         "volL=%.1f volR=%.1f mpoL=%.1f mpoR=%.1f rmsL=%.1f rmsR=%.1f "
-        "peakL=%.3f peakR=%.3f ceilL=%.3f ceilR=%.3f clip=%lu log=%s "
+        "peakL=%.3f peakR=%.3f ceilL=%.3f ceilR=%.3f clip=%lu log=%s log_src=%s "
+        "blend_mode=%u blend_pct=%u duck=%d rel=%u wind=%d ov=%d mask=%u mlev=%u "
         "cpu=%.1f mem=%u underruns=%lu gen=%lu",
         s.armed ? 1 : 0,
         s.safe_mute ? 1 : 0,
@@ -63,6 +66,15 @@ class SolisonaProtocol {
         static_cast<double>(ceil_r),
         static_cast<unsigned long>(t.clip_count),
         log_str,
+        log_source_name(log_source_),
+        static_cast<unsigned>(s.blend.mode),
+        static_cast<unsigned>(s.blend.blend_pct),
+        s.blend.auto_duck ? 1 : 0,
+        static_cast<unsigned>(s.blend.release_ms),
+        s.comfort.wind_mode ? 1 : 0,
+        s.comfort.own_voice ? 1 : 0,
+        static_cast<unsigned>(s.comfort.masker_mode),
+        static_cast<unsigned>(s.comfort.masker_level),
         static_cast<double>(cpu_pct),
         static_cast<unsigned>(mem_max),
         static_cast<unsigned long>(t.underrun_count),
@@ -472,13 +484,158 @@ class SolisonaProtocol {
       return true;
     }
 
-    // LOG / STOP
+    // BLEND <mode> <blend_pct> <auto_duck> <duck_db> <release_ms> <attack_ms> <rc> <rm> <rn>
+    if (std::strcmp(cmd, "BLEND") == 0) {
+      char mode_tok[16];
+      const char* p = extract_word(line, mode_tok, sizeof(mode_tok));
+      int mode_val = -1;
+      if (std::strcmp(mode_tok, "0") == 0 || std::strcmp(mode_tok, "AMBIENT") == 0) mode_val = 0;
+      else if (std::strcmp(mode_tok, "1") == 0 || std::strcmp(mode_tok, "BLEND") == 0) mode_val = 1;
+      else if (std::strcmp(mode_tok, "2") == 0 || std::strcmp(mode_tok, "STREAM") == 0) mode_val = 2;
+      if (mode_val < 0) {
+        std::snprintf(out, cap, "ERR 0x%02X invalid_blend_mode", kErrOutOfRange);
+        return true;
+      }
+
+      unsigned long pct = 0, duck = 0, duck_db = 0, rel_ms = 0, att_ms = 0;
+      unsigned long rc = 0, rm = 0, rn = 4;
+      char* e = nullptr;
+      auto next_ul = [&](unsigned long& dst) -> bool {
+        while (*p && std::isspace(static_cast<unsigned char>(*p))) ++p;
+        if (!*p || *p == '-') return false;
+        dst = std::strtoul(p, &e, 10);
+        if (e == p) return false;
+        p = e;
+        return true;
+      };
+      if (!next_ul(pct) || !next_ul(duck) || !next_ul(duck_db) ||
+          !next_ul(rel_ms) || !next_ul(att_ms) ||
+          !next_ul(rc) || !next_ul(rm) || !next_ul(rn)) {
+        std::snprintf(out, cap, "ERR 0x%02X invalid_blend_args", kErrBadPacket);
+        return true;
+      }
+      if (pct > 100 || duck > 1 || duck_db > 12 ||
+          rel_ms < 100 || rel_ms > 1000 ||
+          att_ms < 10 || att_ms > 500 ||
+          rc > 4 || rm > 4 || rn > 4) {
+        std::snprintf(out, cap, "ERR 0x%02X blend_out_of_range", kErrOutOfRange);
+        return true;
+      }
+
+      DspSnapshot next = handoff_.control_snapshot();
+      next.blend.mode = static_cast<BlendMode>(mode_val);
+      next.blend.blend_pct = static_cast<uint8_t>(pct);
+      next.blend.auto_duck = (duck != 0);
+      next.blend.duck_db = static_cast<uint8_t>(duck_db);
+      next.blend.release_ms = static_cast<uint16_t>(rel_ms);
+      next.blend.attack_ms = static_cast<uint16_t>(att_ms);
+      next.blend.rule_calls = static_cast<StreamRule>(rc);
+      next.blend.rule_media = static_cast<StreamRule>(rm);
+      next.blend.rule_notifications = static_cast<StreamRule>(rn);
+      if (!handoff_.publish_parameter(next)) {
+        std::snprintf(out, cap, "ERR 0x87 busy");
+        return true;
+      }
+      std::snprintf(
+          out, cap,
+          "OK BLEND mode=%d pct=%lu duck=%lu duck_db=%lu rel=%lu att=%lu rc=%lu rm=%lu rn=%lu",
+          mode_val, pct, duck, duck_db, rel_ms, att_ms, rc, rm, rn);
+      return true;
+    }
+
+    // COMFORT <wind> <own_voice> <masker_mode> <masker_level> [tap_double] [tap_triple]
+    if (std::strcmp(cmd, "COMFORT") == 0) {
+      const char* p = line;
+      char* e = nullptr;
+      auto next_ul = [&](unsigned long& dst) -> bool {
+        while (*p && std::isspace(static_cast<unsigned char>(*p))) ++p;
+        if (!*p || *p == '-') return false;
+        dst = std::strtoul(p, &e, 10);
+        if (e == p) return false;
+        p = e;
+        return true;
+      };
+      unsigned long wind = 0, ov = 0, mlev = 0;
+      if (!next_ul(wind) || !next_ul(ov)) {
+        std::snprintf(out, cap, "ERR 0x%02X invalid_comfort_args", kErrBadPacket);
+        return true;
+      }
+      char mask_tok[16];
+      p = extract_word(p, mask_tok, sizeof(mask_tok));
+      int mask_val = -1;
+      if (std::strcmp(mask_tok, "0") == 0 || std::strcmp(mask_tok, "OFF") == 0) mask_val = 0;
+      else if (std::strcmp(mask_tok, "1") == 0 || std::strcmp(mask_tok, "PINK") == 0) mask_val = 1;
+      else if (std::strcmp(mask_tok, "2") == 0 || std::strcmp(mask_tok, "BROWN") == 0) mask_val = 2;
+      if (mask_val < 0 || !next_ul(mlev)) {
+        std::snprintf(out, cap, "ERR 0x%02X invalid_comfort_args", kErrBadPacket);
+        return true;
+      }
+      const DspSnapshot& cur = handoff_.control_snapshot();
+      unsigned long td = cur.comfort.tap_double;
+      unsigned long tt = cur.comfort.tap_triple;
+      while (*p && std::isspace(static_cast<unsigned char>(*p))) ++p;
+      if (*p) {
+        if (!next_ul(td)) {
+          std::snprintf(out, cap, "ERR 0x%02X invalid_comfort_args", kErrBadPacket);
+          return true;
+        }
+        while (*p && std::isspace(static_cast<unsigned char>(*p))) ++p;
+        if (*p && !next_ul(tt)) {
+          std::snprintf(out, cap, "ERR 0x%02X invalid_comfort_args", kErrBadPacket);
+          return true;
+        }
+      }
+      if (wind > 1 || ov > 1 || mlev > 100 || td > 1 || tt > 3) {
+        std::snprintf(out, cap, "ERR 0x%02X comfort_out_of_range", kErrOutOfRange);
+        return true;
+      }
+      DspSnapshot next = cur;
+      next.comfort.wind_mode = (wind != 0);
+      next.comfort.own_voice = (ov != 0);
+      next.comfort.masker_mode = static_cast<MaskerMode>(mask_val);
+      next.comfort.masker_level = static_cast<uint8_t>(mlev);
+      next.comfort.tap_double = static_cast<uint8_t>(td);
+      next.comfort.tap_triple = static_cast<uint8_t>(tt);
+      if (!handoff_.publish_parameter(next)) {
+        std::snprintf(out, cap, "ERR 0x87 busy");
+        return true;
+      }
+      std::snprintf(out, cap, "OK COMFORT wind=%lu ov=%lu mask=%d mlev=%lu td=%lu tt=%lu",
+                    wind, ov, mask_val, mlev, td, tt);
+      return true;
+    }
+
+    // LOG [raw_front|post_mpo|raw_post_mpo|diag_3ch] / STOP
     if (std::strcmp(cmd, "LOG") == 0) {
+      LogSource src = LogSource::Diag3Ch;
+      char src_tok[24];
+      extract_word(line, src_tok, sizeof(src_tok));
+      if (src_tok[0] != '\0') {
+        if (std::strcmp(src_tok, "RAW_FRONT") == 0 || std::strcmp(src_tok, "0") == 0) {
+          src = LogSource::RawFront;
+        } else if (std::strcmp(src_tok, "POST_MPO") == 0 || std::strcmp(src_tok, "1") == 0) {
+          src = LogSource::PostMpo;
+        } else if (std::strcmp(src_tok, "RAW_POST_MPO") == 0 || std::strcmp(src_tok, "2") == 0) {
+          src = LogSource::RawFrontAndPostMpo;
+        } else if (std::strcmp(src_tok, "DIAG_3CH") == 0 || std::strcmp(src_tok, "3") == 0) {
+          src = LogSource::Diag3Ch;
+        } else {
+          std::snprintf(out, cap, "ERR 0x%02X invalid_log_source", kErrOutOfRange);
+          return true;
+        }
+      }
       bool ok = true;
-      if (hooks_.set_logging) ok = hooks_.set_logging(true, hooks_.ctx);
+      if (hooks_.set_logging_source) {
+        ok = hooks_.set_logging_source(true, src, hooks_.ctx);
+      } else if (hooks_.set_logging) {
+        ok = hooks_.set_logging(true, hooks_.ctx);
+      }
       if (ok) {
         logging_ = true;
-        std::snprintf(out, cap, "OK LOG log=on");
+        log_source_ = src;
+        std::snprintf(out, cap, "OK LOG log=on src=%s ch=%u",
+                      log_source_name(src),
+                      static_cast<unsigned>(channels_for_log_source(src)));
       } else {
         std::snprintf(out, cap, "ERR 0x87 sd_unavailable");
       }
@@ -486,7 +643,11 @@ class SolisonaProtocol {
     }
 
     if (std::strcmp(cmd, "STOP") == 0) {
-      if (hooks_.set_logging) hooks_.set_logging(false, hooks_.ctx);
+      if (hooks_.set_logging_source) {
+        hooks_.set_logging_source(false, log_source_, hooks_.ctx);
+      } else if (hooks_.set_logging) {
+        hooks_.set_logging(false, hooks_.ctx);
+      }
       logging_ = false;
       std::snprintf(out, cap, "OK STOP log=off");
       return true;
@@ -566,6 +727,7 @@ class SolisonaProtocol {
   PendingMpo pending_mpo_;
   uint32_t token_state_ = 0x5011504Au;
   bool logging_ = false;
+  LogSource log_source_ = LogSource::Diag3Ch;
 };
 
 }  // namespace solisona

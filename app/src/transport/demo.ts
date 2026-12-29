@@ -5,26 +5,37 @@
  * exercised end to end without hardware.
  */
 import {
+  channelsForRawSource,
+  decodeComfort,
   decodeControl,
   decodeFittingTable,
   decodeMpoRead,
   decodeMpoWrite,
   decodeRawStream,
   decodeStatus,
+  decodeStreamBlend,
   decodeSync,
+  DEFAULT_COMFORT,
+  DEFAULT_STREAM_BLEND,
+  encodeComfort,
   encodeControl,
   encodeFittingTable,
   encodeMpoRead,
   encodeMpoWrite,
   encodeRawStream,
   encodeStatus,
+  encodeStreamBlend,
   encodeSync,
   FittingOp,
   Opcode,
+  RawStreamSource,
+  type ComfortWire,
   type DeviceStatus,
   type EarSide,
   type FittingTableWire,
   type MpoRead,
+  type RawStreamSourceCode,
+  type StreamBlendWire,
 } from "../protocol/gatt";
 import { toHex } from "../protocol/crc16";
 import { checkMpo, DEFAULT_MPO_DB_SPL } from "../dsp/mpo";
@@ -108,6 +119,9 @@ export class DemoTransport implements Transport {
   private listeners = new Set<(t: Telemetry) => void>();
   private logListeners = new Set<(e: LogEntry) => void>();
   private connectedAt = 0;
+  private blend: StreamBlendWire = { ...DEFAULT_STREAM_BLEND };
+  private comfort: ComfortWire = { ...DEFAULT_COMFORT };
+  private recSource: RawStreamSourceCode = RawStreamSource.Diag3Ch;
 
   async connect(): Promise<void> {
     this.telemetry.connection = "connecting";
@@ -240,15 +254,37 @@ export class DemoTransport implements Transport {
     this.refresh();
   }
 
-  async setRecording(on: boolean): Promise<void> {
+  async setRecording(on: boolean, source: RawStreamSourceCode = this.recSource): Promise<void> {
+    this.recSource = source;
+    const ch = channelsForRawSource(source);
     for (const e of Object.values(this.ears)) {
-      const bytes = encodeRawStream({ command: on ? 1 : 0, state: 0, codec: 0, sampleRateHz: 16000, channels: 1, source: 0, lc3BitrateKbps: 0, psm: 0x0081, droppedFrames: 0 });
+      const bytes = encodeRawStream({ command: on ? 1 : 0, state: 0, codec: 0, sampleRateHz: 16000, channels: ch, source, lc3BitrateKbps: 0, psm: 0x0081, droppedFrames: 0 });
       this.log("tx", tag(e.side) + " 0x0006 <- " + toHex(bytes));
       const cmd = decodeRawStream(bytes);
       e.recording = cmd.command === 1;
       if (on) e.dropped = 0;
     }
     this.refresh();
+  }
+
+  async setStreamBlend(blend: StreamBlendWire): Promise<StreamBlendWire> {
+    const bytes = encodeStreamBlend(blend);
+    this.log("tx", "L+R 0x0007 <- " + toHex(bytes));
+    const decoded = decodeStreamBlend(bytes);
+    this.blend = { ...decoded };
+    this.syncSeq++;
+    this.refresh();
+    return this.telemetry.blend ?? decoded;
+  }
+
+  async setComfort(comfort: ComfortWire): Promise<ComfortWire> {
+    const bytes = encodeComfort(comfort);
+    this.log("tx", "L+R 0x0008 <- " + toHex(bytes));
+    const decoded = decodeComfort(bytes);
+    this.comfort = { ...decoded };
+    this.syncSeq++;
+    this.refresh();
+    return this.telemetry.comfort ?? decoded;
   }
 
   async setMpo(side: EarSide, ceilingDbSpl: number, confirmed: boolean): Promise<MpoRead> {
@@ -385,8 +421,8 @@ export class DemoTransport implements Transport {
           state: e.recording ? 1 : 0,
           codec: 0,
           sampleRateHz: 16000,
-          channels: 1,
-          source: 0,
+          channels: channelsForRawSource(this.recSource),
+          source: this.recSource,
           lc3BitrateKbps: 0,
           psm: 0x0081,
           droppedFrames: e.dropped,
@@ -413,6 +449,22 @@ export class DemoTransport implements Transport {
       ),
       raw,
       mpo,
+      blend: decodeStreamBlend(
+        encodeStreamBlend({
+          ...this.blend,
+          streamDetected: l.preset === 3,
+          micsDucked: l.preset === 3 && this.blend.mode !== 0,
+          activeType: l.preset === 3 ? 2 : 0,
+          appliedStreamPct: l.preset === 3 ? (this.blend.mode === 0 ? 0 : this.blend.mode === 2 ? 100 : this.blend.blendPct) : 0,
+        }),
+      ),
+      comfort: decodeComfort(
+        encodeComfort({
+          ...this.comfort,
+          maskerPlaying: this.comfort.maskerMode !== 0 && l.outputState === 1,
+          diagRecordingActive: l.recording && this.recSource !== RawStreamSource.RawFront,
+        }),
+      ),
       bench: null,
       latencyMs: 2.15 + Math.sin(this.tick * 0.05) * 0.04,
       linked: this.linked,

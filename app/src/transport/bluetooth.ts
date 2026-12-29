@@ -7,21 +7,30 @@
  * through 0x0006 but the PCM stream itself is not received here.
  */
 import {
+  channelsForRawSource,
+  decodeComfort,
   decodeFittingTable,
   decodeMpoRead,
   decodeRawStream,
   decodeStatus,
+  decodeStreamBlend,
   decodeSync,
+  encodeComfort,
   encodeControl,
   encodeFittingTable,
   encodeMpoWrite,
   encodeRawStream,
+  encodeStreamBlend,
   FittingOp,
   Opcode,
+  RawStreamSource,
   UUID,
+  type ComfortWire,
   type EarSide,
   type FittingTableWire,
   type MpoRead,
+  type RawStreamSourceCode,
+  type StreamBlendWire,
 } from "../protocol/gatt";
 import { toHex } from "../protocol/crc16";
 import { checkMpo } from "../dsp/mpo";
@@ -60,7 +69,10 @@ export function webBluetoothSupported(): boolean {
 interface EarLink {
   side: EarSide;
   device: BluetoothDeviceLike;
-  chars: Record<"status" | "control" | "mpo" | "fitting" | "sync" | "rawStream", GattCharacteristicLike>;
+  chars: Record<"status" | "control" | "mpo" | "fitting" | "sync" | "rawStream", GattCharacteristicLike> & {
+    blend?: GattCharacteristicLike;
+    comfort?: GattCharacteristicLike;
+  };
 }
 
 const dv = (d: DataView) => new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
@@ -110,6 +122,8 @@ export class BluetoothTransport implements Transport {
       fitting: await service.getCharacteristic(UUID.fitting),
       sync: await service.getCharacteristic(UUID.sync),
       rawStream: await service.getCharacteristic(UUID.rawStream),
+      blend: await service.getCharacteristic(UUID.blend).catch(() => undefined),
+      comfort: await service.getCharacteristic(UUID.comfort).catch(() => undefined),
     };
     const status = decodeStatus(dv(await chars.status.readValue()));
     const side: EarSide = status.earSide === 2 ? "right" : "left";
@@ -142,6 +156,18 @@ export class BluetoothTransport implements Transport {
       this.log("rx", tag(side) + " 0x0006 notify " + toHex(b));
       this.set({ raw: { ...this.telemetry.raw, [side]: decodeRawStream(b) } });
     });
+    if (chars.blend) {
+      await listen(chars.blend, (b) => {
+        this.log("rx", tag(side) + " 0x0007 notify " + toHex(b));
+        this.set({ blend: decodeStreamBlend(b) });
+      });
+    }
+    if (chars.comfort) {
+      await listen(chars.comfort, (b) => {
+        this.log("rx", tag(side) + " 0x0008 notify " + toHex(b));
+        this.set({ comfort: decodeComfort(b) });
+      });
+    }
 
     device.addEventListener("gattserverdisconnected", () => {
       this.log("info", tag(side) + " ear disconnected.");
@@ -185,6 +211,7 @@ export class BluetoothTransport implements Transport {
 
   private async write(link: EarLink, key: keyof EarLink["chars"], id: string, bytes: Uint8Array) {
     const ch = link.chars[key];
+    if (!ch) throw new Error(`Characteristic ${id} not supported by this firmware.`);
     this.log("tx", tag(link.side) + " " + id + " <- " + toHex(bytes));
     const copy = new Uint8Array(bytes);
     if (ch.writeValueWithResponse) await ch.writeValueWithResponse(copy);
@@ -216,12 +243,38 @@ export class BluetoothTransport implements Transport {
     this.linked = linked;
     this.set({ linked });
   }
-  async setRecording(on: boolean): Promise<void> {
-    const bytes = encodeRawStream({ command: on ? 1 : 0, state: 0, codec: 0, sampleRateHz: 16000, channels: 1, source: 0, lc3BitrateKbps: 0, psm: 0, droppedFrames: 0 });
+  async setRecording(on: boolean, source: RawStreamSourceCode = RawStreamSource.Diag3Ch): Promise<void> {
+    const bytes = encodeRawStream({ command: on ? 1 : 0, state: 0, codec: 0, sampleRateHz: 16000, channels: channelsForRawSource(source), source, lc3BitrateKbps: 0, psm: 0, droppedFrames: 0 });
     for (const link of this.targets()) {
       await this.write(link, "rawStream", "0x0006", bytes);
       this.set({ raw: { ...this.telemetry.raw, [link.side]: decodeRawStream(dv(await link.chars.rawStream.readValue())) } });
     }
+  }
+
+  async setStreamBlend(blend: StreamBlendWire): Promise<StreamBlendWire> {
+    const bytes = encodeStreamBlend(blend);
+    let readback = blend;
+    for (const link of this.targets()) {
+      await this.write(link, "blend", "0x0007", bytes);
+      if (link.chars.blend) {
+        readback = decodeStreamBlend(dv(await link.chars.blend.readValue()));
+        this.set({ blend: readback });
+      }
+    }
+    return readback;
+  }
+
+  async setComfort(comfort: ComfortWire): Promise<ComfortWire> {
+    const bytes = encodeComfort(comfort);
+    let readback = comfort;
+    for (const link of this.targets()) {
+      await this.write(link, "comfort", "0x0008", bytes);
+      if (link.chars.comfort) {
+        readback = decodeComfort(dv(await link.chars.comfort.readValue()));
+        this.set({ comfort: readback });
+      }
+    }
+    return readback;
   }
 
   private async readMpo(link: EarLink): Promise<MpoRead> {

@@ -39,6 +39,7 @@
 #include "src/solisona_dsp.h"
 #include "src/solisona_handoff.h"
 #include "src/solisona_protocol.h"
+#include "src/solisona_wav_logger.h"
 
 // ---------------------------------------------------------------------------
 // Custom AudioStream DSP node (zero heap allocation, lock-free ISR handoff)
@@ -46,8 +47,9 @@
 
 class SolisonaAudioNode : public AudioStream {
  public:
-  explicit SolisonaAudioNode(solisona::LockFreeAudioHandoff& handoff)
-      : AudioStream(4, inputQueueArray_), handoff_(handoff) {
+  SolisonaAudioNode(solisona::LockFreeAudioHandoff& handoff,
+                    solisona::LockFreeWavLogger& logger)
+      : AudioStream(4, inputQueueArray_), handoff_(handoff), logger_(logger) {
     dsp_.init(AUDIO_SAMPLE_RATE_EXACT);
   }
 
@@ -85,6 +87,7 @@ class SolisonaAudioNode : public AudioStream {
     telem.underrun_count = underruns_;
     dsp_.process_block(*snap, barrier_applied, lf_, lr_, rf_, rr_, lo_, ro_,
                        AUDIO_BLOCK_SAMPLES, telem);
+    logger_.push_block_isr(lf_, lr_, lo_, AUDIO_BLOCK_SAMPLES);
     handoff_.publish_telemetry_isr(telem);
 
     for (int i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) {
@@ -107,6 +110,7 @@ class SolisonaAudioNode : public AudioStream {
  private:
   audio_block_t* inputQueueArray_[4];
   solisona::LockFreeAudioHandoff& handoff_;
+  solisona::LockFreeWavLogger& logger_;
   solisona::SolisonaDspEngine dsp_;
   float lf_[AUDIO_BLOCK_SAMPLES] = {};
   float lr_[AUDIO_BLOCK_SAMPLES] = {};
@@ -122,12 +126,12 @@ class SolisonaAudioNode : public AudioStream {
 // ---------------------------------------------------------------------------
 
 solisona::LockFreeAudioHandoff gHandoff;
+solisona::LockFreeWavLogger gWavLogger;
 
 AudioInputI2S2     leftMics;    // I2S2: left slot = front, right slot = rear
 AudioInputI2S      rightMics;   // I2S1 RX: left slot = front, right slot = rear
 AudioOutputI2S     receivers;   // I2S1 TX to the SGTL5000 headphone output
-SolisonaAudioNode  solisonaDsp(gHandoff);
-AudioRecordQueue   rawQueue;    // raw left front mic tap
+SolisonaAudioNode  solisonaDsp(gHandoff, gWavLogger);
 AudioControlSGTL5000 codec;
 
 AudioConnection cL0(leftMics, 0, solisonaDsp, 0);
@@ -136,7 +140,6 @@ AudioConnection cR0(rightMics, 0, solisonaDsp, 2);
 AudioConnection cR1(rightMics, 1, solisonaDsp, 3);
 AudioConnection cOutL(solisonaDsp, 0, receivers, 0);
 AudioConnection cOutR(solisonaDsp, 1, receivers, 1);
-AudioConnection cRaw(leftMics, 0, rawQueue, 0);
 
 // ---------------------------------------------------------------------------
 // Raw WAV logging to onboard microSD
@@ -148,33 +151,33 @@ File gWavFile;
 uint32_t gWavBytes = 0;
 char gLogName[24] = "off";
 
-static void writeWavHeader(File& f, uint32_t dataBytes) {
+static uint16_t gLogChannels = 3;
+static int16_t gDrainBuf[256 * 3];
+
+static void writeWavHeader(File& f, uint16_t numChannels, uint32_t dataBytes) {
   uint8_t h[44];
   const uint32_t sampleRate = static_cast<uint32_t>(AUDIO_SAMPLE_RATE_EXACT + 0.5f);
-  const uint32_t byteRate = sampleRate * 2;
-  const uint32_t fileSize = dataBytes + 36;
-  memcpy(h + 0, "RIFF", 4);
-  memcpy(h + 4, &fileSize, 4);
-  memcpy(h + 8, "WAVEfmt ", 8);
-  const uint32_t fmtSize = 16;
-  const uint16_t audioFmt = 1, channels = 1, blockAlign = 2, bitsPerSample = 16;
-  memcpy(h + 16, &fmtSize, 4);
-  memcpy(h + 20, &audioFmt, 2);
-  memcpy(h + 22, &channels, 2);
-  memcpy(h + 24, &sampleRate, 4);
-  memcpy(h + 28, &byteRate, 4);
-  memcpy(h + 32, &blockAlign, 2);
-  memcpy(h + 34, &bitsPerSample, 2);
-  memcpy(h + 36, "data", 4);
-  memcpy(h + 40, &dataBytes, 4);
+  solisona::build_wav_header(h, sampleRate, numChannels, dataBytes);
   f.seek(0);
   f.write(h, 44);
 }
 
-static bool startLogging() {
+static void drainWavLogger() {
+  while (true) {
+    const size_t n = gWavLogger.drain_interleaved(gDrainBuf, sizeof(gDrainBuf) / sizeof(gDrainBuf[0]));
+    if (n == 0) break;
+    const size_t bytes = n * sizeof(int16_t);
+    gWavFile.write(reinterpret_cast<const uint8_t*>(gDrainBuf), bytes);
+    gWavBytes += static_cast<uint32_t>(bytes);
+  }
+}
+
+static bool startLogging(solisona::LogSource source) {
   if (!gSdOk || gLogging) return gLogging;
+  const char* prefix = (source == solisona::LogSource::Diag3Ch) ? "DIAG" :
+                       (source == solisona::LogSource::PostMpo) ? "MPO" : "RAW";
   for (int i = 1; i < 1000; ++i) {
-    snprintf(gLogName, sizeof(gLogName), "RAW_%03d.WAV", i);
+    snprintf(gLogName, sizeof(gLogName), "%s_%03d.WAV", prefix, i);
     if (!SD.exists(gLogName)) break;
   }
   gWavFile = SD.open(gLogName, FILE_WRITE);
@@ -182,30 +185,32 @@ static bool startLogging() {
     strcpy(gLogName, "off");
     return false;
   }
+  gLogChannels = solisona::channels_for_log_source(source);
   gWavBytes = 0;
-  writeWavHeader(gWavFile, 0);
-  rawQueue.begin();
+  writeWavHeader(gWavFile, gLogChannels, 0);
+  gWavLogger.start(source);
   gLogging = true;
   return true;
 }
 
 static void stopLogging() {
   if (!gLogging) return;
-  rawQueue.end();
-  while (rawQueue.available() > 0) {
-    gWavFile.write(reinterpret_cast<const uint8_t*>(rawQueue.readBuffer()),
-                   AUDIO_BLOCK_SAMPLES * sizeof(int16_t));
-    rawQueue.freeBuffer();
-    gWavBytes += AUDIO_BLOCK_SAMPLES * sizeof(int16_t);
-  }
-  writeWavHeader(gWavFile, gWavBytes);
+  gWavLogger.stop();
+  drainWavLogger();
+  writeWavHeader(gWavFile, gLogChannels, gWavBytes);
   gWavFile.close();
   gLogging = false;
   strcpy(gLogName, "off");
 }
 
 static bool onLogHook(bool enable, void*) {
-  if (enable) return startLogging();
+  if (enable) return startLogging(solisona::LogSource::Diag3Ch);
+  stopLogging();
+  return true;
+}
+
+static bool onLogSourceHook(bool enable, solisona::LogSource source, void*) {
+  if (enable) return startLogging(source);
   stopLogging();
   return true;
 }
@@ -214,7 +219,7 @@ static const char* onLogLabelHook(void*) {
   return gLogging ? gLogName : "off";
 }
 
-solisona::ProtocolHooks gHooks{onLogHook, onLogLabelHook, nullptr};
+solisona::ProtocolHooks gHooks{onLogHook, onLogLabelHook, nullptr, onLogSourceHook};
 solisona::SolisonaProtocol gProtocol(gHandoff, gHooks);
 
 // ---------------------------------------------------------------------------
@@ -223,7 +228,7 @@ solisona::SolisonaProtocol gProtocol(gHandoff, gHooks);
 
 char gLineBuf[384];
 size_t gLineLen = 0;
-char gRespBuf[384];
+char gRespBuf[512];
 elapsedMillis gStatusTimer;
 
 void setup() {
@@ -238,19 +243,16 @@ void setup() {
 
   delay(200);
   Serial.println("Solisona Teensy 4.1 bench ready (8-band WDRC, lock-free handoff, boot MUTED).");
-  Serial.println("Commands: STATUS ARM MUTE PROG BEAM FB VOL TONE FIT_STAGE FIT_COMMIT FIT_READ MPO_REQ MPO_CONFIRM CAL_SET CAL_CLEAR LOG STOP");
+  Serial.println("Commands: STATUS ARM MUTE PROG BEAM FB VOL TONE BLEND COMFORT FIT_STAGE FIT_COMMIT FIT_READ MPO_REQ MPO_CONFIRM CAL_SET CAL_CLEAR LOG [src] STOP");
 }
 
 void loop() {
   // Reclaim any DspSnapshots displaced by the audio ISR
   gHandoff.reclaim_retired();
 
-  // Drain SD raw WAV recording queue
-  if (gLogging && rawQueue.available() >= 2) {
-    gWavFile.write(reinterpret_cast<const uint8_t*>(rawQueue.readBuffer()),
-                   AUDIO_BLOCK_SAMPLES * sizeof(int16_t));
-    rawQueue.freeBuffer();
-    gWavBytes += AUDIO_BLOCK_SAMPLES * sizeof(int16_t);
+  // Drain lock-free 1/2/3-ch WAV ring buffer to microSD
+  if (gLogging && gWavLogger.available_frames() >= 128) {
+    drainWavLogger();
   }
 
   // Parse incoming USB Web Serial lines

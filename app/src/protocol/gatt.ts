@@ -18,12 +18,16 @@ export const UUID = {
   fitting: solisonaUuid(0x0004),
   sync: solisonaUuid(0x0005),
   rawStream: solisonaUuid(0x0006),
+  blend: solisonaUuid(0x0007),
+  comfort: solisonaUuid(0x0008),
 } as const;
 
 export const PROTOCOL_VERSION = 1;
 export const BAND_COUNT = 8;
 export const FITTING_PACKET_BYTES = 138;
 export const STATUS_PACKET_BYTES = 20;
+export const BLEND_PACKET_BYTES = 20;
+export const COMFORT_PACKET_BYTES = 12;
 
 export type EarSide = "left" | "right";
 export const EAR_CODE: Record<EarSide, number> = { left: 1, right: 2 };
@@ -425,6 +429,251 @@ export function decodeRawStream(value: Uint8Array): RawStreamState {
     lc3BitrateKbps: v.getUint16(8, true),
     psm: v.getUint16(10, true),
     droppedFrames: v.getUint16(12, true),
+  };
+}
+
+
+export const RawStreamSource = {
+  RawFront: 0,
+  PostMpo: 1,
+  RawFrontAndPostMpo: 2,
+  Diag3Ch: 3,
+} as const;
+export type RawStreamSourceCode = (typeof RawStreamSource)[keyof typeof RawStreamSource];
+
+export const RAW_STREAM_SOURCE_LABELS: Record<RawStreamSourceCode, string> = {
+  0: "Raw front mic (1 ch)",
+  1: "Post-MPO speaker (1 ch)",
+  2: "Raw front + Post-MPO (2 ch)",
+  3: "3-Ch Raw F/R + Post-MPO",
+};
+
+export const RAW_STREAM_SOURCE_SERIAL: Record<RawStreamSourceCode, string> = {
+  0: "raw_front",
+  1: "post_mpo",
+  2: "raw_post_mpo",
+  3: "diag_3ch",
+};
+
+export function channelsForRawSource(source: number): number {
+  if (source === RawStreamSource.Diag3Ch) return 3;
+  if (source === RawStreamSource.RawFrontAndPostMpo) return 2;
+  return 1;
+}
+
+// ---------------------------------------------------------------------------
+// 0x0007 Mic/Stream Blend Mixer (20 bytes)
+// ---------------------------------------------------------------------------
+
+export const BLEND_MODE_NAMES = ["Ambient Only", "Blend", "Stream Focus"] as const;
+export const STREAM_RULE_NAMES = ["Follow mode", "Ambient Only", "Blend", "Stream Focus", "Ignore"] as const;
+export const STREAM_TYPE_NAMES = ["none", "call", "media", "notification"] as const;
+
+export interface StreamBlendWire {
+  mode: number; // 0 Ambient Only, 1 Blend, 2 Stream Focus
+  blendPct: number; // 0..100
+  autoDuck: boolean;
+  streamDetected?: boolean;
+  micsDucked?: boolean;
+  releaseMs: number; // 100..1000, default 200
+  attackMs: number; // 10..500, default 50
+  duckDb: number; // 0..12, default 6
+  ruleCalls: number; // 0..4
+  ruleMedia: number; // 0..4
+  ruleNotifications: number; // 0..4 (default 4 = Ignore)
+  shortSoundMs: number; // default 1500
+  activeType?: number; // 0..3 read/notify
+  appliedStreamPct?: number; // 0..100 read/notify
+}
+
+export const DEFAULT_STREAM_BLEND: StreamBlendWire = {
+  mode: 1,
+  blendPct: 50,
+  autoDuck: true,
+  streamDetected: false,
+  micsDucked: false,
+  releaseMs: 200,
+  attackMs: 50,
+  duckDb: 6,
+  ruleCalls: 0,
+  ruleMedia: 0,
+  ruleNotifications: 4,
+  shortSoundMs: 1500,
+  activeType: 0,
+  appliedStreamPct: 0,
+};
+
+function assertRange(name: string, val: number, min: number, max: number) {
+  if (!Number.isFinite(val) || val < min || val > max) {
+    throw new PacketError(`${name}: ${val} out of range [${min}..${max}]`);
+  }
+}
+
+export function encodeStreamBlend(s: StreamBlendWire): Uint8Array {
+  assertRange("blend.mode", s.mode, 0, 2);
+  assertRange("blend.blendPct", s.blendPct, 0, 100);
+  assertRange("blend.releaseMs", s.releaseMs, 100, 1000);
+  assertRange("blend.attackMs", s.attackMs, 10, 500);
+  assertRange("blend.duckDb", s.duckDb, 0, 12);
+  assertRange("blend.ruleCalls", s.ruleCalls, 0, 4);
+  assertRange("blend.ruleMedia", s.ruleMedia, 0, 4);
+  assertRange("blend.ruleNotifications", s.ruleNotifications, 0, 4);
+  assertRange("blend.shortSoundMs", s.shortSoundMs, 100, 10000);
+
+  const b = new Uint8Array(18);
+  const v = new DataView(b.buffer);
+  b[0] = PROTOCOL_VERSION;
+  b[1] = Math.round(s.mode);
+  b[2] = Math.round(s.blendPct);
+  b[3] =
+    (s.autoDuck ? 1 : 0) |
+    (s.streamDetected ? 2 : 0) |
+    (s.micsDucked ? 4 : 0);
+  v.setUint16(4, Math.round(s.releaseMs), true);
+  v.setUint16(6, Math.round(s.attackMs), true);
+  b[8] = Math.round(s.duckDb);
+  b[9] = Math.round(s.ruleCalls);
+  b[10] = Math.round(s.ruleMedia);
+  b[11] = Math.round(s.ruleNotifications);
+  v.setUint16(12, Math.round(s.shortSoundMs), true);
+  b[14] = Math.round(s.activeType ?? 0);
+  b[15] = Math.round(s.appliedStreamPct ?? 0);
+  v.setUint16(16, 0, true);
+  return appendCrc(b);
+}
+
+export function decodeStreamBlend(value: Uint8Array): StreamBlendWire {
+  const v = expectLength(value, BLEND_PACKET_BYTES, "0x0007 stream blend");
+  const ver = v.getUint8(0);
+  if (ver !== PROTOCOL_VERSION) throw new PacketError(`0x0007: unsupported version ${ver}`);
+  const mode = v.getUint8(1);
+  const blendPct = v.getUint8(2);
+  const flags = v.getUint8(3);
+  const releaseMs = v.getUint16(4, true);
+  const attackMs = v.getUint16(6, true);
+  const duckDb = v.getUint8(8);
+  const ruleCalls = v.getUint8(9);
+  const ruleMedia = v.getUint8(10);
+  const ruleNotifications = v.getUint8(11);
+  const shortSoundMs = v.getUint16(12, true);
+  const activeType = v.getUint8(14);
+  const appliedStreamPct = v.getUint8(15);
+
+  assertRange("blend.mode", mode, 0, 2);
+  assertRange("blend.blendPct", blendPct, 0, 100);
+  assertRange("blend.releaseMs", releaseMs, 100, 1000);
+  assertRange("blend.attackMs", attackMs, 10, 500);
+  assertRange("blend.duckDb", duckDb, 0, 12);
+  assertRange("blend.ruleCalls", ruleCalls, 0, 4);
+  assertRange("blend.ruleMedia", ruleMedia, 0, 4);
+  assertRange("blend.ruleNotifications", ruleNotifications, 0, 4);
+
+  return {
+    mode,
+    blendPct,
+    autoDuck: (flags & 1) !== 0,
+    streamDetected: (flags & 2) !== 0,
+    micsDucked: (flags & 4) !== 0,
+    releaseMs,
+    attackMs,
+    duckDb,
+    ruleCalls,
+    ruleMedia,
+    ruleNotifications,
+    shortSoundMs,
+    activeType,
+    appliedStreamPct,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 0x0008 Comfort Features (12 bytes)
+// ---------------------------------------------------------------------------
+
+export const MASKER_MODE_NAMES = ["Off", "Pink noise", "Brown noise"] as const;
+export const TAP_DOUBLE_NAMES = ["Disabled", "Cycle Ambient / Blend / Stream"] as const;
+export const TAP_TRIPLE_NAMES = ["Disabled", "SafeMute toggle", "Toggle diagnostic recording", "Save pre-trigger buffer"] as const;
+
+export interface ComfortWire {
+  windMode: boolean;
+  ownVoice: boolean;
+  maskerMode: number; // 0 off, 1 pink, 2 brown
+  maskerLevel: number; // 0..100
+  tapDouble: number; // 0..1
+  tapTriple: number; // 0..3
+  windDetected?: boolean;
+  ownVoiceDetected?: boolean;
+  maskerPlaying?: boolean;
+  diagRecordingActive?: boolean;
+}
+
+export const DEFAULT_COMFORT: ComfortWire = {
+  windMode: false,
+  ownVoice: false,
+  maskerMode: 0,
+  maskerLevel: 20,
+  tapDouble: 1,
+  tapTriple: 1,
+  windDetected: false,
+  ownVoiceDetected: false,
+  maskerPlaying: false,
+  diagRecordingActive: false,
+};
+
+export function encodeComfort(c: ComfortWire): Uint8Array {
+  assertRange("comfort.maskerMode", c.maskerMode, 0, 2);
+  assertRange("comfort.maskerLevel", c.maskerLevel, 0, 100);
+  assertRange("comfort.tapDouble", c.tapDouble, 0, 1);
+  assertRange("comfort.tapTriple", c.tapTriple, 0, 3);
+
+  const b = new Uint8Array(10);
+  const v = new DataView(b.buffer);
+  b[0] = PROTOCOL_VERSION;
+  b[1] = c.windMode ? 1 : 0;
+  b[2] = c.ownVoice ? 1 : 0;
+  b[3] = Math.round(c.maskerMode);
+  b[4] = Math.round(c.maskerLevel);
+  b[5] = Math.round(c.tapDouble);
+  b[6] = Math.round(c.tapTriple);
+  b[7] =
+    (c.windDetected ? 1 : 0) |
+    (c.ownVoiceDetected ? 2 : 0) |
+    (c.maskerPlaying ? 4 : 0) |
+    (c.diagRecordingActive ? 8 : 0);
+  v.setUint16(8, 0, true);
+  return appendCrc(b);
+}
+
+export function decodeComfort(value: Uint8Array): ComfortWire {
+  const v = expectLength(value, COMFORT_PACKET_BYTES, "0x0008 comfort");
+  const ver = v.getUint8(0);
+  if (ver !== PROTOCOL_VERSION) throw new PacketError(`0x0008: unsupported version ${ver}`);
+  const windMode = v.getUint8(1);
+  const ownVoice = v.getUint8(2);
+  const maskerMode = v.getUint8(3);
+  const maskerLevel = v.getUint8(4);
+  const tapDouble = v.getUint8(5);
+  const tapTriple = v.getUint8(6);
+  const status = v.getUint8(7);
+
+  assertRange("comfort.windMode", windMode, 0, 1);
+  assertRange("comfort.ownVoice", ownVoice, 0, 1);
+  assertRange("comfort.maskerMode", maskerMode, 0, 2);
+  assertRange("comfort.maskerLevel", maskerLevel, 0, 100);
+  assertRange("comfort.tapDouble", tapDouble, 0, 1);
+  assertRange("comfort.tapTriple", tapTriple, 0, 3);
+
+  return {
+    windMode: windMode !== 0,
+    ownVoice: ownVoice !== 0,
+    maskerMode,
+    maskerLevel,
+    tapDouble,
+    tapTriple,
+    windDetected: (status & 1) !== 0,
+    ownVoiceDetected: (status & 2) !== 0,
+    maskerPlaying: (status & 4) !== 0,
+    diagRecordingActive: (status & 8) !== 0,
   };
 }
 

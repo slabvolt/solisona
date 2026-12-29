@@ -46,11 +46,11 @@ The Solisona mark is a concentric acoustic resonance emblem built from three fil
 
 Keep at least 25% of the mark's width as clear space on every side. Do not stretch the mark, apply drop shadows behind the monochrome variants, or swap the forward aperture to a literal ear outline.
 
-The primary wordmark sets `SOLISONA` in light uppercase `Outfit` (or `Space Grotesk` Light as fallback) with `+0.34em` tracking, paired with `OPEN SOURCE HEARING AID` in `JetBrains Mono` at `+0.28em` tracking and a short seafoam-teal accent rule between them.
+The primary wordmark sets `SOLISONA` in light uppercase `Jost` (weight 300) with `+0.28em` tracking, paired with `OPEN SOURCE HEARING AID` in `JetBrains Mono` and a short seafoam-teal accent rule between them. Both `O` letters are custom split forms of the Jost Light `O`: a horizontal stencil gap cuts the ring at 3 o'clock and at 9 o'clock, and each gap is twice the stroke thickness of the `O`, so the stroke weight, overshoot, and baseline stay aligned with `S`, `L`, `I`, `N`, and `A`. The lockup SVGs and the PCB silkscreen lockup store this wordmark as outlined filled paths, so it renders the same on machines without Jost installed.
 
 ## Typography
 
-Use `Outfit` (weights 300 and 500) or `Space Grotesk` for the wide-tracked wordmark and display titles. Use `Inter` at a 16px base with 1.5 line-height for body copy, documentation, and web UI. Use `JetBrains Mono` for IC part numbers (`ADAU1787`, `nRF5340`), battery sled specifications, revision stamps (`REV A.2`), and telemetry labels.
+Use `Jost` (Google Fonts, weights 300, 400, 500, and 600) for the wordmark, display titles, body copy, documentation, and web UI, with `font-feature-settings: "ss01" 1` so the lowercase `a` is single-story. Set body copy at a 16px base with 1.5 line-height. Use `JetBrains Mono` for IC part numbers (`ADAU1787`, `nRF5340`), battery sled specifications, revision stamps (`REV A.2`), and telemetry labels.
 
 ## Graphic language and hardware accuracy
 
@@ -71,9 +71,9 @@ Every public visual must reflect the real hardware in `slabvolt/solisona`. Never
 ## Asset inventory
 
 - `svg/solisona-mark-{dark,light,mono-black,mono-white}.svg`: standalone concentric marks.
-- `svg/solisona-lockup-{dark,light}.svg`: horizontal mark and wide-tracked wordmark lockups.
+- `svg/solisona-lockup-{dark,light}.svg`: horizontal mark and wide-tracked split-O Jost wordmark lockups, fully outlined.
 - `svg/solisona-favicon.svg`: rounded-square dark favicon with ambient teal glow.
-- `svg/solisona-pcb-silkscreen-{mark,lockup}.svg`: 1-bit KiCad silkscreen filled-path vectors.
+- `svg/solisona-pcb-silkscreen-{mark,lockup}.svg`: 1-bit KiCad silkscreen filled-path vectors. The lockup carries the outlined split-O Jost wordmark.
 - `png/solisona-avatar-512-{dark,light}.png`: 512x512 square profile avatars.
 - `png/solisona-favicon-{16,32}.png`, `png/solisona-apple-touch-180.png`, `png/solisona-icon-512.png`: web and app icon set.
 - `png/solisona-github-social-{dark,light}-1280x640.png`: 1280x640 GitHub social preview cards (Rev A.2).

@@ -27,9 +27,11 @@
   --sol-warning: #F5B841;
 
   /* Typography */
-  --sol-font-display: 'Outfit', 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  --sol-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --sol-font-display: 'Jost', system-ui, -apple-system, sans-serif;
+  --sol-font-body: 'Jost', system-ui, -apple-system, sans-serif;
   --sol-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  /* Jost single-story a (and accented a) for display and body */
+  --sol-font-feature-settings: "ss01" 1;
 
   /* Radii & Grid */
   --sol-radius-sm: 6px;

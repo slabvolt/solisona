@@ -356,6 +356,24 @@ void solisona_device_cycle_blend_mode(struct solisona_device *d);
 /* Toggle user SafeMute; never arms a boot-muted ear. */
 void solisona_device_toggle_user_mute(struct solisona_device *d);
 
+/* ---------------------------------------- Long Write reassembly (0x0004) */
+
+/* Bounded, contiguous Long Write reassembly buffer for 0x0004 fitting tables.
+ * Enforces offset == 0 start, rejects gaps/overlaps/overflows, and requires
+ * exact expected length before execute succeeds. Always reset on disconnect. */
+struct solisona_lw_buf {
+	uint8_t data[SOLISONA_FITTING_LEN];
+	size_t written;
+	bool active;
+};
+
+void solisona_lw_reset(struct solisona_lw_buf *lw);
+/* Returns SOLISONA_OK on accepted chunk, or SOLISONA_ERR_BAD_PACKET / 0x07 (invalid offset). */
+uint8_t solisona_lw_prepare(struct solisona_lw_buf *lw, uint16_t offset, const uint8_t *chunk,
+			    size_t len, size_t expect);
+/* Returns SOLISONA_OK if active && written == expect (and resets active), else error. */
+uint8_t solisona_lw_execute(struct solisona_lw_buf *lw, size_t expect);
+
 #ifdef __cplusplus
 }
 #endif

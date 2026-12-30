@@ -1042,3 +1042,54 @@ bool solisona_apply_peer_sync(struct solisona_device *d, const struct solisona_s
 	d->peer_in_sync = true;
 	return true;
 }
+
+/* ---------------------------------------- Long Write reassembly (0x0004) */
+
+void solisona_lw_reset(struct solisona_lw_buf *lw)
+{
+	if (lw == NULL) {
+		return;
+	}
+	memset(lw->data, 0, sizeof(lw->data));
+	lw->written = 0u;
+	lw->active = false;
+}
+
+uint8_t solisona_lw_prepare(struct solisona_lw_buf *lw, uint16_t offset, const uint8_t *chunk,
+			    size_t len, size_t expect)
+{
+	if (lw == NULL || chunk == NULL || expect > sizeof(lw->data) || len == 0u) {
+		if (lw != NULL) {
+			solisona_lw_reset(lw);
+		}
+		return SOLISONA_ERR_BAD_PACKET;
+	}
+	if (offset == 0u) {
+		solisona_lw_reset(lw);
+	} else if (!lw->active || (size_t)offset != lw->written) {
+		/* Reject out-of-order, gapped, or overlapping prepare writes. */
+		solisona_lw_reset(lw);
+		return 0x07u; /* BT_ATT_ERR_INVALID_OFFSET */
+	}
+	if ((size_t)offset + len > expect) {
+		solisona_lw_reset(lw);
+		return 0x07u; /* BT_ATT_ERR_INVALID_OFFSET */
+	}
+	memcpy(&lw->data[offset], chunk, len);
+	lw->written = (size_t)offset + len;
+	lw->active = true;
+	return SOLISONA_OK;
+}
+
+uint8_t solisona_lw_execute(struct solisona_lw_buf *lw, size_t expect)
+{
+	if (lw == NULL || !lw->active) {
+		return SOLISONA_ERR_BAD_PACKET;
+	}
+	lw->active = false;
+	if (lw->written != expect) {
+		solisona_lw_reset(lw);
+		return SOLISONA_ERR_BAD_PACKET;
+	}
+	return SOLISONA_OK;
+}

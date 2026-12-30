@@ -26,6 +26,16 @@ extern "C" {
 #define BMI270_REG_ACC_RANGE 0x41u
 #define BMI270_REG_PWR_CONF 0x7Cu
 #define BMI270_REG_PWR_CTRL 0x7Du
+#define BMI270_REG_PWR_CONF 0x7Cu
+#define BMI270_REG_INT1_IO_CTRL 0x53u
+#define BMI270_REG_INT_MAP_DATA 0x58u
+
+/* BMI270_REG_INT1_IO_CTRL: push-pull (0), active-high (bit1), output enable (bit3) = 0x0A */
+#define BMI270_INT1_IO_CTRL_OUT_HIGH 0x0Au
+/* BMI270_REG_INT_MAP_DATA: map data-ready interrupt to INT1 (bit2) */
+#define BMI270_INT_MAP_DATA_DRDY_INT1 0x04u
+/* BMI270_REG_PWR_CONF: adv_power_save=1 (bit0), fifo_self_wake_up=0 */
+#define BMI270_PWR_CONF_ADV_PS 0x01u
 
 enum solisona_tap_event {
 	SOLISONA_TAP_NONE = 0,

@@ -3,9 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * Service 557397ea-0000-463c-8dcf-d3ef99a1577e, characteristics 0x0001..0x0008.
- * All packet parsing, validation, CRC and Write: 0 masking is done by the
- * portable solisona_gatt_codec.c. This file only moves bytes and persists to
- * the settings/NVS store.
+ * All packet parsing, validation, CRC, Long Write reassembly and Write: 0
+ * masking are handled by the portable solisona_gatt_codec.c.
+ *
+ * Threading & BLE callback discipline (zephyr-bluetooth-le):
+ *   - GATT write callbacks NEVER perform blocking NVS flash I/O, I2C/SPI DSP
+ *     transfers, or synchronous notification bursts. They validate and update
+ *     in-RAM state under dev_lock, then submit post_write_work to the system
+ *     workqueue.
+ *   - NVS writes snapshot state under dev_lock and release the mutex BEFORE
+ *     calling settings_save_one(), so BLE reads never block on flash erases.
  */
 #include <errno.h>
 #include <string.h>
@@ -19,6 +26,7 @@
 #include <zephyr/settings/settings.h>
 
 #include "solisona_gatt_codec.h"
+#include "solisona_zephyr.h"
 
 LOG_MODULE_REGISTER(solisona_gatt, LOG_LEVEL_INF);
 
@@ -37,9 +45,11 @@ static struct bt_uuid_128 uuid_comfort = BT_UUID_INIT_128(SOLISONA_UUID(0x0008))
 
 static struct solisona_device dev;
 static struct k_mutex dev_lock;
-static bool fitting_lw_active;
+static struct solisona_lw_buf fitting_lw;
+static void (*state_changed_cb)(void);
 
-void solisona_gatt_notify_all(void);
+static struct k_work post_write_work;
+static struct k_work restart_adv_work;
 
 /* Writes that change sound or safety need an encrypted, MITM-authenticated bond. */
 #define PERM_READ_STATUS (BT_GATT_PERM_READ_ENCRYPT)
@@ -48,6 +58,11 @@ void solisona_gatt_notify_all(void);
 struct solisona_device *solisona_gatt_device(void)
 {
 	return &dev;
+}
+
+void solisona_gatt_register_state_cb(void (*cb)(void))
+{
+	state_changed_cb = cb;
 }
 
 void solisona_gatt_lock(void)
@@ -70,28 +85,14 @@ struct persist_blob {
 	uint8_t comfort[SOLISONA_COMFORT_LEN];
 };
 
-static int persist_save_settings(void)
+static int persist_save_settings_snapshot(const struct persist_blob *b)
 {
-	struct persist_blob b;
-	struct solisona_blend bl = dev.blend;
-	struct solisona_comfort cf = dev.comfort;
-
-	b.mpo_requested_dspl = dev.mpo_requested_dspl;
-	b.coupler_offset_ddb = dev.coupler_offset_ddb;
-	b.calibration_valid = dev.calibration_valid ? 1u : 0u;
-	(void)solisona_encode_blend_write(&bl, b.blend, sizeof(b.blend));
-	(void)solisona_encode_comfort_write(&cf, b.comfort, sizeof(b.comfort));
-	return settings_save_one("solisona/cfg", &b, sizeof(b));
+	return settings_save_one("solisona/cfg", b, sizeof(*b));
 }
 
-static int persist_save_fitting(void)
+static int persist_save_fitting_snapshot(const uint8_t buf[SOLISONA_FITTING_LEN])
 {
-	uint8_t buf[SOLISONA_FITTING_LEN];
-	struct solisona_fitting f = dev.fitting;
-
-	f.operation = SOLISONA_FIT_READ;
-	(void)solisona_encode_fitting(&f, buf, sizeof(buf));
-	return settings_save_one("solisona/fit", buf, sizeof(buf));
+	return settings_save_one("solisona/fit", buf, SOLISONA_FITTING_LEN);
 }
 
 static int solisona_settings_set(const char *name, size_t len, settings_read_cb read_cb,
@@ -131,6 +132,15 @@ static int solisona_settings_set(const char *name, size_t len, settings_read_cb 
 		}
 		return 0;
 	}
+	if (strcmp(name, "sirk") == 0 && len == 16u) {
+		uint8_t sirk[16];
+
+		if (read_cb(cb_arg, sirk, sizeof(sirk)) < 0) {
+			return -EIO;
+		}
+		solisona_hap_set_sirk(sirk);
+		return 0;
+	}
 	return -ENOENT;
 }
 
@@ -145,24 +155,129 @@ int solisona_gatt_restore_nvs(void)
 		return rc;
 	}
 	rc = settings_load_subtree("solisona");
+	solisona_gatt_lock();
 	dev.output_state = SOLISONA_OUT_BOOT_MUTED;
 	dev.was_armed = false;
 	dev.persist_fitting = false;
 	dev.persist_settings = false;
+	solisona_gatt_unlock();
 	return rc;
 }
 
-static void persist_if_requested(void)
+/* Runs on system workqueue: never inside BLE RX callback or ISR. */
+static void post_write_work_handler(struct k_work *work)
 {
+	bool save_fit = false;
+	bool save_cfg = false;
+	uint8_t fit_buf[SOLISONA_FITTING_LEN];
+	struct persist_blob cfg_blob;
+
+	ARG_UNUSED(work);
+
+	/* 1. Apply hardware output-gate update (SafeMute / Arm) immediately. */
+	if (state_changed_cb != NULL) {
+		state_changed_cb();
+	}
+
+	/* 2. Snapshot persistence payloads under lock, then release before NVS flash I/O. */
+	solisona_gatt_lock();
 	if (dev.persist_fitting) {
-		(void)persist_save_fitting();
+		struct solisona_fitting f = dev.fitting;
+
+		f.operation = SOLISONA_FIT_READ;
+		(void)solisona_encode_fitting(&f, fit_buf, sizeof(fit_buf));
 		dev.persist_fitting = false;
+		save_fit = true;
 	}
 	if (dev.persist_settings) {
-		(void)persist_save_settings();
+		struct solisona_blend bl = dev.blend;
+		struct solisona_comfort cf = dev.comfort;
+
+		cfg_blob.mpo_requested_dspl = dev.mpo_requested_dspl;
+		cfg_blob.coupler_offset_ddb = dev.coupler_offset_ddb;
+		cfg_blob.calibration_valid = dev.calibration_valid ? 1u : 0u;
+		(void)solisona_encode_blend_write(&bl, cfg_blob.blend, sizeof(cfg_blob.blend));
+		(void)solisona_encode_comfort_write(&cf, cfg_blob.comfort, sizeof(cfg_blob.comfort));
 		dev.persist_settings = false;
+		save_cfg = true;
+	}
+	solisona_gatt_unlock();
+
+	if (save_fit) {
+		int rc = persist_save_fitting_snapshot(fit_buf);
+
+		if (rc != 0) {
+			LOG_ERR("NVS fitting save failed (%d)", rc);
+		}
+	}
+	if (save_cfg) {
+		int rc = persist_save_settings_snapshot(&cfg_blob);
+
+		if (rc != 0) {
+			LOG_ERR("NVS settings save failed (%d)", rc);
+		}
+	}
+
+	/* 3. Notify subscribed GATT clients. */
+	solisona_gatt_notify_all();
+}
+
+void solisona_gatt_schedule_post_write(void)
+{
+	(void)k_work_submit(&post_write_work);
+}
+
+static void restart_adv_work_handler(struct k_work *work)
+{
+	ARG_UNUSED(work);
+	(void)solisona_hap_start_advertising();
+}
+
+/* ----------------------------------------------------- connection callbacks */
+
+static void on_connected(struct bt_conn *conn, uint8_t err)
+{
+	ARG_UNUSED(conn);
+	if (err != 0u) {
+		LOG_WRN("BLE connect failed (0x%02x)", err);
+		return;
+	}
+	LOG_INF("BLE connected");
+}
+
+static void on_disconnected(struct bt_conn *conn, uint8_t reason)
+{
+	ARG_UNUSED(conn);
+	ARG_UNUSED(reason);
+	LOG_INF("BLE disconnected (reason 0x%02x)", reason);
+	solisona_gatt_lock();
+	solisona_lw_reset(&fitting_lw);
+	solisona_gatt_unlock();
+}
+
+static void on_recycled(void)
+{
+	/* Zephyr 3.7+/4.x: restart advertising only once the conn object is recycled. */
+	(void)k_work_submit(&restart_adv_work);
+}
+
+static void on_security_changed(struct bt_conn *conn, bt_security_t level, enum bt_security_err err)
+{
+	ARG_UNUSED(conn);
+	ARG_UNUSED(level);
+	if (err != 0) {
+		LOG_WRN("BLE security failed (level %u, err %d)", (unsigned int)level, (int)err);
+	} else {
+		LOG_INF("BLE security level L%u", (unsigned int)level);
 	}
 }
+
+BT_CONN_CB_DEFINE(solisona_conn_cb) = {
+	.connected = on_connected,
+	.disconnected = on_disconnected,
+	.recycled = on_recycled,
+	.security_changed = on_security_changed,
+};
 
 /* ------------------------------------------------------------- reads */
 
@@ -263,50 +378,53 @@ static ssize_t read_comfort(struct bt_conn *conn, const struct bt_gatt_attr *att
 
 typedef uint8_t (*apply_fn)(struct solisona_device *d, const uint8_t *in, size_t len);
 
-/* Reassembly buffer for Long Writes of the 138-byte fitting table. */
-static uint8_t fitting_lw[SOLISONA_FITTING_LEN];
-
 static ssize_t write_common(const void *buf, uint16_t len, uint16_t offset, uint8_t flags,
-			    apply_fn apply, size_t expect, uint8_t *lw_buf)
+			    apply_fn apply, size_t expect, struct solisona_lw_buf *lw)
 {
 	const uint8_t *data = buf;
 	uint8_t err;
 
-	if (lw_buf != NULL && (flags & BT_GATT_WRITE_FLAG_PREPARE) != 0u) {
-		/* Long Write chunk: accumulate, apply on execute. */
-		if ((size_t)offset + len > expect) {
-			fitting_lw_active = false;
-			return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
+	if (lw != NULL && (flags & BT_GATT_WRITE_FLAG_PREPARE) != 0u) {
+		solisona_gatt_lock();
+		err = solisona_lw_prepare(lw, offset, buf, len, expect);
+		solisona_gatt_unlock();
+		if (err != SOLISONA_OK) {
+			return BT_GATT_ERR(err);
 		}
-		memcpy(&lw_buf[offset], buf, len);
-		fitting_lw_active = true;
 		return (ssize_t)len;
 	}
-	if (lw_buf != NULL && (flags & BT_GATT_WRITE_FLAG_EXECUTE) != 0u) {
-		if (!fitting_lw_active) {
-			return 0;
+	if (lw != NULL && (flags & BT_GATT_WRITE_FLAG_EXECUTE) != 0u) {
+		solisona_gatt_lock();
+		err = solisona_lw_execute(lw, expect);
+		if (err == SOLISONA_OK) {
+			err = apply(&dev, lw->data, expect);
+			solisona_lw_reset(lw);
 		}
-		fitting_lw_active = false;
-		data = lw_buf;
-		len = (uint16_t)expect;
-	} else if (offset != 0u) {
+		solisona_gatt_unlock();
+		if (err != SOLISONA_OK) {
+			LOG_INF("long write rejected: app error 0x%02x", err);
+			return BT_GATT_ERR(err);
+		}
+		solisona_gatt_schedule_post_write();
+		return (ssize_t)expect;
+	}
+	if (offset != 0u) {
 		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
-	} else if (len != expect) {
+	}
+	if (len != expect) {
 		return BT_GATT_ERR(SOLISONA_ERR_BAD_PACKET);
 	}
 
 	solisona_gatt_lock();
 	err = apply(&dev, data, len);
-	if (err == SOLISONA_OK) {
-		persist_if_requested();
-	}
 	solisona_gatt_unlock();
 
 	if (err != SOLISONA_OK) {
 		LOG_INF("write rejected: app error 0x%02x", err);
 		return BT_GATT_ERR(err);
 	}
-	solisona_gatt_notify_all();
+	/* Offload output-gate update, NVS flash writes, and GATT notify to workqueue. */
+	solisona_gatt_schedule_post_write();
 	return (ssize_t)len;
 }
 
@@ -332,7 +450,7 @@ static ssize_t write_fitting(struct bt_conn *c, const struct bt_gatt_attr *a, co
 	ARG_UNUSED(c);
 	ARG_UNUSED(a);
 	return write_common(b, l, o, f, solisona_apply_fitting_write, SOLISONA_FITTING_LEN,
-			    fitting_lw);
+			    &fitting_lw);
 }
 
 static ssize_t write_raw(struct bt_conn *c, const struct bt_gatt_attr *a, const void *b,
@@ -373,6 +491,7 @@ enum {
 	ATTR_BLEND_VALUE = 18,
 	ATTR_COMFORT_VALUE = 21,
 };
+
 BT_GATT_SERVICE_DEFINE(solisona_svc,
 	BT_GATT_PRIMARY_SERVICE(&uuid_svc),
 	/* 0x0001 status: attrs 1 (decl) 2 (value) 3 (ccc) */
@@ -437,5 +556,8 @@ void solisona_gatt_notify_all(void)
 void solisona_gatt_init(uint8_t ear_side)
 {
 	k_mutex_init(&dev_lock);
+	k_work_init(&post_write_work, post_write_work_handler);
+	k_work_init(&restart_adv_work, restart_adv_work_handler);
+	solisona_lw_reset(&fitting_lw);
 	solisona_device_init(&dev, ear_side);
 }

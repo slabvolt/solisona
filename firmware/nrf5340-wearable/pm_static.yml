@@ -1,0 +1,53 @@
+# Static Partition Manager layout for nRF5340 cpuapp (1024 KB / 0x100000 internal flash).
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Flash budget (4 KB / 0x1000 page-aligned, total = 0x100000 = 1024 KB):
+#   mcuboot            0x00000000 .. 0x0000C000   48 KB  Signed ECDSA-P256 bootloader
+#   mcuboot_primary    0x0000C000 .. 0x00080000  464 KB  Active A-slot (512 B pad + 463.5 KB app)
+#   mcuboot_secondary  0x00080000 .. 0x000F4000  464 KB  Staging B-slot (exact match for swap-using-move)
+#   settings_storage   0x000F4000 .. 0x00100000   48 KB  NVS (12 pages: BLE bonds, fitting, blend, comfort, MPO, SIRK)
+#
+# WARNING: Never resize or move these partitions on a shipped product without
+# a migration plan — changing slot boundaries bricks field DFU or wipes bonds.
+
+mcuboot:
+  address: 0x00000000
+  size: 0x0000C000
+  region: flash_primary
+
+mcuboot_pad:
+  address: 0x0000C000
+  size: 0x00000200
+  region: flash_primary
+
+mcuboot_primary:
+  address: 0x0000C000
+  size: 0x00074000
+  region: flash_primary
+  orig_span: &id001
+    - mcuboot_pad
+    - app
+  span: *id001
+
+mcuboot_primary_app:
+  address: 0x0000C200
+  size: 0x00073E00
+  region: flash_primary
+  orig_span: &id002
+    - app
+  span: *id002
+
+app:
+  address: 0x0000C200
+  size: 0x00073E00
+  region: flash_primary
+
+mcuboot_secondary:
+  address: 0x00080000
+  size: 0x00074000
+  region: flash_primary
+
+settings_storage:
+  address: 0x000F4000
+  size: 0x0000C000
+  region: flash_primary

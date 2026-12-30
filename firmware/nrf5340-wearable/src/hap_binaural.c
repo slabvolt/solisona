@@ -4,7 +4,7 @@
  * rewritten for Solisona. SPDX-License-Identifier: AGPL-3.0-or-later
  *
  * HAS preset index 1 Quiet, 2 Restaurant, 3 Music, 4 Calls/Stream
- * (docs/ble-gatt-spec.md section 2). CSIP: one SIRK, set size 2,
+ * (docs/ble-gatt-spec.md section 2). CSIP: one per-pair SIRK, set size 2,
  * rank 1 = left, rank 2 = right.
  */
 #include <errno.h>
@@ -14,6 +14,7 @@
 #include <zephyr/bluetooth/audio/csip.h>
 #include <zephyr/bluetooth/audio/has.h>
 #include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/gatt.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
@@ -22,15 +23,28 @@
 
 LOG_MODULE_REGISTER(solisona_hap, LOG_LEVEL_INF);
 
-/* Placeholder SIRK for bench bring-up only. Production ears need a per-pair
- * random SIRK provisioned at manufacture and stored in settings. */
-static uint8_t set_sirk[BT_CSIP_SIRK_SIZE] = {
+static uint8_t set_sirk[BT_CSIP_SIRK_SIZE];
+static bool sirk_provisioned;
+
+#if defined(CONFIG_SOLISONA_DEV_PLACEHOLDER_SIRK)
+/* BENCH ONLY: placeholder SIRK gated behind CONFIG_SOLISONA_DEV_PLACEHOLDER_SIRK. */
+static const uint8_t dev_placeholder_sirk[BT_CSIP_SIRK_SIZE] = {
 	0x53, 0x4f, 0x4c, 0x49, 0x53, 0x4f, 0x4e, 0x41,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
 };
+#endif
 
 static struct bt_csip_set_member_svc_inst *csip_inst;
 static uint8_t local_ear = SOLISONA_EAR_LEFT;
+
+void solisona_hap_set_sirk(const uint8_t sirk[16])
+{
+	if (sirk == NULL) {
+		return;
+	}
+	memcpy(set_sirk, sirk, sizeof(set_sirk));
+	sirk_provisioned = true;
+}
 
 static int preset_select_cb(uint8_t index, bool sync)
 {
@@ -48,7 +62,8 @@ static int preset_select_cb(uint8_t index, bool sync)
 	d->sync.origin = 4u; /* phone OS (HAS/VCS) */
 	d->sync.preset = d->active_preset;
 	solisona_gatt_unlock();
-	solisona_gatt_notify_all();
+	/* Offload notification to system workqueue (never block BLE RX callback). */
+	solisona_gatt_schedule_post_write();
 	return 0;
 }
 
@@ -78,8 +93,8 @@ static void csip_lock_changed(struct bt_conn *conn, struct bt_csip_set_member_sv
 static uint8_t csip_sirk_read_req(struct bt_conn *conn, struct bt_csip_set_member_svc_inst *inst)
 {
 	ARG_UNUSED(inst);
-	/* SIRK only over an encrypted link (spec section 5). */
-	if (conn != NULL && bt_conn_get_security(conn) >= BT_SECURITY_L2) {
+	/* SIRK requires LE Secure Connections + MITM authentication (BT_SECURITY_L4). */
+	if (conn != NULL && bt_conn_get_security(conn) >= BT_SECURITY_L4) {
 		return BT_CSIP_READ_SIRK_REQ_RSP_ACCEPT;
 	}
 	return BT_CSIP_READ_SIRK_REQ_RSP_REJECT;
@@ -128,6 +143,15 @@ int solisona_hap_init(uint8_t ear_side)
 			.cb = &csip_cb,
 		};
 
+		if (!sirk_provisioned) {
+#if defined(CONFIG_SOLISONA_DEV_PLACEHOLDER_SIRK)
+			LOG_WRN("CSIP: using BENCH-ONLY placeholder SIRK");
+			memcpy(set_sirk, dev_placeholder_sirk, sizeof(set_sirk));
+#else
+			LOG_ERR("CSIP: no NVS SIRK provisioned; skipping CSIP registration");
+			return -ENOENT;
+#endif
+		}
 		memcpy(cp.sirk, set_sirk, sizeof(set_sirk));
 		err = bt_cap_acceptor_register(&cp, &csip_inst);
 		if (err != 0) {
@@ -149,7 +173,7 @@ int solisona_hap_select_preset_index(uint8_t has_index)
 int solisona_hap_start_advertising(void)
 {
 	static uint8_t rsi[BT_CSIP_RSI_SIZE];
-	static const struct bt_data ad_base[] = {
+	const struct bt_data ad_base[] = {
 		BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
 		BT_DATA_BYTES(BT_DATA_UUID16_ALL,
 			      BT_UUID_16_ENCODE(BT_UUID_HAS_VAL),

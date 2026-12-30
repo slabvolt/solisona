@@ -1,8 +1,8 @@
-# Solisona Stage 2 nRF5340 wearable firmware (Zephyr / nRF Connect SDK).
+# Solisona Stage 2 nRF5340 wearable firmware (Zephyr / nRF Connect SDK sysbuild).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Build (from an nRF Connect SDK / Zephyr workspace):
-#   west build -b nrf5340_audio_dk/nrf5340/cpuapp firmware/nrf5340-wearable
+# Multi-image sysbuild (app + signed MCUboot + cpunet ipc_radio):
+#   west build -b nrf5340_audio_dk/nrf5340/cpuapp --sysbuild -p always firmware/nrf5340-wearable
 #
 # Host tests for the portable C11 core: see README.md and the Makefile.
 

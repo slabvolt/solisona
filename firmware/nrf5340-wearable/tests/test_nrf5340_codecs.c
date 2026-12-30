@@ -900,6 +900,76 @@ static void test_taps(void)
 	CHECK(solisona_tap_tick(&t, now) == SOLISONA_TAP_NONE);
 }
 
+static void test_long_write_and_imu_regs(void)
+{
+	printf("Long Write reassembly (0x0004) & BMI270 DRDY registers\n");
+	struct solisona_lw_buf lw;
+	struct solisona_device dev;
+	struct solisona_fitting f;
+	uint8_t pkt[SOLISONA_FITTING_LEN];
+
+	solisona_device_init(&dev, SOLISONA_EAR_LEFT);
+	solisona_device_default_fitting(&f, SOLISONA_EAR_LEFT, 7u);
+	f.operation = SOLISONA_FIT_STAGE;
+	CHECK(solisona_encode_fitting(&f, pkt, sizeof(pkt)) == (int)sizeof(pkt));
+
+	/* 1. Contiguous 20-byte chunked Long Write -> execute -> apply succeeds. */
+	solisona_lw_reset(&lw);
+	CHECK(!lw.active && lw.written == 0u);
+	for (size_t off = 0; off < sizeof(pkt); off += 20u) {
+		size_t chunk = (sizeof(pkt) - off < 20u) ? (sizeof(pkt) - off) : 20u;
+		CHECK(solisona_lw_prepare(&lw, (uint16_t)off, &pkt[off], chunk, sizeof(pkt)) ==
+		      SOLISONA_OK);
+	}
+	CHECK(lw.active && lw.written == sizeof(pkt));
+	CHECK(solisona_lw_execute(&lw, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(!lw.active);
+	CHECK(solisona_apply_fitting_write(&dev, lw.data, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(dev.staged_valid && dev.staged.table_id == 7u);
+
+	/* 2. Execute without active prepare fails. */
+	CHECK(solisona_lw_execute(&lw, sizeof(pkt)) == SOLISONA_ERR_BAD_PACKET);
+
+	/* 3. Partial prepare -> execute fails and clears buffer. */
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, 20u, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(solisona_lw_execute(&lw, sizeof(pkt)) == SOLISONA_ERR_BAD_PACKET);
+	CHECK(!lw.active && lw.written == 0u);
+
+	/* 4. Gapped offset rejected (0x07) and resets state. */
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, 20u, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(solisona_lw_prepare(&lw, 24u, &pkt[24], 20u, sizeof(pkt)) == 0x07u);
+	CHECK(!lw.active && lw.written == 0u);
+
+	/* 5. Overlapping offset rejected (0x07) and resets state. */
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, 20u, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(solisona_lw_prepare(&lw, 10u, &pkt[10], 20u, sizeof(pkt)) == 0x07u);
+	CHECK(!lw.active && lw.written == 0u);
+
+	/* 6. Overflow past expect rejected (0x07). */
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, 120u, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(solisona_lw_prepare(&lw, 120u, &pkt[120], 20u, sizeof(pkt)) == 0x07u);
+	CHECK(!lw.active && lw.written == 0u);
+
+	/* 7. Restart at offset 0 cleanly overwrites prior partial prepare. */
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, 20u, sizeof(pkt)) == SOLISONA_OK);
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, sizeof(pkt), sizeof(pkt)) == SOLISONA_OK);
+	CHECK(solisona_lw_execute(&lw, sizeof(pkt)) == SOLISONA_OK);
+
+	/* 8. Disconnect reset clears in-progress Long Write. */
+	CHECK(solisona_lw_prepare(&lw, 0u, pkt, 40u, sizeof(pkt)) == SOLISONA_OK);
+	solisona_lw_reset(&lw);
+	CHECK(!lw.active && lw.written == 0u);
+	CHECK(solisona_lw_execute(&lw, sizeof(pkt)) == SOLISONA_ERR_BAD_PACKET);
+
+	/* 9. BMI270 DRDY / low-power register constants match datasheet. */
+	CHECK(BMI270_REG_PWR_CONF == 0x7Cu);
+	CHECK(BMI270_REG_INT1_IO_CTRL == 0x53u);
+	CHECK(BMI270_REG_INT_MAP_DATA == 0x58u);
+	CHECK(BMI270_INT1_IO_CTRL_OUT_HIGH == 0x0Au);
+	CHECK(BMI270_INT_MAP_DATA_DRDY_INT1 == 0x04u);
+	CHECK(BMI270_PWR_CONF_ADV_PS == 0x01u);
+}
+
 int main(void)
 {
 	test_crc();
@@ -913,6 +983,7 @@ int main(void)
 	test_comfort();
 	test_adau();
 	test_taps();
+	test_long_write_and_imu_regs();
 	printf("\n%d/%d checks passed\n", tests_run - tests_failed, tests_run);
 	return tests_failed == 0 ? 0 : 1;
 }

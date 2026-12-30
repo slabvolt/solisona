@@ -1,22 +1,17 @@
 /*
  * Solisona devicetree overlay for nrf5340_audio_dk/nrf5340/cpuapp
- * (Stage 1.5 wireless dev kit) and, later, the Stage 2 Rev A.3 wearable board.
+ * (Stage 1.5 wireless dev kit).
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
- * Rev A.3 net assignments (docs/hardware-wearable-revA.md, docs/ble-gatt-spec.md):
- *   I2C_SCL / I2C_SDA  P1.02 / P1.03   ADAU1787 at 7-bit 0x28, BMI270 at 0x68
- *   DSP_PD_N           P0.06           ADAU1787 PD (D4), active-low SafeMute
- *   BTN_MODE_N         P0.07           SW1 on Rev A.2; candidate BMI270 INT on Rev A.3
- *   BATT_ADC / SLED_ID P0.04 / P0.05
- *   I2S                P0.25..P0.28    ADAU1787 serial port 0
+ * For the Stage 2 Rev A.3 custom wearable board, see:
+ *   boards/solisona_wearable_revA3_nrf5340_cpuapp.overlay.template
  *
  * On the nRF5340 Audio DK the Arduino I2C header is &i2c1, which already carries
- * the INA231 power monitors at 0x40, 0x41, 0x44 and 0x45. 0x28 and 0x68 do not
- * collide with them. The DK does not route P0.06 to a header in the same way as
- * the wearable, so the SafeMute GPIO below is a placeholder for DK wiring and
- * must be checked against the DK schematic before an ADAU1787 breakout is wired.
- * The Rev A.3 board will need its own board definition; until then this overlay
- * documents the intended mapping.
+ * the INA231 power monitors at 0x40, 0x41, 0x44 and 0x45. 0x28 (ADAU1787) and
+ * 0x68 (BMI270) do not collide with them.
+ *
+ * NOTE: Verify P0.06 (DSP_PD_N) and P0.07 (BMI270 INT1) against the Audio DK
+ * schematic before wiring an external ADAU1787/BMI270 breakout.
  */
 
 / {
@@ -32,6 +27,8 @@
 
 &i2c1 {
 	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	zephyr,pm-device-runtime-auto;
 
 	adau1787: adau1787@28 {
 		compatible = "adi,adau1787";
@@ -41,14 +38,20 @@
 	bmi270: bmi270@68 {
 		compatible = "bosch,bmi270";
 		reg = <0x68>;
-		/* Rev A.3 candidate interrupt pin, only if SW1 is removed. */
+		/* Optional DRDY interrupt (ISR -> k_work). Omit or disable if
+		 * not wired on the DK breakout; firmware falls back to polling. */
 		int1-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
 	};
 };
 
-/* Optional SPI control of the ADAU1787 (SW_EN/MP12 tied low selects I2C or SPI).
- * Rev A.2 wires I2C, so SPI stays disabled. */
+/* Optional SPI control of the ADAU1787 (SW_EN/MP12 tied low selects SPI vs I2C).
+ * Rev A.2/A.3 wire I2C by default, so spi4 stays disabled. If enabled, provide
+ * cs-gpios and set adau1787_spi status = "okay" while disabling adau1787 on i2c1. */
 &spi4 {
+	status = "disabled";
+	cs-gpios = <&gpio0 11 GPIO_ACTIVE_LOW>;
+	zephyr,pm-device-runtime-auto;
+
 	adau1787_spi: adau1787_spi@0 {
 		compatible = "adi,adau1787";
 		reg = <0>;

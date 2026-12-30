@@ -1,0 +1,51 @@
+# Solisona Stage 2 nRF5340 wearable firmware Kconfig options.
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+menu "Solisona Wearable Configuration"
+
+config SOLISONA_EAR_RIGHT
+	bool "Build firmware for the right ear (CSIP rank 2)"
+	default n
+	help
+	  Selects right-ear identity (SOLISONA_EAR_RIGHT, CSIP set rank 2).
+	  When disabled, builds for the left ear (SOLISONA_EAR_LEFT, rank 1).
+
+config SOLISONA_DEV_FIXED_PASSKEY
+	bool "BENCH ONLY: Enable fixed BLE pairing passkey"
+	default n
+	depends on BT_FIXED_PASSKEY
+	help
+	  WARNING: Development / bench bring-up only. Never enable in release
+	  or field builds. When disabled, Zephyr uses standard LE Secure
+	  Connections pairing without a hardcoded passkey.
+
+config SOLISONA_DEV_PASSKEY_VALUE
+	int "BENCH ONLY: Fixed 6-digit BLE passkey (0..999999)"
+	range 0 999999
+	default 0
+	depends on SOLISONA_DEV_FIXED_PASSKEY
+	help
+	  6-digit numeric passkey used only when SOLISONA_DEV_FIXED_PASSKEY=y.
+	  Must be supplied via dev_bringup.conf or Kconfig overlay; never
+	  hardcode a production passkey in source control.
+
+config SOLISONA_DEV_PLACEHOLDER_SIRK
+	bool "BENCH ONLY: Allow placeholder CSIP SIRK when NVS is unprovisioned"
+	default n
+	help
+	  WARNING: Development / bench bring-up only. When disabled, the ear
+	  loads its 16-byte per-pair SIRK from NVS (solisona/sirk) and refuses
+	  to register an unprovisioned placeholder SIRK.
+
+config SOLISONA_IMU_USE_DRDY_INT
+	bool "Use BMI270 INT1 data-ready GPIO interrupt (ISR -> k_work)"
+	default y
+	help
+	  When enabled and the devicetree bmi270 node provides int1-gpios,
+	  samples are triggered from the BMI270 DRDY interrupt via a k_work
+	  item instead of a 100 Hz timer poll. Falls back to delayable work
+	  polling when int1-gpios is absent.
+
+endmenu
+
+source "Kconfig.zephyr"

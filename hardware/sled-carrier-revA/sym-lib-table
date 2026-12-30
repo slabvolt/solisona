@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "sled-carrier")(type "KiCad")(uri "${KIPRJMOD}/lib/sled-carrier.kicad_sym")(options "")(descr "Solisona J1 sled carrier symbols"))
+)

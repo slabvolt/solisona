@@ -1,0 +1,7 @@
+Reference,Value,Footprint,Qty,Manufacturer,MPN
+J1,2336713-2,sled-carrier-footprints:TE_2336713-2,1,TE Connectivity,2336713-2
+J2,2336713-2,sled-carrier-footprints:TE_2336713-2,1,TE Connectivity,2336713-2
+J3,2336713-2,sled-carrier-footprints:TE_2336713-2,1,TE Connectivity,2336713-2
+TP1,VBAT_RAW_WIRE,sled-carrier-footprints:Solisona_WirePad_0.95x1.10mm,1,PCB fabricator,N/A (PCB ENIG wire pad)
+TP2,ID_SENSE_WIRE,sled-carrier-footprints:Solisona_WirePad_0.95x1.10mm,1,PCB fabricator,N/A (PCB ENIG wire pad)
+TP3,GND_WIRE,sled-carrier-footprints:Solisona_WirePad_0.95x1.10mm,1,PCB fabricator,N/A (PCB ENIG wire pad)

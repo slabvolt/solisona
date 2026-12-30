@@ -1630,6 +1630,8 @@
     (property "Value" "TPD1E10B06" (at 50.72 53.07 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 45.72 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 45.72 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 45.72 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 45.72 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "70c06881-1bb5-5857-8ff0-c27ac4007040"))
     (pin "2" (uuid "f34faf5e-e76e-5301-adff-659f02f0e87c"))
     (instances
@@ -1677,6 +1679,8 @@
     (property "Value" "Si2329DS-T1-GE3" (at 56.69 58.23 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Vishay Siliconix" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "SI2329DS-T1-GE3" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Requirement" "1.2 V-RATED ULTRA-LOW-Vth P-FET ONLY: |Vgs(th)_max| <= 0.80 V & RDS(on) rated at -1.2 V (Vishay Si2329DS-T1-GE3); do NOT substitute Si2365EDS or AO3401A" (at 59.69 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "b7ce0900-1e7c-501d-ad14-5a2a7511b44f"))
     (pin "3" (uuid "ac0dcf5b-fe01-562d-8eb3-f928bcee1450"))
@@ -1726,6 +1730,8 @@
     (property "Value" "10k" (at 30.48 100.02 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 30.48 96.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 30.48 96.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 30.48 96.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-0710KL" (at 30.48 96.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "82255e20-316e-5cba-82c0-d8cb5c422806"))
     (pin "2" (uuid "23474053-d81c-5cd1-a087-44e38864a1d2"))
     (instances
@@ -1750,6 +1756,8 @@
     (property "Value" "TPD1E10B06" (at 47.91 108.95 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 41.91 107.95 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 41.91 107.95 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 41.91 107.95 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 41.91 107.95 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "70af3df4-0fe7-5b86-b6e0-847ed600c858"))
     (pin "2" (uuid "5128eb24-3441-5281-9454-9c17bde22dde"))
     (instances
@@ -1844,6 +1852,8 @@
     (property "Value" "10uF 6.3V" (at 76.66 77.70 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 73.66 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 73.66 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 73.66 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM155R60J106ME44D" (at 73.66 76.20 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "6d334020-bc84-5acc-ac62-4c5a8a773d1b"))
     (pin "2" (uuid "5fbc1280-f58c-5c4e-b67e-4974be6e8216"))
     (instances
@@ -1915,6 +1925,8 @@
     (property "Value" "2.2uH 1A" (at 86.36 56.07 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Inductor_SMD:L_0603_1608Metric" (at 86.36 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 86.36 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 86.36 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "LQM18PN2R2MFRL" (at 86.36 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "1a834de1-2e65-562b-a602-eb794f3c3624"))
     (pin "2" (uuid "0fe66852-294f-5dc3-aa7b-567a572d22f1"))
     (instances
@@ -1939,6 +1951,8 @@
     (property "Value" "TPS61099YFF" (at 112.14 61.39 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_DSBGA-6_TPS61099YFF_1.23x0.88mm_P0.4mm" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPS61099YFFR" (at 104.14 72.39 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "A1" (uuid "b16855c1-0fbb-5a5a-a6ab-8e88acd4e594"))
     (pin "C1" (uuid "4221b2ba-6f18-51ea-a216-9935941db33e"))
     (pin "B1" (uuid "4f913fc8-4141-53e8-9637-a8b1b92d6772"))
@@ -1991,6 +2005,8 @@
     (property "Value" "1.10M 1%" (at 131.27 84.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 128.27 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 128.27 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 128.27 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-071M1L" (at 128.27 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "500e14fc-147b-55cd-a30b-47281ebeea70"))
     (pin "2" (uuid "f81bb1bf-8aa4-5a3b-bca9-d29705590af8"))
     (instances
@@ -2015,6 +2031,8 @@
     (property "Value" "1.00M 1%" (at 131.27 99.79 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 128.27 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 128.27 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 128.27 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-071ML" (at 128.27 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "a1ba4d02-d754-5d75-a6b4-1d03031deb49"))
     (pin "2" (uuid "64a1fde1-efb9-5376-a7a2-d267e36ebf9b"))
     (instances
@@ -2062,6 +2080,8 @@
     (property "Value" "10uF 6.3V" (at 151.59 84.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 148.59 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 148.59 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 148.59 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM155R60J106ME44D" (at 148.59 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "fac53819-9fd4-5097-92d6-d973f1faa0fc"))
     (pin "2" (uuid "f26bda14-9734-5439-b89b-7f0826e91125"))
     (instances
@@ -2086,6 +2106,8 @@
     (property "Value" "22uF 6.3V" (at 165.56 84.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0603_1608Metric" (at 162.56 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 162.56 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 162.56 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM188R60J226MEA0D" (at 162.56 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "b5e59195-5a76-5deb-a903-9a459c356181"))
     (pin "2" (uuid "92d7c462-cba7-5c51-9ade-94887865e400"))
     (instances
@@ -2160,6 +2182,8 @@
     (property "Value" "TPS62840YBG" (at 268.35 56.04 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPS62840YBGR" (at 260.35 66.04 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "B1" (uuid "64b8fbfc-9de6-54fd-acdc-b516b1f1b550"))
     (pin "C1" (uuid "925cb603-cf98-5d50-a7f1-0f4076a3d1c4"))
     (pin "B2" (uuid "1d15664b-716c-5b81-b462-0f4b782b3de9"))
@@ -2190,6 +2214,8 @@
     (property "Value" "4.7uF 6.3V" (at 226.52 79.47 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 223.52 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 223.52 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM155R60J475ME47D" (at 223.52 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "f5ce9110-20b3-55ad-bea2-73dd846847c9"))
     (pin "2" (uuid "018168e0-9a2d-51a4-842d-0a3c909e24cd"))
     (instances
@@ -2260,6 +2286,8 @@
     (property "Value" "2.2uH 0.8A" (at 294.64 67.50 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Inductor_SMD:L_0603_1608Metric" (at 294.64 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 294.64 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 294.64 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "LQM18PN2R2MFRL" (at 294.64 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "f7e70533-1194-54d8-9ced-0e03d00d9f7c"))
     (pin "2" (uuid "d48e86c6-e0e9-5c4c-b1fc-4bfd4901470a"))
     (instances
@@ -2331,6 +2359,8 @@
     (property "Value" "10uF 6.3V" (at 339.55 79.47 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 336.55 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 336.55 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 336.55 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM155R60J106ME44D" (at 336.55 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "7d5a2f0a-f09a-5dca-81c6-57f13b962629"))
     (pin "2" (uuid "32afa781-961e-5e21-aa8b-88c6b7a9cdb1"))
     (instances
@@ -2380,6 +2410,8 @@
     (property "Value" "TPS62841YBG" (at 268.35 146.21 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPS62841YBGR" (at 260.35 156.21 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "B1" (uuid "8406ced7-edbd-57e6-84cf-dd5761d06f05"))
     (pin "C1" (uuid "ede43558-c5e5-53b9-b455-1133cffce50c"))
     (pin "B2" (uuid "8a600389-c985-56bf-990c-acbbbfa86ad7"))
@@ -2410,6 +2442,8 @@
     (property "Value" "4.7uF 6.3V" (at 226.52 169.64 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 223.52 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 223.52 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM155R60J475ME47D" (at 223.52 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "32bebf39-995c-56ff-acc5-43de17f2b088"))
     (pin "2" (uuid "e49ff69d-e9ac-5e68-a2be-33585210b654"))
     (instances
@@ -2480,6 +2514,8 @@
     (property "Value" "2.2uH 0.8A" (at 294.64 157.67 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Inductor_SMD:L_0603_1608Metric" (at 294.64 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 294.64 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 294.64 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "LQM18PN2R2MFRL" (at 294.64 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "59b1d5e4-ac8e-590c-8842-237c5d4e6893"))
     (pin "2" (uuid "59ac48b6-e680-5ed2-a402-b120a50d5ffc"))
     (instances
@@ -2528,6 +2564,8 @@
     (property "Value" "1.74k 1%" (at 288.75 175.99 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 285.75 173.99 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 285.75 173.99 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 285.75 173.99 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-071K74L" (at 285.75 173.99 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "e35ba8a7-673a-55e0-b6a2-2ed6794c5c15"))
     (pin "2" (uuid "11166b40-33f3-51fa-bc38-e7f8253a054e"))
     (instances
@@ -2575,6 +2613,8 @@
     (property "Value" "10uF 6.3V" (at 339.55 169.64 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 336.55 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 336.55 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 336.55 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM155R60J106ME44D" (at 336.55 167.64 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "e33deba8-0db0-5740-b409-a7217681206f"))
     (pin "2" (uuid "e7c352fd-7e25-569a-95ed-b2c698121dea"))
     (instances
@@ -2624,6 +2664,8 @@
     (property "Value" "TPS7A2018PDQNR" (at 88.01 170.34 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X2SON-4_TPS7A2018_1.0x1.0mm" (at 80.01 180.34 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 80.01 180.34 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 80.01 180.34 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPS7A2018PDQNR" (at 80.01 180.34 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "4" (uuid "1aaecdc6-8c05-5d58-90e6-65e9ce31e1c7"))
     (pin "3" (uuid "12e37f41-7cef-5d09-b464-029af3c2c3e2"))
     (pin "2" (uuid "2d68d940-28be-5bf6-b399-e56d9ac09243"))
@@ -2652,6 +2694,8 @@
     (property "Value" "1uF 6.3V" (at 47.45 193.77 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 44.45 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 44.45 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 44.45 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM033R60J105MEA2D" (at 44.45 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "0a38a325-5a52-5bf4-b174-bfaa1458a48a"))
     (pin "2" (uuid "c632a125-e0ad-5535-a764-d3f93d24269c"))
     (instances
@@ -2746,6 +2790,8 @@
     (property "Value" "1uF 6.3V" (at 114.76 193.77 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 111.76 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 111.76 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 111.76 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM033R60J105MEA2D" (at 111.76 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "4ff605ec-1f1a-58b3-883f-664bd684bb70"))
     (pin "2" (uuid "20c99b06-c209-532b-a4f5-bda2e0bd34d2"))
     (instances
@@ -2795,6 +2841,8 @@
     (property "Value" "2.00M 1%" (at 253.19 234.41 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 250.19 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 250.19 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 250.19 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-072ML" (at 250.19 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "42c83cd6-66f4-5bcc-81e9-e6546e27db52"))
     (pin "2" (uuid "fbff3628-4556-5310-b6ff-7cdfb762a6bf"))
     (instances
@@ -2819,6 +2867,8 @@
     (property "Value" "1.00M 1%" (at 253.19 252.19 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 250.19 250.19 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 250.19 250.19 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 250.19 250.19 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-071ML" (at 250.19 250.19 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "da9a9a37-7f96-5eea-bc30-725c9447564e"))
     (pin "2" (uuid "090576a9-3b15-592c-9590-a24c87ef358f"))
     (instances
@@ -2845,6 +2895,8 @@
     (property "Value" "100nF" (at 274.78 253.46 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 271.78 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 271.78 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 271.78 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM033R61A104KE15D" (at 271.78 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "f254c27a-ffe5-589e-85d2-d64192cf0983"))
     (pin "2" (uuid "77b77c3b-43c9-5f8d-bbcc-28dd6182028c"))
     (instances

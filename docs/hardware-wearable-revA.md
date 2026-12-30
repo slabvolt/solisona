@@ -1,12 +1,12 @@
-# Solisona Stage 2 Wearable: Rev A.3 hardware design
+# Solisona Stage 2 Wearable: Rev A.4 hardware design
 
-This document specifies the Stage 2 per-ear wearable PCB schematic and layout (`hardware/wearable-revA/solisona-wearable.kicad_pro`), modular board partition, verified power tree, pin allocations, BOM, 6-layer HDI stackup, and Gate 5 bring-up plan. Mechanical CAD for the sealed shell, battery sleds, and dry-and-charge dock is in [cad/README.md](../cad/README.md).
+This document specifies the Stage 2 per-ear wearable PCB schematic and layout (`hardware/wearable-revA/solisona-wearable.kicad_pro`), the companion 0.80 mm `J1` sled contact carrier PCB (`hardware/sled-carrier-revA/solisona-sled-carrier.kicad_pro`), modular board partition, verified power tree, pin allocations, BOM, 6-layer HDI stackup, and Gate 5 bring-up plan. Mechanical CAD for the sealed shell, battery sleds, and dry-and-charge dock is in [cad/README.md](../cad/README.md).
 
-The board on `main` is Rev A.3: `Q1` is Vishay `Si2329DS`, routing is 87.3% complete (`214/245` connections, `31` open), and DRC reports 0 violations. The board is not yet fab-ready.
-
-**Open hardware, CAD, and firmware conflict on `main`.** The PCB still carries `SW1` (Omron `B3U-1000P`) on `P0.07` (`BTN_MODE_N`) and has no BMI270. The Rev A.3 sealed shell removes the rocker and expects tap gestures from a BMI270. The nRF5340 firmware scaffold maps `P0.07` to `BMI270 INT1` and includes a software tap detector whose thresholds still need hardware tuning. Removing `SW1` also removes the proposed pairing action of holding `SW1` while inserting the battery. Until the board, shell, and firmware agree, treat tap control as unimplemented on hardware.
-
-CAD on `main` now uses a J1 Option B side-entry wiping pocket aimed at KiCad `(100.95, 105.70)` and a relocated `H2` at KiCad `(119.20, 101.60)`. The PCB on `main` still places `J1` at `(104.8, 109.5)` and `H2` at `(122.65, 109.65)`. The Rev A.3 Option B PCB alignment has not merged. See [cad/README.md](../cad/README.md).
+**Rev A.4 status (current):**
+- **Wearable main PCB (`hardware/wearable-revA/`):** Adds Bosch `BMI270` IMU (`U7`, LGA-14, I²C `0x68`, `INT1` on `nRF5340` `P0.07`/`AD2` matching `boards/solisona_wearable_revA3_nrf5340_cpuapp.overlay.template`) + `C48` (`100 nF` 0201); keeps `SW1` (Omron `B3U-1000P`) as an **internal-only bench bring-up/pairing button** moved to `P0.08`/`AH2` (`BTN_MODE_N`) so the sealed shell has zero external rocker cutout while bench bring-up retains physical mode/pairing access; increases the upper-rear spine corner chamfer to **`1.50 mm` × 45°** to clear the shell spine overlap; aligns `J1` Option B flat `B.Cu` ENIG pads at `(100.95, 105.70)` rot 90° and `H2` at `(119.20, 101.60)`; populates **`105/105` individual MPNs** in schematics and `fab-preview/solisona-wearable-bom.csv`.
+  - **Verification:** **0 ERC violations, 0 DRC errors, 0 DRC warnings**, `audit_release.py` **0 errors / 0 warnings**, solid `In1.Cu`/`In4.Cu` GND planes, clear `AE1` RF keepout, and routing at **`218/256` (`85.2%`, `38` open)** — strictly ahead of Rev A.3's post-alignment `200/245` (`81.6%`, `45` open) even with `BMI270` + `C48` added. Close the remaining 38 open nets before ordering fab.
+- **Sled carrier PCB (`hardware/sled-carrier-revA/`):** `4.40 × 2.30 × 0.80 mm` 2-layer ENIG PCB carrying 3× **TE Connectivity `2336713-2`** SMT wiping-spring fingers at `1.27 mm` pitch on `F.Cu` (`1.45 mm` free height, `0.80–1.15 mm` working height → `1.80 mm` total stack-up matching CAD PR #2's `4.49 × 2.40 × 1.80 mm` sled pocket) wired to 3 rear `B.Cu` solder pads (`VBAT_RAW`, `ID_SENSE`, `GND`).
+  - **Verification:** **100% routed (`3/3` nets, `0` open), 0 ERC violations, 0 DRC errors, 0 DRC warnings**, `audit_release.py` **0 errors / 0 warnings** (`6/6` BOM/CPL designators matched).
 
 > **Ear safety & regulatory boundary.** Solisona is an open-source research hardware project under AGPL-3.0-or-later, **not** a certified medical device. It carries no FDA, CE MDR, SAHPRA, ICASA, or FCC approval. Nothing built from these files may be placed in a human ear until the hard Maximum Power Output (MPO) ceiling has been measured on an IEC 60318-4 (711) occluded ear simulator and confirmed below the fitting limit, and qualified human review has been completed for lithium-ion battery safety, RF exposure, and skin-contact shell materials. See [SAFETY.md](../SAFETY.md).
 
@@ -118,7 +118,16 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `AE1, AF2` | `P1.02, P1.03` | `I2C_SCL, I2C_SDA` | Dedicated Nordic high-speed TWI pins |
 | `AK28, AL29, AK30, AE31` | `P0.25..P0.28` | `I2S_BCLK, I2S_LRCLK, I2S_SDIN, I2S_SDOUT` | I²S link to `ADAU1787` Serial Port 0 |
 | `V2, Y2` | `P0.04/AIN0, P0.05/AIN1` | `BATT_ADC, SLED_ID` | Battery voltage sense + sled chemistry ID resistor |
-| `AB2, AD2, U31, AL13` | `P0.06, P0.07, P0.29, P0.19` | `DSP_PD_N, BTN_MODE_N, LED_STATUS, UART_TX` | Hardware SafeMute, tactile button, status LED, debug UART |
+| `AB2, AD2, AH2, U31, AL13` | `P0.06, P0.07, P0.08, P0.29, P0.19` | `DSP_PD_N, BMI270_INT1, BTN_MODE_N, LED_STATUS, UART_TX` | Hardware SafeMute, BMI270 INT1 (matches overlay), internal bench `SW1`, status LED, debug UART |
+
+### Bosch BMI270 IMU (U7, LGA-14, 2.5 × 3.0 × 0.8 mm, Added in Rev A.4)
+| Pin(s) | Name | Rev A.4 Net | Notes |
+| --- | --- | --- | --- |
+| `5, 8, 12` | `VDDIO, VDD, CSB` | `1V8_DIG` | 1.8 V digital supply (`C48` 100 nF 0201 decoupling); `CSB = HIGH` selects I²C mode |
+| `1, 6, 7` | `SDO, GNDIO, GND` | `GND` | `SDO = GND` sets 7-bit I²C address **`0x68`** (matching `firmware/nrf5340-wearable/`) |
+| `13, 14` | `SCx, SDx` | `I2C_SCL, I2C_SDA` | Shared 1.8 V I²C bus (`2.0 kΩ` pull-ups `R6, R7`) |
+| `4` | `INT1` | `BMI270_INT1` | Wired to `nRF5340` **`P0.07` (pin `AD2`)**, matching `solisona_wearable_revA3_nrf5340_cpuapp.overlay.template` |
+| `2, 3, 9, 10, 11` | `ASDx, ASCx, INT2, OC, OSDO` | `NC` | Clean no-connects |
 
 ---
 
@@ -144,8 +153,9 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `Q2` | Diodes `DMG1012T` | Low-Vth N-FET status LED driver (`VBUS_INT` -> isolates `1.8 V` GPIO) | SOT-523 | 1 | Verified (KiCad `Transistor_FET`) |
 | `D1` | Red AlGaInP LED (`Vf ≈ 1.75 V`) | Status indicator driven from `2.10 V VBUS_INT` via `Q2` | 0402 | 1 | Replaces 1.8 V green LED (would not turn on) |
 | `D2-D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
-| `SW1` | Omron `B3U-1000P` | Ultra-small tactile button (SafeMute / mode) | SMD 3.0×2.5 mm | 1 | Verified KiCad footprint |
-| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | J1 flat B.Cu ENIG pads at `(100.95, 105.70)` rot 90° mate with the sled side-entry wiping-spring pocket (Option B); J2 micro RIC header; J3 1.27 mm pogo | SMD | 3 | Aligned with CAD PR #2 (catalog Mill-Max 854 housings rejected on 5.25 mm vs 3.53 mm stack-up). See [cad/README.md](../cad/README.md). |
+| `U7` | Bosch Sensortec `BMI270` | 6-axis ultra-low-power IMU (I²C `0x68`, `INT1` on `P0.07`) | LGA-14 (2.5×3.0×0.8 mm) | 1 | Added in Rev A.4 (placed on `B.Cu` at `(116.00, 105.50)` with `C48` 100 nF) |
+| `SW1` | Omron `B3U-1000P` | Internal-only bench bring-up / pairing button (`P0.08`/`AH2`) | SMD 3.0×2.5 mm | 1 | Kept internal under sealed shell; verified KiCad footprint |
+| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | J1 flat `B.Cu` ENIG pads at `(100.95, 105.70)` rot 90° mate with the `hardware/sled-carrier-revA/` PCB carrying 3× **TE Connectivity `2336713-2`** wiping-spring fingers at `1.27 mm` pitch (Option B); J2 micro RIC header; J3 1.27 mm pogo | SMD | 3 | Aligned with CAD PR #2 (`4.40 × 2.30 × 0.80 mm` carrier PCB, 100% routed, 0 ERC/DRC). See [cad/README.md](../cad/README.md). |
 
 ---
 
@@ -376,7 +386,7 @@ Bosch `BMI270` facts from its datasheet (BST-BMI270-DS000-08, revision 1.6):
 - Two interrupt pins, I²C and SPI.
 - Listed features: significant motion, any motion, motion detect, no motion, stationary detect, wrist wear wakeup, step counter, activity change, and wrist gestures.
 
-**Datasheet catch:** the BMI270 datasheet does **not** list tap detection, and no ~30 µA tap mode appears in it. The nRF5340 scaffold classifies taps in software from accelerometer samples. Those thresholds still need hardware tuning. The IMU also needs an interrupt GPIO and a place on the I²C bus. The firmware overlay template uses `P0.07` for `BMI270 INT1`, which is the pin currently assigned to `SW1`.
+**Datasheet catch:** the BMI270 datasheet does **not** list tap detection, and no ~30 µA tap mode appears in it. The nRF5340 scaffold classifies taps in software from accelerometer samples. Those thresholds still need hardware tuning. The IMU also needs an interrupt GPIO and a place on the I²C bus. **Resolved in Rev A.4:** `BMI270` (`U7`) is now on the wearable PCB at I²C `0x68` with `INT1` on `P0.07` (`AD2`), matching the firmware overlay template, while `SW1` is retained as an internal-only bench bring-up/pairing button moved to `P0.08` (`AH2`).
 
 Proposed gestures: double-tap cycles Ambient Only / Blend / Stream Focus; triple-tap toggles SafeMute or diagnostic recording ([ble-gatt-spec.md](ble-gatt-spec.md), section 3.10). SafeMute must stay possible without the phone.
 

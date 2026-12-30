@@ -1622,6 +1622,8 @@
     (property "Value" "BTN_SAFEMUTE" (at 45.91 43.26 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Button_Switch_SMD:SW_SPST_B3U-1000P" (at 41.91 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 41.91 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Omron Electronics" (at 41.91 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "B3U-1000P" (at 41.91 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "86d4d2f9-a82f-508f-a7a3-23831c4f1c7f"))
     (pin "2" (uuid "ab9955e5-d634-50f3-a331-1cf6f68359b2"))
     (instances
@@ -1669,6 +1671,8 @@
     (property "Value" "TPD1E10B06" (at 65.69 60.69 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 59.69 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 59.69 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 59.69 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 59.69 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "88dfafe2-f2ab-5f09-a853-266e192fdbf3"))
     (pin "2" (uuid "b5db68e5-3bfa-5d89-8249-86b5c6d8c113"))
     (instances
@@ -1693,6 +1697,8 @@
     (property "Value" "100R" (at 77.47 51.76 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 77.47 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 77.47 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 77.47 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-07100RL" (at 77.47 48.26 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "6114c92e-8e6d-5e95-bbee-16f86c86cf42"))
     (pin "2" (uuid "06741c68-e874-5a91-a7fc-5fe0b9b06167"))
     (instances
@@ -1717,6 +1723,8 @@
     (property "Value" "100nF" (at 100.79 61.69 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0201_0603Metric" (at 97.79 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 97.79 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Murata Electronics" (at 97.79 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "GRM033R61A104KE15D" (at 97.79 59.69 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "cd927c86-fd3f-5121-8282-e6a7b4cbddc2"))
     (pin "2" (uuid "038368c7-d1ac-5118-8921-4f8aa7fb91f3"))
     (instances
@@ -1788,6 +1796,8 @@
     (property "Value" "1.0k" (at 52.07 86.05 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 52.07 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 52.07 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 52.07 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-071KL" (at 52.07 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "b5c8d4e2-5f59-5458-ac4e-f748b934560d"))
     (pin "2" (uuid "4fbaa203-7b09-513d-9938-1334790bc28e"))
     (instances
@@ -1812,6 +1822,8 @@
     (property "Value" "LED_RED_0402" (at 77.47 86.55 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "LED_SMD:LED_0402_1005Metric" (at 77.47 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 77.47 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Lite-On" (at 77.47 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "LTST-C191KRKT" (at 77.47 82.55 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "02bd699b-cca4-506a-871e-c7009214f3e2"))
     (pin "2" (uuid "c6831aac-d779-5383-b83a-1337dfe3ea33"))
     (instances
@@ -1836,6 +1848,8 @@
     (property "Value" "DMG1012T" (at 112.41 96.98 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Package_TO_SOT_SMD:SOT-523" (at 105.41 93.98 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 105.41 93.98 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Diodes Incorporated" (at 105.41 93.98 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "DMG1012T-7" (at 105.41 93.98 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "5e99edda-86b6-576e-9424-b4a6da9a5eae"))
     (pin "3" (uuid "802deaff-d1eb-50a4-b90e-a9e22109e4aa"))
     (pin "2" (uuid "535515e5-59ec-58a5-b51c-fa61aff38dc1"))
@@ -1861,6 +1875,8 @@
     (property "Value" "100k" (at 75.82 102.33 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0201_0603Metric" (at 83.82 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 83.82 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Yageo" (at 83.82 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "RC0201FR-07100KL" (at 83.82 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "42590b64-6679-5bd9-98a3-6bd0c000160c"))
     (pin "2" (uuid "7a6e2fc2-b838-5005-9946-fd2cf824aecc"))
     (instances
@@ -1935,6 +1951,8 @@
     (property "Value" "SWD_POGO_6PIN" (at 226.25 74.23 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_SWD_6Pin_Pogo_SMD_P1.27mm" (at 222.25 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 222.25 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 222.25 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG pogo pads)" (at 222.25 62.23 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "1a8b5a3c-3251-5f9c-abd8-013fc89ac873"))
     (pin "2" (uuid "0e51e020-2971-56c0-8322-a81ad4955aec"))
     (pin "3" (uuid "c9b662a5-c486-50bf-8b16-f611bd36f5da"))
@@ -1968,6 +1986,8 @@
     (property "Value" "TPD1E10B06" (at 169.83 98.79 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 163.83 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 163.83 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 163.83 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 163.83 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "03888f3f-6447-5a7d-97d8-a0a9736bf426"))
     (pin "2" (uuid "94467741-48a3-5816-93cc-ebfaa11570b0"))
     (instances
@@ -2016,6 +2036,8 @@
     (property "Value" "TPD1E10B06" (at 197.77 98.79 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 191.77 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 191.77 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 191.77 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 191.77 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "79d9b121-9f55-5e51-8fda-1b5ff7771102"))
     (pin "2" (uuid "1bc84817-4e81-555f-88b3-324b3a892cc4"))
     (instances
@@ -2064,6 +2086,8 @@
     (property "Value" "TPD1E10B06" (at 229.52 98.79 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 223.52 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 223.52 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 223.52 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 223.52 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "8d231bcf-afbc-5c8d-838f-fc142f70aef9"))
     (pin "2" (uuid "e62c3ce5-9e7c-51de-854a-4167b8899636"))
     (instances
@@ -2112,6 +2136,8 @@
     (property "Value" "TPD1E10B06" (at 260.00 98.79 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm" (at 254.00 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 254.00 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "Texas Instruments" (at 254.00 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "TPD1E10B06DPYR" (at 254.00 97.79 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "62664808-86c4-5406-8b81-7dc105b2d6a9"))
     (pin "2" (uuid "ae390353-7ac0-5c23-8a90-7fe8d78ed526"))
     (instances
@@ -2185,6 +2211,8 @@
     (property "Value" "VBUS_INT" (at 47.45 136.62 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 44.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 44.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 44.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 44.45 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "34dfd7c6-47e4-53d8-b2f9-996848679b9f"))
     (instances
       (project "solisona-wearable"
@@ -2209,6 +2237,8 @@
     (property "Value" "1V8_DIG" (at 100.79 136.62 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 97.79 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 97.79 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 97.79 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 97.79 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "ffd9f6f3-c961-5882-a27b-fa2fa20c1ee9"))
     (instances
       (project "solisona-wearable"
@@ -2233,6 +2263,8 @@
     (property "Value" "0V9_CORE" (at 155.40 136.62 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 152.40 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 152.40 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 152.40 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 152.40 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "a422d4f3-8cba-5445-a665-1b905020e954"))
     (instances
       (project "solisona-wearable"
@@ -2257,6 +2289,8 @@
     (property "Value" "1V8_ANA" (at 208.74 136.62 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 205.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 205.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 205.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 205.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "39893d28-8ae6-533e-aa5c-4b71e73dd2b1"))
     (instances
       (project "solisona-wearable"
@@ -2281,6 +2315,8 @@
     (property "Value" "GND" (at 47.45 155.67 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 44.45 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "4c86aca6-a4ce-5fda-8a9d-cd38a1730d93"))
     (instances
       (project "solisona-wearable"
@@ -2327,6 +2363,8 @@
     (property "Value" "I2C_SCL" (at 100.79 155.67 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 97.79 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 97.79 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 97.79 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 97.79 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "c0821c8e-91e6-5920-b8d7-5a8811f995e4"))
     (instances
       (project "solisona-wearable"
@@ -2351,6 +2389,8 @@
     (property "Value" "I2C_SDA" (at 155.40 155.67 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 152.40 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 152.40 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 152.40 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 152.40 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "f5a41e9a-112f-5d2f-a9d8-3cf81cc4910f"))
     (instances
       (project "solisona-wearable"
@@ -2375,6 +2415,8 @@
     (property "Value" "RIC_P" (at 208.74 155.67 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "solisona-footprints:Solisona_TestPoint_0.75mm" (at 205.74 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 205.74 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Manufacturer" "PCB fabricator" (at 205.74 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "MPN" "N/A (PCB ENIG test pad)" (at 205.74 153.67 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "5ba8eba9-f7f4-530f-97b1-6af431c4ab4f"))
     (instances
       (project "solisona-wearable"

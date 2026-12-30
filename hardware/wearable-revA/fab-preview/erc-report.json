@@ -1,0 +1,34 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-30T14:43:27+0200",
+    "kicad_version": "9.0.2",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/433747d1-d509-5701-aa11-0509d1d790a7",
+            "violations": []
+        },
+        {
+            "path": "/Power Tree & Sled Interface/",
+            "uuid_path": "/433747d1-d509-5701-aa11-0509d1d790a7/f8329a1a-4326-527f-a473-010a34a7768c",
+            "violations": []
+        },
+        {
+            "path": "/User Controls, SWD & Test Points/",
+            "uuid_path": "/433747d1-d509-5701-aa11-0509d1d790a7/2d2b5ca3-9e5a-5f5e-b9a0-b6fcab15ce9f",
+            "violations": []
+        },
+        {
+            "path": "/DSP, Dual MEMS Mics & RIC/",
+            "uuid_path": "/433747d1-d509-5701-aa11-0509d1d790a7/262d6e83-a284-5355-9aee-38d052ed9f7f",
+            "violations": []
+        },
+        {
+            "path": "/nRF5340 BLE LE Audio & RF/",
+            "uuid_path": "/433747d1-d509-5701-aa11-0509d1d790a7/ff4b6774-5258-5f8c-8165-aacf3baa3bad",
+            "violations": []
+        }
+    ],
+    "source": "solisona-wearable.kicad_sch"
+}

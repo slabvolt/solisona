@@ -1,104 +1,106 @@
-Reference,Value,Footprint,Qty,Manufacturer,MPN
-AE1,2450AT18B100,RF_Antenna:Johanson_2450AT18x100,1,,
-C1,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C2,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C3,22uF 6.3V,Capacitor_SMD:C_0603_1608Metric,1,,
-C4,4.7uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C5,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C6,4.7uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C7,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C8,1uF 6.3V,Capacitor_SMD:C_0201_0603Metric,1,,
-C9,1uF 6.3V,Capacitor_SMD:C_0201_0603Metric,1,,
-C10,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C11,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C12,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C13,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C14,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C15,1uF,Capacitor_SMD:C_0201_0603Metric,1,,
-C16,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C17,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C18,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C19,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C20,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C21,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C22,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,1,,
-C23,10uF,Capacitor_SMD:C_0402_1005Metric,1,,
-C24,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C25,18pF NP0,Capacitor_SMD:C_0201_0603Metric,1,,
-C26,18pF NP0,Capacitor_SMD:C_0201_0603Metric,1,,
-C27,4.7uF,Capacitor_SMD:C_0402_1005Metric,1,,
-C28,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C29,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C30,1uF,Capacitor_SMD:C_0402_1005Metric,1,,
-C31,2.2nF X7R,Capacitor_SMD:C_0201_0603Metric,1,,
-C32,1uF,Capacitor_SMD:C_0402_1005Metric,1,,
-C33,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C34,1.0uF,Capacitor_SMD:C_0402_1005Metric,1,,
-C39,0.7pF NP0,Capacitor_SMD:C_0201_0603Metric,1,,
-C40,1.0pF NP0,Capacitor_SMD:C_0201_0603Metric,1,,
-C41,DNP (Tune),Capacitor_SMD:C_0201_0603Metric,1,,
-C42,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C43,1.0uF,Capacitor_SMD:C_0402_1005Metric,1,,
-C44,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C45,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C46,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-C47,100nF,Capacitor_SMD:C_0201_0603Metric,1,,
-D1,LED_RED_0402,LED_SMD:LED_0402_1005Metric,1,,
-D2,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D3,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D4,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D5,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D6,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D7,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D8,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D9,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-D10,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,1,,
-FB1,600R,Inductor_SMD:L_0402_1005Metric,1,,
-FB2,600R,Inductor_SMD:L_0402_1005Metric,1,,
-J1,SLED_3PIN_ENIG_PADS,solisona-footprints:Solisona_Sled_3Pin_SMD_P1.27mm,1,PCB fabricator,N/A (PCB ENIG pads)
-J2,RIC_2PIN_MICRO,solisona-footprints:Solisona_RIC_2Pin_SMD_P1.27mm,1,,
-J3,SWD_POGO_6PIN,solisona-footprints:Solisona_SWD_6Pin_Pogo_SMD_P1.27mm,1,,
-L1,2.2uH 1A,Inductor_SMD:L_0603_1608Metric,1,,
-L2,2.2uH 0.8A,Inductor_SMD:L_0603_1608Metric,1,,
-L3,2.2uH 0.8A,Inductor_SMD:L_0603_1608Metric,1,,
-L4,10uH,Inductor_SMD:L_0603_1608Metric,1,,
-L5,10uH,Inductor_SMD:L_0603_1608Metric,1,,
-L6,2.2nH HF,Inductor_SMD:L_0201_0603Metric,1,,
-L7,0R (Tune),Inductor_SMD:L_0201_0603Metric,1,,
-MK1,IM73A135_FRONT,solisona-footprints:Infineon_IM73A135V01_4.00x3.00mm,1,,
-MK2,IM73A135_REAR,solisona-footprints:Infineon_IM73A135V01_4.00x3.00mm,1,,
-Q1,Si2329DS-T1-GE3,Package_TO_SOT_SMD:SOT-23,1,,
-Q2,DMG1012T,Package_TO_SOT_SMD:SOT-523,1,,
-R1,1.10M 1%,Resistor_SMD:R_0201_0603Metric,1,,
-R2,1.00M 1%,Resistor_SMD:R_0201_0603Metric,1,,
-R3,1.74k 1%,Resistor_SMD:R_0201_0603Metric,1,,
-R4,2.00M 1%,Resistor_SMD:R_0201_0603Metric,1,,
-R5,1.00M 1%,Resistor_SMD:R_0201_0603Metric,1,,
-R6,2.0k,Resistor_SMD:R_0201_0603Metric,1,,
-R7,2.0k,Resistor_SMD:R_0201_0603Metric,1,,
-R8,1.0k,Resistor_SMD:R_0201_0603Metric,1,,
-R9,22R,Resistor_SMD:R_0201_0603Metric,1,,
-R10,22R,Resistor_SMD:R_0201_0603Metric,1,,
-R11,1.0k,Resistor_SMD:R_0201_0603Metric,1,,
-R12,10k,Resistor_SMD:R_0201_0603Metric,1,,
-R13,100k,Resistor_SMD:R_0201_0603Metric,1,,
-R14,100k,Resistor_SMD:R_0201_0603Metric,1,,
-R15,100R,Resistor_SMD:R_0201_0603Metric,1,,
-SW1,BTN_SAFEMUTE,Button_Switch_SMD:SW_SPST_B3U-1000P,1,,
-TP1,VBUS_INT,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP2,1V8_DIG,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP3,0V9_CORE,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP4,1V8_ANA,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP5,GND,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP6,I2C_SCL,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP7,I2C_SDA,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-TP8,RIC_P,solisona-footprints:Solisona_TestPoint_0.75mm,1,,
-U1,TPS61099YFF,solisona-footprints:TI_DSBGA-6_TPS61099YFF_1.23x0.88mm_P0.4mm,1,,
-U2,TPS62840YBG,solisona-footprints:TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm,1,,
-U3,TPS62841YBG,solisona-footprints:TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm,1,,
-U4,TPS7A2018PDQNR,solisona-footprints:TI_X2SON-4_TPS7A2018_1.0x1.0mm,1,,
-U5,ADAU1787BCBZRL,solisona-footprints:ADAU1787_WLCSP-42_2.70x2.35mm_P0.35mm,1,,
-U6,nRF5340-QKAA-R,solisona-footprints:Nordic_nRF5340_aQFN-94_7.0x7.0mm_P0.4mm,1,,
-Y1,24.576MHz,Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm,1,,
-Y2,32MHz,Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm,1,,
-Y3,32.768kHz,Crystal:Crystal_SMD_2012-2Pin_2.0x1.2mm,1,,
+Designator,Quantity,Value,Footprint,Manufacturer,MPN,Side
+C3,1,22uF 6.3V,Capacitor_SMD:C_0603_1608Metric,Murata Electronics,GRM188R60J226MEA0D,bottom
+C4,1,4.7uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J475ME47D,bottom
+C5,1,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J106ME44D,bottom
+C6,1,4.7uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J475ME47D,bottom
+C7,1,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J106ME44D,bottom
+C8,1,1uF 6.3V,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R60J105MEA2D,bottom
+C9,1,1uF 6.3V,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R60J105MEA2D,bottom
+C11,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C12,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C13,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C14,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C15,1,1uF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R60J105MEA2D,bottom
+C16,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C17,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C18,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C23,1,10uF,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J106ME44D,bottom
+C24,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C27,1,4.7uF,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J475ME47D,bottom
+C28,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C29,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C30,1,1uF,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J105KE19D,bottom
+C31,1,2.2nF X7R,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R71C222KA88D,bottom
+C32,1,1uF,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J105KE19D,bottom
+C33,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C34,1,1.0uF,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J105KE19D,bottom
+C42,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C43,1,1.0uF,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J105KE19D,bottom
+C44,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C45,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C46,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C47,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+C48,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,bottom
+D2,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,bottom
+D3,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,bottom
+D6,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,bottom
+FB1,1,600R,Inductor_SMD:L_0402_1005Metric,Murata Electronics,BLM15AG601SN1D,bottom
+FB2,1,600R,Inductor_SMD:L_0402_1005Metric,Murata Electronics,BLM15AG601SN1D,bottom
+J1,1,SLED_3PIN_ENIG_PADS,solisona-footprints:Solisona_Sled_3Pin_SMD_P1.27mm,PCB fabricator,N/A (PCB ENIG pads),bottom
+J3,1,SWD_POGO_6PIN,solisona-footprints:Solisona_SWD_6Pin_Pogo_SMD_P1.27mm,PCB fabricator,N/A (PCB ENIG pogo pads),bottom
+L4,1,10uH,Inductor_SMD:L_0603_1608Metric,TDK Corporation,MLZ1608M100WT000,bottom
+L5,1,10uH,Inductor_SMD:L_0603_1608Metric,TDK Corporation,MLZ1608M100WT000,bottom
+MK1,1,IM73A135_FRONT,solisona-footprints:Infineon_IM73A135V01_4.00x3.00mm,Infineon Technologies,IM73A135V01XTSA1,bottom
+MK2,1,IM73A135_REAR,solisona-footprints:Infineon_IM73A135V01_4.00x3.00mm,Infineon Technologies,IM73A135V01XTSA1,bottom
+Q1,1,Si2329DS-T1-GE3,Package_TO_SOT_SMD:SOT-23,Vishay Siliconix,SI2329DS-T1-GE3,bottom
+R1,1,1.10M 1%,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-071M1L,bottom
+R2,1,1.00M 1%,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-071ML,bottom
+R6,1,2.0k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-072KL,bottom
+R7,1,2.0k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-072KL,bottom
+R12,1,10k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-0710KL,bottom
+R13,1,100k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-07100KL,bottom
+R15,1,100R,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-07100RL,bottom
+TP1,1,VBUS_INT,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP2,1,1V8_DIG,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP3,1,0V9_CORE,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP4,1,1V8_ANA,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP5,1,GND,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP6,1,I2C_SCL,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP7,1,I2C_SDA,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+TP8,1,RIC_P,solisona-footprints:Solisona_TestPoint_0.75mm,PCB fabricator,N/A (PCB ENIG test pad),bottom
+U7,1,BMI270,Package_LGA:Bosch_LGA-14_3x2.5mm_P0.5mm,Bosch Sensortec,BMI270,bottom
+AE1,1,2450AT18B100,RF_Antenna:Johanson_2450AT18x100,Johanson Technology,2450AT18B100E,top
+C1,1,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J106ME44D,top
+C2,1,10uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J106ME44D,top
+C10,1,100nF,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM033R61A104KE15D,top
+C19,1,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J225ME15D,top
+C20,1,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J225ME15D,top
+C21,1,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J225ME15D,top
+C22,1,2.2uF 6.3V,Capacitor_SMD:C_0402_1005Metric,Murata Electronics,GRM155R60J225ME15D,top
+C25,1,18pF NP0,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM0335C1H180JA01D,top
+C26,1,18pF NP0,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GRM0335C1H180JA01D,top
+C39,1,0.7pF NP0,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GJM0335C1E0R7BB01D,top
+C40,1,1.0pF NP0,Capacitor_SMD:C_0201_0603Metric,Murata Electronics,GJM0335C1E1R0BB01D,top
+C41,1,DNP (Tune),Capacitor_SMD:C_0201_0603Metric,Murata Electronics,DNP (0201 RF tune),top
+D1,1,LED_RED_0402,LED_SMD:LED_0402_1005Metric,Lite-On,LTST-C191KRKT,top
+D4,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,top
+D5,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,top
+D7,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,top
+D8,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,top
+D9,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,top
+D10,1,TPD1E10B06,solisona-footprints:TI_X1SON-2_TPD1E10B06_1.0x0.6mm,Texas Instruments,TPD1E10B06DPYR,top
+J2,1,RIC_2PIN_MICRO,solisona-footprints:Solisona_RIC_2Pin_SMD_P1.27mm,Knowles,RAB-32257-000,top
+L1,1,2.2uH 1A,Inductor_SMD:L_0603_1608Metric,Murata Electronics,LQM18PN2R2MFRL,top
+L2,1,2.2uH 0.8A,Inductor_SMD:L_0603_1608Metric,Murata Electronics,LQM18PN2R2MFRL,top
+L3,1,2.2uH 0.8A,Inductor_SMD:L_0603_1608Metric,Murata Electronics,LQM18PN2R2MFRL,top
+L6,1,2.2nH HF,Inductor_SMD:L_0201_0603Metric,Murata Electronics,LQP03TN2N2B02D,top
+L7,1,0R (Tune),Inductor_SMD:L_0201_0603Metric,Yageo,RC0201JR-070RL,top
+Q2,1,DMG1012T,Package_TO_SOT_SMD:SOT-523,Diodes Incorporated,DMG1012T-7,top
+R3,1,1.74k 1%,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-071K74L,top
+R4,1,2.00M 1%,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-072ML,top
+R5,1,1.00M 1%,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-071ML,top
+R8,1,1.0k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-071KL,top
+R9,1,22R,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-0722RL,top
+R10,1,22R,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-0722RL,top
+R11,1,1.0k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-071KL,top
+R14,1,100k,Resistor_SMD:R_0201_0603Metric,Yageo,RC0201FR-07100KL,top
+SW1,1,BTN_SAFEMUTE,Button_Switch_SMD:SW_SPST_B3U-1000P,Omron Electronics,B3U-1000P,top
+U1,1,TPS61099YFF,solisona-footprints:TI_DSBGA-6_TPS61099YFF_1.23x0.88mm_P0.4mm,Texas Instruments,TPS61099YFFR,top
+U2,1,TPS62840YBG,solisona-footprints:TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm,Texas Instruments,TPS62840YBGR,top
+U3,1,TPS62841YBG,solisona-footprints:TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm,Texas Instruments,TPS62841YBGR,top
+U4,1,TPS7A2018PDQNR,solisona-footprints:TI_X2SON-4_TPS7A2018_1.0x1.0mm,Texas Instruments,TPS7A2018PDQNR,top
+U5,1,ADAU1787BCBZRL,solisona-footprints:ADAU1787_WLCSP-42_2.70x2.35mm_P0.35mm,Analog Devices,ADAU1787BCBZRL,top
+U6,1,nRF5340-QKAA-R,solisona-footprints:Nordic_nRF5340_aQFN-94_7.0x7.0mm_P0.4mm,Nordic Semiconductor,nRF5340-QKAA-R,top
+Y1,1,24.576MHz,Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm,Abracon,ABM12-24.576MHZ-B2-T3,top
+Y2,1,32MHz,Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm,Abracon,ABM12-32.000MHZ-B2-T3,top
+Y3,1,32.768kHz,Crystal:Crystal_SMD_2012-2Pin_2.0x1.2mm,Epson,FC-12M 32.7680KA-A3,top

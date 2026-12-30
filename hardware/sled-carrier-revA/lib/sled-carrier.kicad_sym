@@ -1,0 +1,22 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "solisona_build_carrier")
+	(generator_version "9.0")
+	(symbol "SpringContact_1Pin"
+		(pin_names (offset 1.016) (hide yes))
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "J" (at 0 2.54 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "SpringContact_1Pin" (at 0 -2.54 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(symbol "SpringContact_1Pin_1_1"
+			(rectangle (start -1.27 1.27) (end 1.27 -1.27) (stroke (width 0.254) (type default)) (fill (type background)))
+			(pin passive line (at -3.81 0 0) (length 2.54)
+				(name "Pin_1" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+	)
+	)
+)

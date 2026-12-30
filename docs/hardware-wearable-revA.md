@@ -145,7 +145,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `D1` | Red AlGaInP LED (`Vf ≈ 1.75 V`) | Status indicator driven from `2.10 V VBUS_INT` via `Q2` | 0402 | 1 | Replaces 1.8 V green LED (would not turn on) |
 | `D2-D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
 | `SW1` | Omron `B3U-1000P` | Ultra-small tactile button (SafeMute / mode) | SMD 3.0×2.5 mm | 1 | Verified KiCad footprint |
-| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | Spring contacts, micro RIC header, 1.27 mm pogo | SMD | 3 | PCB uses custom pad footprints. CAD on `main` uses a J1 Option B side-entry wiping pocket. Catalog Mill-Max 854 housings were rejected on stack-up. The PCB `J1` pads are still at `(104.8, 109.5)`, so the CAD pocket and the current board do not yet share coordinates. See [cad/README.md](../cad/README.md). |
+| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | J1 flat B.Cu ENIG pads at `(100.95, 105.70)` rot 90° mate with the sled side-entry wiping-spring pocket (Option B); J2 micro RIC header; J3 1.27 mm pogo | SMD | 3 | Aligned with CAD PR #2 (catalog Mill-Max 854 housings rejected on 5.25 mm vs 3.53 mm stack-up). See [cad/README.md](../cad/README.md). |
 
 ---
 
@@ -227,7 +227,7 @@ KiCad 9 ERC on Rev A.2: 0 errors, 0 warnings (all severities).
 
 ## 10. Rev A.3 PCB Layout Status (30 Dec 2026)
 
-The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad 9.0.2). The outline is `24.0 × 11.0 mm` with rounded corners. It carries 106 footprints (including the `B.SilkS` concentric silkscreen mark). **Routing is partial (87.3% complete).** DRC reports **0 errors and 0 warnings**, with **31 connections** still open (24 dense WLCSP/aQFN signal/power escapes + 7 outer-pour GND islands) that need interactive push-and-shove routing in KiCad before fabrication. Treat `fab-preview/` as a preview, not a release.
+The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad 9.0.2). The outline is `24.0 × 11.0 mm` with rounded corners. It carries 106 footprints (including the `B.SilkS` concentric silkscreen mark). **Routing is partial (81.6% complete).** DRC reports **0 errors and 0 warnings**, with **45 connections** still open (39 signal/power connections + 6 GND islands) that need interactive push-and-shove routing in KiCad before fabrication. Treat `fab-preview/` as a preview, not a release.
 
 ### Custom footprint library (`solisona-footprints.pretty`, registered in `fp-lib-table`)
 
@@ -244,13 +244,13 @@ The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad
 | `Solisona_TestPoint_0.75mm` | `TP1` to `TP8` | 0.75 mm test pads |
 | `Solisona_MountingHole_M1.2_NPTH`, `Solisona_Silkscreen_Mark_2.8mm` | mechanical / branding | 2× M1.2 NPTH, Solisona mark |
 
-The schematic sheets now point at these footprints. Schematic parity in DRC reports 0 issues.
+The schematic sheets point at these footprints. The optional DRC schematic-parity check reports 103 `footprint_symbol_mismatch` issues and 0 `net_conflict` issues (the PCB footprints are missing the library nickname). These are separate from the standard DRC errors and warnings above. The J1 value matches between the schematic and the PCB.
 
 ### Stackup and placement
 
 - **Stackup:** 6 copper layers. L1 (F.Cu) and L6 (B.Cu) carry components and signals. L2 (In1.Cu) and L5 (In4.Cu) are solid GND planes, both filled as one piece of about 196 mm². L3 (In2.Cu) and L4 (In3.Cu) are signal layers. L4 does not yet have the planned power pours, so power nets are routed as tracks.
 - **Outer GND pours:** GND pours were added on F.Cu and B.Cu and stitched to the inner planes with through vias. This ties most GND pads into the planes.
-- **Vias:** 0.25 mm pad / 0.15 mm drill through vias, including via-in-pad (POFV) on the WLCSP and DSBGA inner balls. There are 3,572 track segments (`F.Cu`: 879, `In2.Cu`: 987, `In3.Cu`: 784, `B.Cu`: 922; `In1.Cu` and `In4.Cu` remain solid GND planes with 0 signal tracks) and 236 vias.
+- **Vias:** 0.25 mm pad / 0.15 mm drill through vias, including via-in-pad (POFV) on the WLCSP and DSBGA inner balls. There are 3,128 track segments (`F.Cu`: 834, `In2.Cu`: 769, `In3.Cu`: 667, `B.Cu`: 858; `In1.Cu` and `In4.Cu` remain single-piece solid GND planes of 196.46 mm² each, with 0 signal tracks) and 214 vias.
 - **RF keepout:** the antenna keepout at the `AE1` corner has no copper on any of the 6 layers (checked: 0.0 mm²).
 - **Placement:** `ADAU1787` (`U5`) and the power WCSPs sit on top toward the audio/nose end. `nRF5340` (`U6`) sits on top toward the RF end. The MEMS mics, SWD pogo pads and test points are on the bottom.
 
@@ -261,24 +261,79 @@ The schematic sheets now point at these footprints. Schematic parity in DRC repo
 | `kicad-cli sch erc --severity-all` | **0 errors, 0 warnings** |
 | `kicad-cli pcb drc --severity-all` errors | **0** (no clearance, shorting, hole-to-hole, or mask errors) |
 | DRC warnings | **0** |
-| Unconnected items | **31**, down from 46 (Rev A.3 baseline) and 245 total pad-to-pad connections |
-| Ratsnest completion | **87.3%** (`214/245` connections routed; up from 81.2%) |
+| Unconnected items | **45**, up from 31 before the PCB-to-CAD realignment (245 total connections) |
+| Ratsnest completion | **81.6%** (`200/245` connections routed; previously 87.3%, `214/245`) |
 
-### Remaining connections for interactive push-and-shove routing (31)
+### Remaining connections for interactive push-and-shove routing (45)
 
-All `GND` pads (`MK1.5`, `MK2.5`, `R14.2`), `/0V9_CORE`, `/1V8_DIG`, `/Power Tree & Sled Interface/VBAT_IN`, `/BATT_ADC`, `/DSP_PD_N`, `/SWDIO`, `/UART_TX`, `Net-(MK2-OUT-)`, and `Net-(U6-DECR)` are now 100% routed.
+Final routing: **200/245 connections (81.6%)**, with **45 unconnected** (39 signal/power and 6 GND islands). Before the realignment, 214/245 (87.3%) were routed and 31 were unconnected. Moving J1, H2 and the displaced components temporarily increased the open count to 62; DRC-guarded routing then reduced it to 45. KiCad reports **0 ERC violations, 0 DRC errors and 0 DRC warnings**. The board is not ready for fabrication.
 
-Signal and power nets (24 open connections):
+Signal and power nets (39 open connections):
 
-- Power: `/1V8_ANA` (1), `/VBUS_INT` (1)
-- Audio / DSP: `/I2S_BCLK`, `/I2S_LRCLK`, `/I2S_SDIN`, `/I2S_SDOUT`, `/DSP, Dual MEMS Mics & RIC/DSP_XTALO`, `/DSP, Dual MEMS Mics & RIC/MIC_E4`, `/RIC_P`, `Net-(MK2-OUT+)`, `Net-(U5-HPOUTN0/LOUTN0)` (1 each)
-- Digital / control: `/I2C_SCL` (2), `/I2C_SDA` (1), `/NRF_RESET_N` (1)
-- RF / clocks: `/nRF5340 BLE LE Audio & RF/NRF_XC1`, `NRF_XC2`, `NRF_XL1`, `RF_ANT_RAW`, `Net-(AE1-A)` (1 each)
-- Other: `Net-(D1-A)`, `Net-(U1-FB)`, `Net-(U3-VSET)`, `Net-(U6-DECN)` (1 each)
+- `/0V9_CORE` (1)
+- `/1V8_ANA` (4)
+- `/1V8_DIG` (1)
+- `/DSP, Dual MEMS Mics & RIC/DSP_XTALO` (1)
+- `/DSP, Dual MEMS Mics & RIC/MIC_E4` (1)
+- `/DSP, Dual MEMS Mics & RIC/MIC_E5` (1)
+- `/DSP, Dual MEMS Mics & RIC/MIC_F6` (1)
+- `/DSP_PD_N` (1)
+- `/I2C_SCL` (2)
+- `/I2C_SDA` (2)
+- `/I2S_BCLK` (1)
+- `/I2S_LRCLK` (1)
+- `/I2S_SDIN` (1)
+- `/I2S_SDOUT` (1)
+- `/LED_STATUS` (1)
+- `/Power Tree & Sled Interface/VBAT_IN` (1)
+- `/RIC_P` (1)
+- `/VBUS_INT` (1)
+- `/nRF5340 BLE LE Audio & RF/NRF_XC1` (1)
+- `/nRF5340 BLE LE Audio & RF/NRF_XC2` (1)
+- `/nRF5340 BLE LE Audio & RF/NRF_XL1` (1)
+- `/nRF5340 BLE LE Audio & RF/RF_ANT_RAW` (1)
+- `Net-(AE1-A)` (1)
+- `Net-(D1-A)` (1)
+- `Net-(FB2-Pad1)` (1)
+- `Net-(J1-Pin_2)` (1)
+- `Net-(MK2-OUT+)` (1)
+- `Net-(U1-FB)` (2)
+- `Net-(U1-SW)` (1)
+- `Net-(U3-VSET)` (1)
+- `Net-(U5-HPOUTN0/LOUTN0)` (1)
+- `Net-(U5-HPOUTP0/LOUTP0)` (1)
+- `Net-(U6-DECN)` (1)
 
-GND (7 open items): 7 small `F.Cu`/`B.Cu` outer-pour islands lacking a legal stitching via spot without pushing adjacent inner-layer tracks.
+GND: 6 open connections between zone fills.
 
-The I²S bus between `U5` and `U6`, the crystal nets and several WLCSP/aQFN escapes are the densest of these. Route them with KiCad's push-and-shove router, then refill all zones and rerun DRC.
+Route the remaining connections with KiCad's push-and-shove router, then refill all zones and rerun DRC.
+
+### PCB-to-CAD alignment
+
+For the right ear, CAD Y = KiCad Y − 105.70 mm and CAD Z = KiCad X − 98.40 mm. The PCB occupies CAD X = −0.60 mm (B.Cu) to +0.20 mm (F.Cu). The left ear mirrors CAD X.
+
+| Feature | KiCad (X, Y), mm | Right-ear CAD (Y, Z), mm |
+| --- | --- | --- |
+| H1, round datum pin, 1.20 mm | (101.35, 109.65) | (3.95, 2.95) |
+| H2, relieved pin, 1.20 × 0.90 mm | (119.20, 101.60) | (−4.10, 20.80) |
+| J1 center, B.Cu, rotated 90° | (100.95, 105.70) | (0.00, 2.55) |
+| J1 pin 1, `VBAT_RAW` | (100.95, 106.97) | (+1.27, 2.55) |
+| J1 pin 2, `SLED_ID` (`Net-(J1-Pin_2)`) | (100.95, 105.70) | (0.00, 2.55) |
+| J1 pin 3, `GND` | (100.95, 104.43) | (−1.27, 2.55) |
+
+**J1 contact style: Option B.** J1 is three flat B.Cu ENIG target pads on a 1.27 mm pitch, with no castellations and no component mounted on the PCB. The sled has the printable side-entry wiping-spring pocket from CAD (`4.49 × 2.40 × 1.80 mm`, 0.40 mm preload) on `main`, holding three gold wiping springs at 1.27 mm pitch. The spring supplier and MPN are not yet specified.
+
+The sled springs press laterally onto the B.Cu face (CAD X = −0.60 mm) at Y = +1.27, 0.00 and −1.27 mm, Z = 2.55 mm. Catalog Mill-Max 854 side-entry headers were rejected because they need 5.25 mm behind B.Cu, while the B.Cu-to-wall gap is 3.53 mm. Check contact resistance and wear on the first printed sled.
+
+The six U6 schematic-parity net conflicts are fixed: in `rf_ble.kicad_sch`, U6 shield pins A25, B12, B26, G1, H2 and J31 are now passive VSS pins stacked on the grounded EP pin (Nordic Table 2), matching the grounded pads on the PCB. The modified symbol is stored in the project library `lib/solisona-wearable.kicad_sym`. All U6 nets now match. The optional parity check still reports 103 pre-existing `footprint_symbol_mismatch` warnings, where the PCB footprint names lack the library nickname used by the schematic.
+
+H2 moved from KiCad (122.65, 109.65), away from the RIC socket. The H1–H2 distance is now 19.58 mm, and the H2 relief follows the line between the two pins. The H2 drill edge is at least 0.226 mm from the nearest other pad (C29) and clear of the AE1 keepout. Both pins pass through their 1.35 mm holes in all four exported inner-shell STLs. Other parts of the shell, mainly the perimeter and screw bosses, still overlap the nominal PCB outline; these overlaps were present before this change and need a separate mechanical fix.
+
+All **18/18** CAD STLs are watertight single-body manifolds (trimesh).
+
+### Release audit
+
+The `pcb-designer` `audit_release.py` script was missing from the installed skill, so this audit used the upstream script from SPREsxm/claude-pcb-designer commit `d808009`. The full default PCBA audit of `fab-preview/` (19 files) reported **0 errors and 0 warnings**. `solisona-wearable-bom.csv` was exported from the schematic and contains the same 103 designators as `solisona-wearable-pos.csv`; the off-board receiver LS1 is excluded. Most schematic symbols have no individual MPN, so those BOM cells are blank. The drill map is classified as an unknown Gerber without generating an issue. The board still has 45 unconnected connections and is not ready for fabrication.
 
 ### JLCPCB 6-layer HDI fabrication settings (preview)
 
@@ -286,7 +341,7 @@ The I²S bus between `U5` and `U6`, the crystal nets and several WLCSP/aQFN esca
 - Via-in-pad: **epoxy filled and copper capped (POFV)** for the 0.15 mm drill / 0.25 mm pad vias under `U5`, `U1`, `U2`, `U3` and `U6`.
 - Minimum track/space 0.09 mm / 0.09 mm. Confirm JLCPCB accepts 3.5 mil on 6-layer before ordering.
 - Surface finish ENIG, which is recommended for 0.35 mm WLCSP assembly. Ask for X-ray inspection of the WLCSP/DSBGA parts on the first batch.
-- Outputs in `hardware/wearable-revA/fab-preview/`: Gerbers for all copper, mask, paste, silk and Edge.Cuts, separate PTH/NPTH Excellon drill files with maps, and `solisona-wearable-pos.csv`.
+- Outputs in `hardware/wearable-revA/fab-preview/`: Gerbers for all copper, mask, paste, silk and Edge.Cuts, one combined PTH/NPTH Excellon drill file and a drill map, `solisona-wearable-pos.csv`, and `solisona-wearable-bom.csv`.
 - Renders in `hardware/wearable-revA/renders/`: `pcb-top.png`, `pcb-bottom.png`, `pcb-copper-layers.png`.
 
 

@@ -101,6 +101,37 @@ Battery options:
 
 For comparison, the [EVAL-ADAU1787Z](https://www.digikey.com/en/products/detail/analog-devices-inc/EVAL-ADAU1787Z/10124786) evaluation board was $664.30 (R11,784.68) with 40 in stock. It is optional for checking the DSP port on real silicon.
 
+### Wearable sled interface and mechanical alignment
+
+| Item | Role | Qty per sled | Supplier | Price |
+| --- | --- | --- | --- | --- |
+| 3× gold wiping springs, 1.27 mm pitch (supplier and MPN to be selected) | Option B: sled-mounted springs in the printable side-entry wiping-spring pocket, mating with the flat B.Cu ENIG `J1` pads | 1 set | — | Not included in the core subtotal; price and live stock not verified |
+
+For the right ear, CAD Y = KiCad Y − 105.70 mm and CAD Z = KiCad X − 98.40 mm. The PCB occupies CAD X = −0.60 mm (B.Cu) to +0.20 mm (F.Cu). The left ear mirrors CAD X.
+
+| Feature | KiCad (X, Y), mm | Right-ear CAD (Y, Z), mm |
+| --- | --- | --- |
+| H1, round datum pin, 1.20 mm | (101.35, 109.65) | (3.95, 2.95) |
+| H2, relieved pin, 1.20 × 0.90 mm | (119.20, 101.60) | (−4.10, 20.80) |
+| J1 center, B.Cu, rotated 90° | (100.95, 105.70) | (0.00, 2.55) |
+| J1 pin 1, `VBAT_RAW` | (100.95, 106.97) | (+1.27, 2.55) |
+| J1 pin 2, `SLED_ID` (`Net-(J1-Pin_2)`) | (100.95, 105.70) | (0.00, 2.55) |
+| J1 pin 3, `GND` | (100.95, 104.43) | (−1.27, 2.55) |
+
+**J1 contact style: Option B.** J1 is three flat B.Cu ENIG target pads on a 1.27 mm pitch, with no castellations and no component mounted on the PCB. The sled has the printable side-entry wiping-spring pocket from CAD (`4.49 × 2.40 × 1.80 mm`, 0.40 mm preload) on `main`, holding three gold wiping springs at 1.27 mm pitch. The spring supplier and MPN are not yet specified.
+
+The sled springs press laterally onto the B.Cu face (CAD X = −0.60 mm) at Y = +1.27, 0.00 and −1.27 mm, Z = 2.55 mm. Catalog Mill-Max 854 side-entry headers were rejected because they need 5.25 mm behind B.Cu, while the B.Cu-to-wall gap is 3.53 mm. Check contact resistance and wear on the first printed sled.
+
+The six U6 schematic-parity net conflicts are fixed: in `rf_ble.kicad_sch`, U6 shield pins A25, B12, B26, G1, H2 and J31 are now passive VSS pins stacked on the grounded EP pin (Nordic Table 2), matching the grounded pads on the PCB. The modified symbol is stored in the project library `lib/solisona-wearable.kicad_sym`. All U6 nets now match. The optional parity check still reports 103 pre-existing `footprint_symbol_mismatch` warnings, where the PCB footprint names lack the library nickname used by the schematic.
+
+H2 moved from KiCad (122.65, 109.65), away from the RIC socket. The H1–H2 distance is now 19.58 mm, and the H2 relief follows the line between the two pins. The H2 drill edge is at least 0.226 mm from the nearest other pad (C29) and clear of the AE1 keepout. Both pins pass through their 1.35 mm holes in all four exported inner-shell STLs. Other parts of the shell, mainly the perimeter and screw bosses, still overlap the nominal PCB outline; these overlaps were present before this change and need a separate mechanical fix.
+
+Final routing: **200/245 connections (81.6%)**, with **45 unconnected** (39 signal/power and 6 GND islands). Before the realignment, 214/245 (87.3%) were routed and 31 were unconnected. Moving J1, H2 and the displaced components temporarily increased the open count to 62; DRC-guarded routing then reduced it to 45. KiCad reports **0 ERC violations, 0 DRC errors and 0 DRC warnings**. The board is not ready for fabrication.
+
+The `pcb-designer` `audit_release.py` script was missing from the installed skill, so this audit used the upstream script from SPREsxm/claude-pcb-designer commit `d808009`. Before and after, the default audit of `fab-preview/` (18 files, 103 CPL designators) reported **1 error and 0 warnings**: `missing-bom` (no BOM CSV), with all 103 placement designators consequently listed as CPL-only. The optional `--pcb-only --layers 6` run on the refreshed bundle reported **0 errors and 0 warnings**. The drill map is classified as an unknown Gerber without generating an issue.
+
+All **18/18** CAD STLs are watertight single-body manifolds (trimesh).
+
 ## Risks and alternatives
 
 | Part | Risk | Alternative or mitigation |

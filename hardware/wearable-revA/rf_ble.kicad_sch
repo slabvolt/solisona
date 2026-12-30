@@ -13,7 +13,7 @@
     (comment 2 "IEC 711 Coupler MPO verification mandatory before any in-ear test")
   )
   (lib_symbols
-(symbol "MCU_Nordic:nRF5340-QKxx"
+(symbol "solisona-wearable:nRF5340-QKxx"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -364,11 +364,11 @@
 					)
 				)
 			)
-			(pin no_connect line
-				(at -27.94 58.42 0)
+			(pin passive line
+				(at 0 -73.66 90)
 				(length 5.08)
 				(hide yes)
-				(name "NC"
+				(name "VSS"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -383,11 +383,11 @@
 					)
 				)
 			)
-			(pin no_connect line
-				(at -27.94 55.88 0)
+			(pin passive line
+				(at 0 -73.66 90)
 				(length 5.08)
 				(hide yes)
-				(name "NC"
+				(name "VSS"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -402,11 +402,11 @@
 					)
 				)
 			)
-			(pin no_connect line
-				(at -27.94 53.34 0)
+			(pin passive line
+				(at 0 -73.66 90)
 				(length 5.08)
 				(hide yes)
-				(name "NC"
+				(name "VSS"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -459,11 +459,11 @@
 					)
 				)
 			)
-			(pin no_connect line
-				(at -27.94 45.72 0)
+			(pin passive line
+				(at 0 -73.66 90)
 				(length 5.08)
 				(hide yes)
-				(name "NC"
+				(name "VSS"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -478,11 +478,11 @@
 					)
 				)
 			)
-			(pin no_connect line
-				(at -27.94 40.64 0)
+			(pin passive line
+				(at 0 -73.66 90)
 				(length 5.08)
 				(hide yes)
-				(name "NC"
+				(name "VSS"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -497,11 +497,11 @@
 					)
 				)
 			)
-			(pin no_connect line
-				(at -27.94 38.1 0)
+			(pin passive line
+				(at 0 -73.66 90)
 				(length 5.08)
 				(hide yes)
-				(name "NC"
+				(name "VSS"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -2781,7 +2781,7 @@
   (text "NORDIC nRF5340-QKAA (aQFN-94, 7x7mm) — NORMAL VOLTAGE MODE (1.8V, CONFIG. 3) + 2.4 GHz RF" (exclude_from_sim no) (at 15.24 13.97 0) (effects (font (size 2.1 2.1) (bold yes)) (justify left top)) (uuid "84dd4996-3a62-5656-868e-0e3aeafa1465"))
   (text "Internal DCDC enabled on VREGMAIN (L5=10uH) & VREGRADIO (L4=10uH) | 50-Ohm L1 Microstrip (0.170mm) to Ceramic Antenna" (exclude_from_sim no) (at 15.24 20.32 0) (effects (font (size 1.3 1.3)) (justify left top)) (uuid "4a5c5523-2002-5329-9636-f4e7396dc83a"))
   (symbol
-    (lib_id "MCU_Nordic:nRF5340-QKxx")
+    (lib_id "solisona-wearable:nRF5340-QKxx")
     (at 236.22 154.94 0)
     (unit 1)
     (exclude_from_sim no)
@@ -3585,7 +3585,7 @@
   (no_connect (at 238.76 81.28) (uuid "c544f7df-841e-55d0-a239-305b1b9df88c"))
   (no_connect (at 269.24 220.98) (uuid "29c1cdbb-53c2-5fec-ac86-4d9351832e8f"))
   (no_connect (at 269.24 218.44) (uuid "54625242-3144-5cdb-9d56-fc3dde4254ee"))
-  (text "LAYOUT NOTE (Nordic Table 2): Tie aQFN-94 N.C. shield pads A25, B12, B26, G1, H2, J31 to VSS/GND." (exclude_from_sim no) (at 171.45 260.35 0) (effects (font (size 1.2 1.2) (bold yes)) (justify left top)) (uuid "afb26c67-3a01-568a-8732-bb23dd9efd27"))
+  (text "LAYOUT NOTE (Nordic Table 2): aQFN-94 shield pads A25, B12, B26, G1, H2, J31 are tied to VSS/GND (stacked on EP)." (exclude_from_sim no) (at 171.45 260.35 0) (effects (font (size 1.2 1.2) (bold yes)) (justify left top)) (uuid "afb26c67-3a01-568a-8732-bb23dd9efd27"))
   (rectangle (start 16.51 101.60) (end 118.11 152.40) (stroke (width 0.2) (type dash)) (fill (type none)) (uuid "45777707-7785-5822-b308-a184436d1f0d"))
   (text "32 MHz HFXO (CL=8pF, +/-30ppm — internal load caps)" (exclude_from_sim no) (at 20.32 105.41 0) (effects (font (size 1.3 1.3) (bold yes)) (justify left top)) (uuid "be90ad09-3efc-5570-9901-e2e0058eb883"))
   (symbol

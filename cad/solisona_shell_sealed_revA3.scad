@@ -155,7 +155,7 @@ module functional_cutouts() {
   translate([0, latch_y, 0.65])
     cube([2.8 + tol, 1.6, 1.3], center = true);
 
-  // J1 Option B: side-entry window so sled wiping fingers reach B.Cu pads
+  // J1 Option B: side-entry window so TE 2336713-2 fingers reach B.Cu pads
   // Pads at CAD Y=+1.27/0/−1.27, Z=2.55. See params.scad stack-up notes.
   j1_wipe_window();
 }

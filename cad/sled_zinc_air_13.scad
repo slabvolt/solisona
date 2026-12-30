@@ -28,7 +28,7 @@ module sled_dock_top_male() {
       // J1 Option B contact tower at B.Cu pad height
       sled_j1_contact_tower();
     }
-    // Side-entry wiping-spring pocket, open toward B.Cu
+    // Finished TE 2336713-2 pocket, 2.20 mm behind B.Cu
     j1_wipe_pocket();
   }
 }
@@ -84,6 +84,7 @@ module sled_zinc_air_13_body(s = side) {
       union() {
         z13_outer_envelope();
         sled_dock_top_male();
+        j1_carrier_rib();
       }
       // Swing-out door bay cutout (clean open pocket clearing front lip)
       translate([1.8, z13_cell_y + 1.6, z13_cell_z - 1.1])
@@ -98,8 +99,8 @@ module sled_zinc_air_13_body(s = side) {
         rotate([0, 90, 0])
           cylinder(d = 1.2 + tol, h = shell_w + 2, center = true);
 
-      // J1 Option B wire / spring channel
-      j1_wipe_pocket(depth = j1_wipe_depth + 0.4);
+      // Wire slot from the J1 pocket floor into the TPS61099 boost pocket
+      j1_wire_exit(z_to = -0.40);
     }
   }
 }

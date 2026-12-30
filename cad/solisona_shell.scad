@@ -137,11 +137,8 @@ module functional_cutouts() {
   translate([0, latch_y, 0.65])
     cube([2.8 + tol, 1.6, 1.3], center = true);
 
-  // 3-pin pogo-pin bores (BATT+, GND, SLED_ID) reaching PCB bottom pads
-  for (i = [-1, 0, 1]) {
-    translate([pcb_x_center, i * pogo_pitch, dock_rail_h])
-      cylinder(d = pogo_bore_d, h = 4.0, center = true);
-  }
+  // J1 rectangular slot for Mill-Max 854-22-003-30-004101 (BATT+, SLED_ID, GND)
+  j1_header_slot(h = 4.0, z_center = dock_rail_h);
 }
 
 // ----------------------------------------------------------------------------
@@ -161,12 +158,13 @@ module internal_bosses_and_rails() {
     translate([pcb_x_center - pcb_thk/2 - 0.7,  4.8, z_rail])
       cube([1.4, 1.4, 3.0], center = true);
   }
-  // Dedicated Ø1.20 mm PCB alignment/retention pins matching KiCad H1/H2 (21.30 mm pitch)
-  for (mp = pcb_mount_pos) {
-    translate([pcb_x_center + pcb_thk/2 + 0.35, mp[1], mp[2]])
-      rotate([0, -90, 0])
-        cylinder(d = pcb_pin_d, h = shell_w/2 - 0.6);
-  }
+  // H1 round datum pin + H2 diamond pin matching KiCad H1/H2 (21.30 mm pitch)
+  translate([pcb_x_center + pcb_thk/2 + 0.35, pcb_mount_pos[0][1], pcb_mount_pos[0][2]])
+    rotate([0, -90, 0])
+      pcb_locating_pin(h2 = false, h = shell_w/2 - 0.6);
+  translate([pcb_x_center + pcb_thk/2 + 0.35, pcb_mount_pos[1][1], pcb_mount_pos[1][2]])
+    rotate([0, -90, 0])
+      pcb_locating_pin(h2 = true, h = shell_w/2 - 0.6);
 }
 
 // ----------------------------------------------------------------------------

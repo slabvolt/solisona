@@ -175,10 +175,10 @@ module dock_base() {
 }
 
 function magnet_pts() = [
-  [-dock_l / 2 + 8.2, -dock_w / 2 + 8.2],
-  [-dock_l / 2 + 8.2,  dock_w / 2 - 8.2],
-  [ dock_l / 2 - 8.2, -dock_w / 2 + 8.2],
-  [ dock_l / 2 - 8.2,  dock_w / 2 - 8.2]
+  [-dock_l / 2 + 8.2, -dock_w / 2 + 6.6],
+  [-dock_l / 2 + 8.2,  dock_w / 2 - 6.6],
+  [ dock_l / 2 - 8.2, -dock_w / 2 + 6.6],
+  [ dock_l / 2 - 8.2,  dock_w / 2 - 6.6]
 ];
 
 module contact_wall_cuts(yc) {

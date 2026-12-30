@@ -9,10 +9,10 @@
 //   * Gasket relief: inner tongue shortened by gasket_relief so the 2x M1.4
 //     Torx screws compress a 0.70 mm silicone cord by 0.21 mm (30%).
 //     Pocket = lip_groove_d (0.79) + gasket_d (0.25) - tongue tip (0.55) = 0.49 mm.
-//   * J1 dock: single rectangular slot for Mill-Max 854-22-003-30-004101
-//     (see params.scad). H1 remains a round datum pin; H2 is a diamond pin.
+//   * J1 Option B: side-entry wiping pocket onto B.Cu pads at Z=2.55.
+//     H1 remains a round datum pin; H2 is a relocated diamond pin.
 // All other Rev A.3 interfaces are unchanged from params.scad:
-//   24.0 x 11.0 x 0.8 mm PCB cavity, 21.30 mm H1/H2 pitch,
+//   24.0 x 11.0 x 0.8 mm PCB cavity, 19.58 mm diagonal H1/H2 pitch,
 //   1.27 mm 3-pin pogo bottom dock, 11.00 mm end-fire mic ports with
 //   Ø2.6 mm recessed ePTFE seats, concentric 64-deg cardioid mark.
 // ============================================================================
@@ -92,11 +92,12 @@ module internal_cavity_cutout() {
     translate([cav_x_mid, pcb_y_center, pcb_z_base + cav_z_h/2 - 0.1])
       cube([cav_x_w, cav_y_w, cav_z_h], center = true);
 
-    // Constrain cavity to stay safely inside shell perimeter by wall_min
+    // Constrain cavity to the shell perimeter. 0.80 mm inset keeps ≥0.60 mm
+    // printable wall while giving the 24 x 11 mm PCB positive Y/Z clearance.
     translate([0, 0, 0])
       rotate([90, 0, 90])
         linear_extrude(height = 20, center = true)
-          bte_profile_2d(inset = wall_min);
+          bte_profile_2d(inset = 0.80);
   }
 }
 
@@ -154,9 +155,9 @@ module functional_cutouts() {
   translate([0, latch_y, 0.65])
     cube([2.8 + tol, 1.6, 1.3], center = true);
 
-  // J1 rectangular slot for Mill-Max 854-22-003-30-004101 (BATT+, SLED_ID, GND)
-  // Replaces three Ø0.90 mm bores (0.37 mm web). Slot 4.49 x 2.51 mm, see params.scad.
-  j1_header_slot(h = 4.0, z_center = dock_rail_h);
+  // J1 Option B: side-entry window so sled wiping fingers reach B.Cu pads
+  // Pads at CAD Y=+1.27/0/−1.27, Z=2.55. See params.scad stack-up notes.
+  j1_wipe_window();
 }
 
 // ----------------------------------------------------------------------------
@@ -169,21 +170,18 @@ module internal_bosses_and_rails() {
       rotate([0, -90, 0])
         cylinder(d = 3.1, h = shell_w/2 - 0.6);
   }
-  // PCB support ledges on -X inner wall (front & rear alignment pads)
+  // PCB support ledges on -X inner wall, kept inside the 11 mm board with 0.25 mm
+  // edge clearance and stopped 0.05 mm before B.Cu so the PCB seats without bite-in.
+  ledge_x = pcb_x_center - pcb_thk/2 - 0.05 - 0.70;
   for (z_rail = [6.5, 17.5]) {
-    translate([pcb_x_center - pcb_thk/2 - 0.7, -5.2, z_rail])
+    translate([ledge_x, -4.55, z_rail])
       cube([1.4, 1.4, 3.0], center = true);
-    translate([pcb_x_center - pcb_thk/2 - 0.7,  4.8, z_rail])
+    translate([ledge_x,  4.15, z_rail])
       cube([1.4, 1.4, 3.0], center = true);
   }
-  // H1 round datum pin + H2 diamond pin matching KiCad H1/H2 (21.30 mm pitch)
-  // H2 is relieved along Z so SLA pitch error cannot bind the two round holes.
-  translate([pcb_x_center + pcb_thk/2 + 0.35, pcb_mount_pos[0][1], pcb_mount_pos[0][2]])
-    rotate([0, -90, 0])
-      pcb_locating_pin(h2 = false, h = shell_w/2 - 0.6);
-  translate([pcb_x_center + pcb_thk/2 + 0.35, pcb_mount_pos[1][1], pcb_mount_pos[1][2]])
-    rotate([0, -90, 0])
-      pcb_locating_pin(h2 = true, h = shell_w/2 - 0.6);
+  // H1 round datum + relocated H2 diamond pin (19.58 mm diagonal pitch)
+  pcb_pin_placed(h2 = false, h = shell_w/2 - 0.6);
+  pcb_pin_placed(h2 = true,  h = shell_w/2 - 0.6);
 }
 
 // ----------------------------------------------------------------------------
@@ -325,12 +323,23 @@ module solisona_shell_inner(s = side) {
         bte_outer_solid();
       }
       functional_cutouts();
+      // Relieve screw bosses / ledges so the 24 x 11 mm PCB seats with clearance
+      translate([pcb_x_center, pcb_y_center, pcb_z_base + pcb_len/2])
+        cube([pcb_thk + 0.40, pcb_wid + 0.40, pcb_len + 0.40], center = true);
       // M1.4 self-tapping pilot holes
       for (sp = screw_pos) {
         translate([-shell_w/2 + 0.9, sp[1], sp[2]])
           rotate([0, 90, 0])
             cylinder(d = screw_pilot_d, h = 6.0);
       }
+    }
+    // Re-add locating pins after the PCB relief so they still enter H1/H2
+    intersection() {
+      union() {
+        pcb_pin_placed(h2 = false, h = shell_w/2 - 0.6);
+        pcb_pin_placed(h2 = true,  h = shell_w/2 - 0.6);
+      }
+      bte_outer_solid();
     }
   }
 }
@@ -344,9 +353,14 @@ module revA2_pcb_reference(s = side) {
     // Matte-black 0.8 mm rigid PCB substrate
     color(col_pcb_dark)
     difference() {
-      translate([pcb_x_center, pcb_y_center, pcb_z_base + pcb_len/2])
-        cube([pcb_thk, pcb_wid, pcb_len], center = true);
-      // 2x M1.2 (1.35 mm NPTH) mounting holes H1/H2 at 21.30 mm pitch
+      // 24 x 11 mm outline with 1.0 mm corner radii, matching KiCad Edge.Cuts
+      translate([pcb_x_center, 0, 0])
+        rotate([90, 0, 90])
+          linear_extrude(height = pcb_thk, center = true)
+            translate([pcb_y_center, pcb_z_base + pcb_len/2])
+              offset(r = 1.0) offset(delta = -1.0)
+                square([pcb_wid, pcb_len], center = true);
+      // 2x M1.2 (1.35 mm NPTH) mounting holes H1/H2 at 19.58 mm diagonal pitch
       for (mp = pcb_mount_pos) {
         translate([0, mp[1], mp[2]])
           rotate([0, 90, 0])
@@ -378,11 +392,11 @@ module revA2_pcb_reference(s = side) {
     color(col_steel)
       translate([top_x + 0.6, -4.5, rocker_z])
         cube([1.2, 2.5, 3.0], center = true);
-    // J1: 3-pin bottom pogo contact pads (ENIG gold)
+    // J1 Option B: 3 B.Cu ENIG pads at Y=+1.27/0/−1.27, Z=2.55
     color(col_gold)
       for (i = [-1, 0, 1]) {
-        translate([pcb_x_center, i * pogo_pitch, pcb_z_base + 0.5])
-          cube([1.0, 1.1, 1.0], center = true);
+        translate([j1_bcu_x - 0.05, i * pogo_pitch, j1_pad_z])
+          cube([0.10, 0.85, 1.40], center = true);
       }
   }
 }

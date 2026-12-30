@@ -18,9 +18,9 @@ module z675_dock_top_male() {
             dovetail_profile_2d(extra = 0);
       translate([0, latch_y, 0.55])
         cube([2.4, 1.1, 1.1], center = true);
+      sled_j1_contact_tower();
     }
-    // J1 header pocket for Mill-Max 854-22-003-30-004101
-    j1_header_slot(h = dock_rail_h + 2.5, z_center = dock_rail_h / 2);
+    j1_wipe_pocket();
   }
 }
 
@@ -83,8 +83,8 @@ module sled_zinc_air_675_body(s = side) {
         rotate([0, 90, 0])
           cylinder(d = 1.2 + tol, h = shell_w + 2, center = true);
 
-      // J1 header / wire channel through dock floor
-      j1_header_slot(h = 4.0, z_center = 0.5);
+      // J1 Option B wire / spring channel
+      j1_wipe_pocket(depth = j1_wipe_depth + 0.4);
     }
   }
 }

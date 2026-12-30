@@ -87,11 +87,17 @@ The tests check that a 0 dBFS impulse and a 0 dBFS sweep never exceed the MPO ce
 
 **Fitting (`audiogram.py`).** Thresholds at 250 Hz to 8 kHz for each ear. The 65 dB SPL insertion gain starts from the published NAL-R formula (Byrne and Dillon, 1986), minus 2 dB to reflect that NAL-NL2 gives adults slightly less gain than the older rules. Gain at 50 dB SPL is higher and gain at 80 dB SPL is lower, with a compression ratio that rises with hearing loss. This is an open research approximation of NAL-NL2 behaviour, not the licensed NAL-NL2 procedure. Presets: `mild-sloping-hf` and `moderate-cookie-bite`.
 
-**Beamformer (`beamformer.py`).** 11 mm end-fire pair. Cardioid mode delays the rear microphone by 32.1 µs (1.54 samples at 48 kHz) with a 3rd-order Lagrange fractional delay and subtracts it from the front microphone, as in the architecture notes and the Teensy bench sketch. A minimum-phase filter restores the frontal low-frequency response. Omni mode passes the front microphone only.
+**Beamformer (`beamformer.py`).** 11 mm end-fire pair. Cardioid mode delays the rear microphone by 32.1 µs (1.54 samples at 48 kHz) with a 3rd-order Lagrange fractional delay and subtracts it from the front microphone, as in the architecture notes and the Teensy bench firmware. A minimum-phase filter restores the frontal low-frequency response. Omni mode passes the front microphone only.
+
+Adaptive GSC mode (`adaptive_gsc`) keeps the frontal cardioid as the upper branch and uses a blocking branch that nulls frontal speech. A short adaptive FIR subtracts the blocking signal from the upper branch, with adaptation frozen while frontal speech dominates.
 
 **WDRC (`wdrc.py`).** Eight causal Linkwitz-Riley 4th-order bands, built from biquads, with all-pass compensation so equal gains sum flat. Band centres are the audiogram frequencies. Each band has an RMS detector (5 ms attack, 80 ms release by default) and a piecewise-linear gain curve: expansion below 40 dB SPL, linear gain up to the 50 dB SPL kneepoint, compression through 65 and 80 dB SPL, and a per-band MPO.
 
 **Feedback suppressor (`feedback.py`).** A causal adaptive notch. It engages when one narrow peak above 1.5 kHz holds most of the energy, and releases afterwards. It stands in for the adaptive feedback canceller planned for the ADAU1787, which subtracts an estimate of the leakage path instead of notching the tone.
+
+**NFXLMS (`nfxlms.py`).** Optional prediction-error adaptive feedback canceller. Set `feedback_mode="nfxlms"` to estimate the receiver-to-microphone leakage path and subtract that estimate before the WDRC. The default pipeline still uses the adaptive notch.
+
+**Clarity benchmark (`benchmark_clarity.py`).** Compares the fixed cardioid plus notch chain with adaptive GSC plus NFXLMS, using Clarity HASPI v2 and HAAQI when `pyclarity` is installed. It writes `output/clarity_benchmark.json` and related WAV and PNG files.
 
 **MPO limiter (`mpo.py`).** Sample-by-sample brick-wall clip, no attack, no lookahead, and the last block before the output. Default ceiling 100 dB SPL.
 
@@ -101,4 +107,4 @@ There is no block buffering. The delay is the group delay of the causal filters:
 
 ## Sample rate note
 
-The simulator runs at 48 kHz, the Stage 2 target. The Teensy Audio library on the Stage 1 bench runs at 44.1 kHz, so bench comparisons should resample or account for the difference. The bench sketch also rounds the rear-microphone delay to whole samples; this simulator uses the fractional delay.
+The simulator runs at 48 kHz, the Stage 2 target. The Teensy Audio library on the Stage 1 bench runs at 44.1 kHz, so bench comparisons should resample or account for the difference. Both the simulator and the Teensy firmware use a 3rd-order Lagrange fractional delay for the rear microphone.

@@ -79,4 +79,4 @@ Splitting the analog rail from the digital and RF rail keeps radio current spike
 - Spring contacts and connectors add parts and possible failure points, but each one can be replaced.
 - Zinc-air suits hearing-aid mode and occasional Bluetooth control. Long calls, music streaming, and raw audio transmission draw higher peak currents, where the Li-ion sled is the better choice.
 - The printed shell material must be suitable for skin contact. Material choice and biocompatibility are still open.
-- Charging the Li-ion sled needs a dock or cable design, which is not yet specified.
+- Charging the Li-ion sled uses the overnight dry-and-charge dock CAD in [cad/README.md](../../cad/README.md). The dock has magnetic charge contacts for the Li-ion sled and a silica-gel bay. It has not been printed or electrically tested.

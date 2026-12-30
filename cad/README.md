@@ -131,3 +131,49 @@ A 3D-printable desk dock, not yet designed, with:
 - Space for both ears, with the zinc-air sleds stored in the drying bay as well.
 
 Zinc-air cells need air to work, so the drying bay is for storage with the aids switched off or the battery door open, not for use while worn.
+
+---
+
+## Rev A.3 Sealed Zero-Rocker Shell & Overnight Dry-and-Charge Dock
+
+Two mechanical additions for **Rev A.3**, built from the same `params.scad` geometry and finished in the frosted smoky-teal polycarbonate, brushed titanium and matte charcoal palette. The Rev A.2 sources and all 11 Rev A.2 STLs are unchanged.
+
+| Sealed Rev A.3 Shell | Dry-and-Charge Dock |
+| :---: | :---: |
+| ![Sealed Rev A.3 shell](renders/sealed_shell_revA3.png) | ![Dry-and-charge dock](renders/dry_charge_dock.png) |
+
+Regenerate these two renders with `cad run cad/render_revA3_dock.py` (Cycles, 48 samples, OpenImageDenoise).
+
+### Sealed Zero-Rocker Shell (`solisona_shell_sealed_revA3.scad`)
+
+- **No rocker:** the `SW1` rocker pocket and captive button are removed, leaving a continuous rear spine. Tap gestures are handled by the PCB IMU.
+- **Gasket channel:** a `0.60 × 0.50 mm` peripheral channel is cut into the floor of the outer-half alignment groove, centred on the inner-half tongue. It takes a ~`0.7 mm` silicone cord.
+- **Compression relief:** the inner tongue is shortened by `0.15 mm` (tip at `X = 0.55`, clear of the `Ø1.0 mm` LED bore tangent at `X = 0.50`), so the `2× M1.4` Torx screws compress the cord by about `0.2 mm` instead of bottoming the tongue out.
+- **Unchanged interfaces:** `24.0 × 11.0 × 0.8 mm` PCB cavity, `Ø1.20 mm` PCB retention pins at `21.30 mm` pitch (`H1`/`H2`), `1.27 mm` 3-pin pogo bottom dock compatible with all 3 battery sleds, `11.00 mm` end-fire mic ports with `Ø2.6 × 0.55 mm` recessed ePTFE seats, `2× M1.4` Torx screws, and the recessed concentric 64° cardioid mark with `L`/`R` indicator.
+- `part` options: `assembly`, `outer`, `inner`, `gasket` (reference cord, not printed), `pcb`.
+
+### Dry-and-Charge Dock (`dry_charge_dock.scad`)
+
+| Part | Bounding box (X × Y × Z mm) | Notes |
+| --- | :---: | --- |
+| Base `dry_dock_base.stl` | `88.0 × 58.0 × 27.6` | Two contoured L/R cradle pockets (`5.0 mm` deep) with finger scoops; contact wall behind each cradle with `2× Ø2.6 mm` charge-pad seats on the Li-ion `4.54 mm` pitch and a centre `Ø3.2 mm` magnet pocket; electronics bay underneath the deck for a USB-C breakout + TP4056 board; rear `9.2 × 3.4 mm` USB-C cutout; `4×` corner posts with `Ø4.2 mm` magnet pockets. |
+| Lid `dry_dock_lid.stl` | `88.0 × 58.0 × 9.2` | Magnetic snap-fit skirt lid with a `1.4 × 0.9 mm` peripheral silicone gasket groove and `4×` magnet pads. Modelled outer face down for printing. |
+| Silica cartridge `dry_dock_silica_cartridge.stl` | `24.0 × 36.0 × 13.6` | Removable open-top basket located by guide ribs, `1.2 mm` vent slots in walls and floor so `2–4 mm` silica beads stay in; pour out to recharge. |
+
+Closed dock height is `30.8 mm` (`27.6 + 3.2 mm` lid plate). The cradles accept aids fitted with the Li-ion sled (longest, `47.4 mm`) or either zinc-air sled; zinc-air aids are stored switched off or with the battery door open, since zinc-air cells need air.
+
+Print notes: base open side up (electronics bay opens downward), lid outer face down, cartridge open top up. SLA `0.05 mm` or FDM PETG `0.16–0.2 mm`; the dock needs no supports except possibly the USB-C cutout roof on FDM.
+
+### New STL Verification (trimesh)
+
+| STL File | Watertight | Bodies | Facets | Volume (mm³) | Bounding Box (X × Y × Z mm) |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| `solisona_shell_sealed_revA3_outer_R.stl` | Pass | 1 | 4,496 | 734.3 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_sealed_revA3_inner_R.stl` | Pass | 1 | 3,556 | 817.3 | `4.68 × 13.45 × 26.98` |
+| `solisona_shell_sealed_revA3_outer_L.stl` | Pass | 1 | 4,280 | 734.8 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_sealed_revA3_inner_L.stl` | Pass | 1 | 3,550 | 817.3 | `4.68 × 13.45 × 26.98` |
+| `dry_dock_base.stl` | Pass | 1 | 4,750 | 38,405.5 | `88.00 × 58.00 × 27.60` |
+| `dry_dock_lid.stl` | Pass | 1 | 2,698 | 19,515.2 | `88.00 × 58.00 × 9.20` |
+| `dry_dock_silica_cartridge.stl` | Pass | 1 | 852 | 2,835.3 | `24.00 × 36.00 × 13.60` |
+
+All 18 STLs (11 Rev A.2 + 7 new) are watertight, single-body manifolds. Fit checks with OpenSCAD intersections: seated L/R Li-ion aids vs base, cartridge vs base, and closed lid vs base show no solid overlap.

@@ -29,7 +29,7 @@ front/rear mics (I2S1/I2S2)
 
 - **Pre-allocated pool & control-owned return slots:** All `DspSnapshot` instances and `ReturnSlot` envelopes live in static arrays. Before publishing, the control thread binds a `ReturnSlot`; the audio ISR swaps in the new snapshot and drops the displaced snapshot into that slot for off-ISR retirement (`reclaim_retired()`). **Zero `new`/`delete` or locks in the audio ISR.**
 - **Coalescing vs. ordered barriers:**
-  - Plain parameter tweaks (`VOL`, `TONE`, `FIT_COMMIT`) publish to a coalescing atomic mailbox. Rapid slider drags overwrite any unconsumed pending snapshot and reclaim it immediately on the control thread — preventing return-queue overflow.
+  - Plain parameter tweaks (`VOL`, `TONE`, `FIT_COMMIT`) publish to a coalescing atomic mailbox. Rapid slider drags overwrite any unconsumed pending snapshot and reclaim it immediately on the control thread, preventing return-queue overflow.
   - Structural/safety transitions (`ARM`, `MUTE`, `PROG`, `BEAM`, `FB`, `MPO_REQ`/`MPO_CONFIRM`, `CAL_SET`/`CAL_CLEAR`) publish to a lock-free SPSC barrier ring so they are never coalesced away and execute in strict FIFO order.
 
 ---
@@ -54,7 +54,7 @@ Line-delimited (`\n`), case-insensitive command verbs. Every command returns `OK
 | `FIT_READ <left\|right>` | Read back the active 138-byte GATT `0x0004` fitting packet as 276 hex chars with CRC-16. |
 | `MPO_REQ [left\|right\|both] <db>` | Lower MPO immediately, or return `OK MPO_PENDING ... token=<HEX4>` when raising. Rejects `> 110.0 dB SPL` with `ERR 0x80`. |
 | `MPO_CONFIRM <HEX4>` | Complete a pending two-step MPO raise using the issued 16-bit token. |
-| `BLEND <mode> <pct> <duck> <duck_db> <rel_ms> <att_ms> <rc> <rm> <rn>` | Configure Mic/Stream Blend (`0x0007`): mode `0..2`, blend `0..100%`, auto-duck `0\|1`, duck `0..12 dB`, release `100..500 ms`, attack `5..200 ms`, call/media/notification rules `0..4`. |
+| `BLEND <mode> <pct> <duck> <duck_db> <rel_ms> <att_ms> <rc> <rm> <rn>` | Configure Mic/Stream Blend (`0x0007`): mode `0..2`, blend `0..100%`, auto-duck `0\|1`, duck `0..12 dB`, release `100..1000 ms`, attack `10..500 ms`, call/media/notification rules `0..4`. |
 | `COMFORT <wind> <ov> <off\|pink\|brown> <mlev> <td> <tt>` | Configure Comfort DSP (`0x0008`): wind mode `0\|1`, own-voice `0\|1`, pre-MPO tinnitus masker, masker level `0..100`, double-tap `0..1`, triple-tap `0..3`. |
 | `LOG [diag_3ch\|raw_front\|raw_rear\|post_mpo\|front_post]` / `STOP` | Start / stop lock-free 16-bit PCM WAV logging to microSD (default `diag_3ch`: time-aligned 3-ch `[Raw Front \| Raw Rear \| Exact Post-MPO Speaker Feed]`). |
 

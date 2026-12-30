@@ -31,7 +31,7 @@ Web Serial and Web Bluetooth need a secure context (HTTPS or localhost) and a us
 
 | Screen | What it does |
 | --- | --- |
-| Daily control | Left and right status: battery %, cell voltage, sled type, output state, IEC 711 calibration state, sync sequence, live input and output meters. SafeMute, the four programs (Quiet, Restaurant, Music, Calls/Stream), volume trim with an L/R link toggle, bass/speech/treble tilt, and the raw recording panel with a consent checkbox. |
+| Daily control | Left and right status: battery %, cell voltage, sled type, output state, IEC 711 calibration state, sync sequence, live input and output meters. SafeMute, the four programs (Quiet, Restaurant, Music, Calls/Stream), volume trim with an L/R link toggle, bass/speech/treble tilt, Mic/Stream Blend (`0x0007`), Comfort (`0x0008`), and the recording panel with a consent checkbox and a 1/2/3-channel source switcher. |
 | Audiogram and fitting | Draggable left/right audiogram at 250, 500, 1k, 2k, 3k, 4k, 6k and 8k Hz (-10 to 120 dB HL), keyboard editing, preset loader (mild-sloping-hf, moderate-cookie-bite, flat/normal), numeric entry, JSON import and export, A/B comparison, and staged commit of the fitting to both ears with readback. |
 | WDRC and safety ceiling | Per-band gain at 50, 65 and 80 dB SPL, compression ratio, kneepoint and band MPO, with a live input-output curve. MPO safety ceiling slider hard-clamped to 60.0 to 110.0 dB SPL, with the IEC 711 calibration indicator and one or two confirmations depending on the change. |
 | Device and link | Transport picker (demo, Teensy USB serial, BLE GATT), protocol log, service UUID reference, calibration state. |
@@ -56,7 +56,7 @@ All three live in `src/transport/` behind one `Transport` interface.
 - `0x0004` 8-band WDRC fitting table, 138 bytes (6-byte header, 8 x 16-byte band records, expansion threshold, CRC)
 - `0x0005` binaural sync, 12 bytes
 - `0x0006` raw stream control, 16 bytes (1/2/3-ch recording sources: `raw_front`, `post_mpo`, `front_post`, `diag_3ch`)
-- `0x0007` stream blend, 20 bytes (Ambient / Blend 0–100% + auto-duck / Stream Focus, per-type rules, CRC-16)
+- `0x0007` stream blend, 20 bytes (Ambient / Blend 0 to 100% + auto-duck / Stream Focus, per-type rules, CRC-16)
 - `0x0008` comfort features, 12 bytes (wind reduction, own-voice, pre-MPO pink/brown tinnitus masker, tap actions, CRC-16)
 
 ## Fitting and files
@@ -66,8 +66,10 @@ All three live in `src/transport/` behind one `Transport` interface.
 JSON import accepts three kinds of file:
 
 - a bare audiogram in the `sim/dsp/presets/*.json` format
-- a full `solisona.profile` version 1
+- a full `solisona.profile` with `schema_version: 1` or `schema_version: 2`
 - a bare `sim/dsp/output/fitting.json`
+
+A v2 profile stores Blend (`stream_blend`) and Comfort (`comfort`) alongside audiogram, fitting, MPO, presets, and calibration. Import of a v1 profile fills safe defaults for the missing v2 keys.
 
 Imports are validated (frequency list, ranges, schema version, no ceiling above 110.0 dB SPL), shown for review, and never sent to the ears automatically. Exports write Python-style floats (`15.0`), so an exported preset is byte-for-byte the same as the `sim/dsp` file. Unknown fields are kept through a round trip. The current profile is stored locally in IndexedDB.
 
@@ -81,7 +83,7 @@ Imports are validated (frequency list, ranges, schema version, no ceiling above 
 
 ## PWA
 
-`public/manifest.webmanifest`, icons from `brand/png/`, and `public/sw.js`. The build writes `dist/precache.json`, and the service worker precaches the app shell so the app loads offline after the first visit. Fonts (Jost, JetBrains Mono) are bundled, so nothing is fetched from the network at runtime.
+`public/manifest.webmanifest`, icons from `brand/png/`, and `public/sw.js`. The build writes `dist/precache.json`, and the service worker precaches the app shell so the app loads offline after the first visit. Fonts (Jost, JetBrains Mono) are bundled, so nothing is fetched from the network at runtime. `app/vercel.json` sets cache headers for `/sw.js`, `/manifest.webmanifest`, and `/precache.json` so a hosted build revalidates those files.
 
 ## Brand
 

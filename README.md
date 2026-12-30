@@ -24,9 +24,17 @@ I wear Phonak Audéo hearing aids. Hearing aids like mine come with paywalled, c
 
 ## Current status
 
-The project is in Stage 1 (bench preparation) with the Stage 2 Rev A wearable schematic captured in KiCad 9 (0 ERC errors/warnings). The repository contains the architecture document, five decision records, the Stage 2 Rev A wearable hardware design and KiCad schematics, a South African parts list, a power budget, and a starter Teensy 4.1 bench sketch. Nothing on the parts list has been ordered yet. The sketch compiled for Teensy 4.1 with Teensy core 1.62.0 on 27 December 2026, but it has not been run on hardware. The power figures are estimates from datasheets and have not been measured.
+The project is in Stage 1 (bench preparation). Nothing on the parts list has been ordered yet. The Teensy 4.1 firmware has not been run on hardware. The power figures are estimates from datasheets and have not been measured.
 
-The Teensy 4.1 bench firmware (`firmware/teensy-bench/`) implements an 8-band Linkwitz-Riley WDRC filterbank with NAL-NL2 defaults, an 11 mm end-fire cardioid beamformer, an adaptive feedback notch, a hard MPO limiter (`<= 110 dB SPL`), Mic/Stream Blend (`0x0007`), Comfort DSP (`0x0008`: dual-mic wind reduction, own-voice low-shelf, pre-MPO pink/brown tinnitus masker), lock-free 3-channel microSD WAV logging (`[Raw Front | Raw Rear | Exact Post-MPO Speaker Feed]`), and the Web Serial control protocol. Output starts muted on every boot and stays muted until calibrated and armed.
+The Teensy 4.1 bench firmware (`firmware/teensy-bench/`) implements an 8-band Linkwitz-Riley WDRC filterbank with NAL-NL2 defaults, an 11 mm end-fire cardioid beamformer with a 3rd-order Lagrange fractional delay, an adaptive feedback notch, a hard MPO limiter (`<= 110 dB SPL`, default `100 dB SPL`), Mic/Stream Blend (`0x0007`), Comfort DSP (`0x0008`: dual-mic wind reduction, own-voice low-shelf, pre-MPO pink/brown tinnitus masker), lock-free 3-channel microSD WAV logging (`[Raw Front | Raw Rear | Exact Post-MPO Speaker Feed]`), and the Web Serial control protocol. Output starts muted on every boot. `ARM` is refused until an IEC 711 coupler calibration offset is confirmed with `CAL_SET`.
+
+The Stage 2 wearable PCB is Rev A.3 in KiCad 9. ERC and DRC report 0 violations. Routing is **87.3%** complete (`214/245` connections, `31` still open). The board is not yet fab-ready. See [docs/hardware-wearable-revA.md](docs/hardware-wearable-revA.md).
+
+The Rev A.3 sealed shell and the overnight dry-and-charge dock are in [cad/](cad/README.md). CAD now uses a J1 Option B side-entry wiping pocket and a relocated `H2`. The current wearable PCB still carries `SW1`, has no BMI270, and still places `J1` and `H2` at the earlier coordinates. Those hardware, CAD, and firmware mismatches are recorded in the hardware document.
+
+The Stage 2 control firmware is a Zephyr / nRF Connect SDK 2.7+ scaffold in [firmware/nrf5340-wearable/](firmware/nrf5340-wearable/README.md). The portable C11 core is host-tested. The Zephyr files were syntax-checked against API stubs. They have not been built against a real NCS tree. The ADAU1787 boot image is still a placeholder.
+
+The Stage 1 companion PWA is in [app/](app/README.md). It includes Blend, Comfort, 3-channel logging control, and offline JSON profile backup (`schema_version: 2`, with v1 import).
 
 ## Stages
 
@@ -56,13 +64,16 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 - [docs/architecture.md](docs/architecture.md): system block diagram, DSP signal chain, power tree, Stage 1 bench pin map, and operating modes.
 - [docs/bom-sa.md](docs/bom-sa.md): staged parts list with supplier links and ZAR prices checked on 27 December 2026.
 - [docs/power-budget.md](docs/power-budget.md): per-ear current estimates and runtime for zinc-air and Li-ion batteries.
-- [docs/hardware-wearable-revA.md](docs/hardware-wearable-revA.md): Stage 2 wearable Rev A hardware design, with the [KiCad 9 schematic](hardware/wearable-revA/).
+- [docs/hardware-wearable-revA.md](docs/hardware-wearable-revA.md): Stage 2 wearable Rev A.3 hardware design, with the [KiCad 9 schematic and PCB](hardware/wearable-revA/).
+- [cad/README.md](cad/README.md): Rev A.3 sealed shell, battery sleds, and dry-and-charge dock.
 - [ADR-004: Wearable PCB stackup, board partition, and nRF5340 package](docs/decisions/0004-wearable-pcb-stackup-and-board-partition.md).
 - [docs/companion-app.md](docs/companion-app.md): companion app architecture, the Stage 1 web app and Stage 2 mobile app, screens, and the local profile format.
+- [app/README.md](app/README.md): Stage 1 TypeScript PWA, transports, protocol codec, and local profile backup.
 - [docs/ble-gatt-spec.md](docs/ble-gatt-spec.md): Bluetooth LE Audio profiles, the custom Solisona Control Service, security, raw audio throughput, and binaural sync.
 - [docs/decisions/](docs/decisions/): ADR-001 to ADR-005, including [ADR-005: Companion app platforms and Bluetooth protocol](docs/decisions/0005-companion-app-and-ble-protocol.md).
-- [sim/dsp/](sim/dsp/): software DSP simulator (48 kHz) for the hearing-aid chain, with the NAL-NL2-inspired fitting, beamformer, WDRC, feedback suppressor and hard MPO limiter.
-- [firmware/teensy-bench/README.md](firmware/teensy-bench/README.md): starter sketch for Stage 1, with wiring, build steps, and serial commands.
+- [sim/dsp/](sim/dsp/README.md): software DSP simulator (48 kHz) for the hearing-aid chain, with the NAL-NL2-inspired fitting, beamformer, WDRC, feedback suppressor and hard MPO limiter.
+- [firmware/teensy-bench/README.md](firmware/teensy-bench/README.md): Stage 1 Teensy 4.1 bench firmware, with wiring, build steps, and serial commands.
+- [firmware/nrf5340-wearable/README.md](firmware/nrf5340-wearable/README.md): Stage 2 nRF5340 Zephyr / NCS 2.7+ control-firmware scaffold.
 - [docs/open-source-benchmark-deep-dive.md](docs/open-source-benchmark-deep-dive.md): review of open-source hearing-aid hardware, DSP, speech enhancement, benchmarks and LE Audio firmware, with prioritised upgrades for the bench, Rev A.3 and Rev B.
 - [docs/datasheets-index.md](docs/datasheets-index.md): public hardware datasheet index, verified package, pin, receiver, battery and FET figures, and the download script [scripts/fetch-datasheets.sh](scripts/fetch-datasheets.sh).
 - [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md): how to record the signal delivered to the in-ear speaker, comparing the digital post-MPO loopback, receiver-terminal sensing, an acoustic probe, and a synchronized multichannel capture, with transport, storage, power, and privacy notes.

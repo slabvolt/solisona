@@ -4,7 +4,7 @@ This document describes the app that controls, fits, and records from a pair of 
 
 > **Ear safety.** Do not put a receiver in an ear until the hard output ceiling (MPO) has been measured with the receiver in an IEC 711 ear simulator and shown to stay below the limit chosen for the fitting. Solisona is a research project, not a certified medical device. See [SAFETY.md](../SAFETY.md).
 
-Nothing described here is built yet. The repository has no app code. This is the design the Stage 1 web app and the Stage 2 mobile app should follow.
+The Stage 1 progressive web app is in [app/](../app/README.md). The Stage 2 Flutter mobile app is not built yet. This document describes both, and the Stage 1 PWA follows it.
 
 ## 1. Design principles
 
@@ -28,12 +28,12 @@ Nothing described here is built yet. The repository has no app code. This is the
 
 ### Stage 1: Web Serial and Web Bluetooth PWA
 
-The Stage 1 starter sketch accepts line-based serial commands at 115200 baud: `arm`, `mute`, `log`, `stop`, and `?`, and prints a status line once a second (`out=`, `peakL=`, `peakR=`, `ceil=`, `log=`, `cpu=`, `mem=`). See [firmware/teensy-bench/README.md](../firmware/teensy-bench/README.md). The PWA connects with Web Serial, sends those commands, and parses the status line into the Daily Control view. It does not add new commands to the sketch as part of this design; gain, preset, and fitting controls for the Teensy wait until the sketch grows a matching command set.
+The Stage 1 Teensy firmware accepts line-based serial commands at 115200 baud, including `STATUS`, `ARM`, `MUTE`, `PROG`, `BEAM`, `FB`, `VOL`, `TONE`, `FIT_STAGE` / `FIT_COMMIT` / `FIT_READ`, `MPO_REQ` / `MPO_CONFIRM`, `CAL_SET` / `CAL_CLEAR`, `BLEND`, `COMFORT`, and `LOG [source]` / `STOP`. It prints a `STATUS` telemetry line once a second. See [firmware/teensy-bench/README.md](../firmware/teensy-bench/README.md). The PWA connects with Web Serial, sends those commands, and parses the status line into Daily Control.
 
 Limits that shape Stage 1:
 
 - **Web Serial on desktop only for USB.** Chrome and Edge on desktop support Web Serial for USB serial ports. Chrome for Android added Web Serial in version 138, but only for serial over Bluetooth RFCOMM, not wired USB, so a phone cannot drive the Teensy over its USB cable through the browser.
-- **Web Bluetooth is GATT only.** It is available in Chrome and Edge on desktop and in Chrome on Android, and not in Safari on iOS or macOS. It exposes GATT reads, writes, and notifications, but no L2CAP connection-oriented channels, so the PWA can control the aids and read telemetry but cannot receive the lossless raw PCM stream. On Stage 1 the raw recording stays on the Teensy microSD card (`log` / `stop`).
+- **Web Bluetooth is GATT only.** It is available in Chrome and Edge on desktop and in Chrome on Android, and not in Safari on iOS or macOS. It exposes GATT reads, writes, and notifications, but no L2CAP connection-oriented channels, so the PWA can control the aids and read telemetry but cannot receive the lossless raw PCM stream. On Stage 1 the recording stays on the Teensy microSD card (`LOG` / `STOP`), including the 3-channel diagnostic WAV.
 - **Browser permission prompts.** Both APIs need a user gesture and a device picker, and both need a secure context (HTTPS or `localhost`).
 
 The PWA also carries the Audiogram & Self-Fitting Studio, because fitting is pure computation and does not need a radio. It can export the fitting table and the profile JSON for use with `sim/dsp/`.
@@ -95,8 +95,8 @@ A phone connection should not take over the hearing aids for longer than the str
 
 - **Three modes**, shown as a segmented control: **Ambient Only** (microphones 100%, phone audio ignored), **Blend** (live balance), and **Stream Focus** (phone audio only, with one tap to return to the room).
 - **Blend fader.** A single slider from "Room" (0% stream) to "Stream" (100% stream), live while dragging. It is the same value as the existing `bt_blend_pct` preset field and opcode `0x07`.
-- **Gentle auto-duck** switch, with a duck depth of 0–12 dB (default 6 dB), used only in Blend.
-- **Release time.** Adjustable from 100 to 1000 ms, default 200 ms, inside the ~150–300 ms target. The return to the room is an exponential crossfade. The screen explains that the mixer follows the streamed sound, not the Bluetooth connection, so a notification does not hold the room microphones down.
+- **Gentle auto-duck** switch, with a duck depth of 0 to 12 dB (default 6 dB), used only in Blend.
+- **Release time.** Adjustable from 100 to 1000 ms, default 200 ms, inside the ~150 to 300 ms target. The return to the room is an exponential crossfade. The screen explains that the mixer follows the streamed sound, not the Bluetooth connection, so a notification does not hold the room microphones down.
 - **Per-type rules** for **Calls**, **Media**, and **Short notifications / UI sounds**. Each can follow the mode, force Ambient Only, Blend, or Stream Focus, or ignore the stream. Defaults: calls and media follow the mode; notifications are ignored.
 - **Live state.** Shows whether stream audio is detected, which type it is, and the stream share the mixer is applying now (`active_type` and `applied_stream_pct`).
 - The blend never changes the MPO ceiling, and changes are mirrored to both ears.
@@ -131,7 +131,7 @@ The broadband ceiling actually applied is the lower of the user ceiling and the 
 - Save locally as WAV (PCM) and optionally FLAC. Recordings never leave the device unless the user exports them.
 - **Consent reminder.** Before recording starts, the app shows that recordings of conversations are personal data and that other people should consent, matching [SAFETY.md](../SAFETY.md). Recording is off by default.
 - Gap reporting: each frame carries a sequence number, so lost frames show up as marked gaps in the file and in the summary, not as silently joined audio.
-- The Stage 1 PWA cannot receive L2CAP streams, so on the bench it offers the Teensy `log` / `stop` SD-card recording instead.
+- The Stage 1 PWA cannot receive L2CAP streams, so on the bench it offers the Teensy `LOG` / `STOP` SD-card recording instead.
 
 #### Diagnostic output recording
 
@@ -142,7 +142,7 @@ The recorder can also capture what Solisona sends to the receiver, as described 
 - **Save what I just heard:** an optional rolling 30-second pre-trigger buffer. Saving it stores the previous 30 seconds plus what follows.
 - **Start from the shell:** a triple-tap can start or stop recording on Rev A.3 / Rev B, and the status LED shows when recording is active.
 - Files stay on the phone or the bench SD card. Nothing is uploaded. The consent reminder applies to these recordings too, because the delivered signal still contains room sound and other voices.
-- On the Stage 1 bench, the PWA uses the Teensy microSD log. Multichannel diagnostic logging on the Teensy is planned, not implemented.
+- On the Stage 1 bench, the PWA uses the Teensy microSD log. Multichannel diagnostic logging is implemented in `firmware/teensy-bench/src/solisona_wav_logger.h` as time-aligned 3-channel WAV (`diag_3ch`: raw front, raw rear, post-MPO speaker feed). Wearable recording remains unverified.
 
 ### 3.4 Hardware, Calibration & OTA
 
@@ -153,7 +153,7 @@ The recorder can also capture what Solisona sends to the receiver, as described 
   2. Play the calibration tones with the receiver in the coupler and enter or import the measured level.
   3. Compute and store the coupler offset between the digital level and measured dB SPL, per ear.
   4. Drive a full-scale signal and confirm the measured peak stays at or below the chosen ceiling.
-  5. Only after that check passes does the app store a calibration record and allow `arm`. Any later change to gain, limiter, receiver, or output wiring marks the record as stale, and the ear stays muted at boot until the check is repeated.
+ 5. Only after that check passes does the app store a calibration record and allow arming. On the Teensy this is `CAL_SET` followed by `ARM`. Any later change to gain, limiter, receiver, or output wiring marks the record as stale, and the ear stays muted at boot until the check is repeated. The physical IEC 711 coupler measurement is still required before any in-ear use.
 
 ## 4. Local storage and backup
 
@@ -188,7 +188,7 @@ Profiles are stored only on the device, as versioned JSON. The `audiogram` objec
   "calibration": {
     "left": { "coupler": "IEC 711 clone", "coupler_offset_db": null, "measured_peak_db_spl": null, "ceiling_checked_db_spl": null, "date": null, "valid": false },
     "right": { "coupler": "IEC 711 clone", "coupler_offset_db": null, "measured_peak_db_spl": null, "ceiling_checked_db_spl": null, "date": null, "valid": false }
-  }
+}
 }
 ```
 
@@ -219,7 +219,7 @@ A restored profile holds the audiogram, the WDRC fitting, the MPO settings, pres
 | Raising MPO needs double confirmation | App, plus a confirmation token in the write |
 | Readback after every MPO or fitting write | App |
 | No unauthenticated writes to gain or MPO | BLE link encryption and bonding with MITM protection |
-| SafeMute always reachable | Daily Control screen, and a long press on `SW1` (Rev A.2). On the Rev A.3 / Rev B sealed shell, which drops the rocker, the app control stays, and the shell needs a phone-free SafeMute path, such as the triple-tap, before the rocker is removed |
+| SafeMute always reachable | Daily Control screen, and a long press on `SW1` on the current PCB. The Rev A.3 sealed shell drops the rocker, so the app control stays, and the shell needs a phone-free SafeMute path, such as the triple-tap, once a BMI270 is actually on the board |
 
 ## 6. Accessibility and everyday use
 

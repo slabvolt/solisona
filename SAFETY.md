@@ -18,17 +18,17 @@ Repeat the measurement after any change to gain, the limiter, the codec volume, 
 
 The DSP chain ends in a hard MPO limiter, a brick-wall ceiling that is the last block before the receiver. Call and music audio from the nRF5340 is mixed in before the limiter, so streamed audio is capped at the same ceiling. A software fault or feedback spike should not be able to push the output past it.
 
-In the Stage 1 starter sketch, the limiter is an `AudioEffectWaveshaper` with a flat ceiling at `LIMIT_CEILING`, set to 0.25 of digital full scale. That value is not a calibrated SPL figure. Set it from IEC 711 coupler measurements. The codec headphone volume, `CODEC_HEADPHONE_VOLUME`, starts at 0.3.
+On the Stage 1 Teensy 4.1 firmware, the limiter is a calibrated MPO ceiling in dB SPL. The default is `100.0 dB SPL`. The firmware hard-caps the ceiling at `110.0 dB SPL`. Raising the ceiling needs a two-step confirmation (`MPO_REQ` then `MPO_CONFIRM`). Outputs boot muted on every reset. `ARM` is refused until an IEC 711 coupler calibration offset is confirmed with `CAL_SET`. `MUTE` silences the output again. The firmware emits a `STATUS` line once a second with the armed state, peaks, and ceiling.
 
-The sketch starts muted on every boot and stays muted until the serial `arm` command is sent. The firmware README describes `arm` as standing in for the coupler check, so send it only after that check. `mute` silences the output again. Once a second the sketch prints the output state, the left and right output peaks, and the limiter ceiling, which helps confirm the state before and during a test.
+The same coupler check still has to happen on the physical IEC 711 ear simulator before any in-ear use. A firmware default is not a measured ceiling.
 
 On the wearable, the planned SafeMute state silences the receiver output. It is entered if the limiter or output monitoring detects a fault, or if the battery falls below the cutoff voltage, where a regulator dropout could otherwise produce uncontrolled output.
 
 ## Feedback and gain on the bench
 
-Acoustic feedback happens when sound from the receiver leaks back to the microphones and gets amplified again, which can turn into a loud whistle. The design counters it with an adaptive feedback canceller, and the shell keeps the microphone and receiver acoustic paths separate. The canceller is not in the starter sketch yet.
+Acoustic feedback happens when sound from the receiver leaks back to the microphones and gets amplified again, which can turn into a loud whistle. The Stage 1 Teensy firmware includes an adaptive 2nd-order feedback notch. A full adaptive feedback canceller for the ADAU1787 remains future work. The shell keeps the microphone and receiver acoustic paths separate.
 
-Until it is, keep the microphones and receivers apart on the bench, start with low gain, and keep a hand on the `mute` command. The placeholder per-band gains are 0 dB. Raise them only toward targets computed from a real audiogram, and measure the output on the coupler again afterwards.
+Keep the microphones and receivers apart on the bench, start with low gain, and keep a hand on the `MUTE` command. Raise per-band gains only toward targets computed from a real audiogram, and measure the output on the coupler again afterwards.
 
 The INMP441 bench microphones have a listed frequency response of 60 Hz to 15 kHz and an SNR of 61 dBA, below the IM73A135 microphones planned for Stage 2. The Knowles RAB-32257-000 has a listed bandwidth of 20 Hz to 11 kHz. Measurements on the bench will reflect those limits.
 

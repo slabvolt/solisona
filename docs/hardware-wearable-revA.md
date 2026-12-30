@@ -1,6 +1,12 @@
-# Solisona Stage 2 Wearable — Rev A.2 Hardware Design
+# Solisona Stage 2 Wearable: Rev A.3 hardware design
 
-This document specifies the Stage 2 per-ear wearable PCB schematic (`hardware/wearable-revA/solisona-wearable.kicad_pro`), modular board partition, verified power tree, pin allocations, BOM, 6-layer HDI stackup, and Gate 5 bring-up plan.
+This document specifies the Stage 2 per-ear wearable PCB schematic and layout (`hardware/wearable-revA/solisona-wearable.kicad_pro`), modular board partition, verified power tree, pin allocations, BOM, 6-layer HDI stackup, and Gate 5 bring-up plan. Mechanical CAD for the sealed shell, battery sleds, and dry-and-charge dock is in [cad/README.md](../cad/README.md).
+
+The board on `main` is Rev A.3: `Q1` is Vishay `Si2329DS`, routing is 87.3% complete (`214/245` connections, `31` open), and DRC reports 0 violations. The board is not yet fab-ready.
+
+**Open hardware, CAD, and firmware conflict on `main`.** The PCB still carries `SW1` (Omron `B3U-1000P`) on `P0.07` (`BTN_MODE_N`) and has no BMI270. The Rev A.3 sealed shell removes the rocker and expects tap gestures from a BMI270. The nRF5340 firmware scaffold maps `P0.07` to `BMI270 INT1` and includes a software tap detector whose thresholds still need hardware tuning. Removing `SW1` also removes the proposed pairing action of holding `SW1` while inserting the battery. Until the board, shell, and firmware agree, treat tap control as unimplemented on hardware.
+
+CAD on `main` now uses a J1 Option B side-entry wiping pocket aimed at KiCad `(100.95, 105.70)` and a relocated `H2` at KiCad `(119.20, 101.60)`. The PCB on `main` still places `J1` at `(104.8, 109.5)` and `H2` at `(122.65, 109.65)`. The Rev A.3 Option B PCB alignment has not merged. See [cad/README.md](../cad/README.md).
 
 > **Ear safety & regulatory boundary.** Solisona is an open-source research hardware project under AGPL-3.0-or-later, **not** a certified medical device. It carries no FDA, CE MDR, SAHPRA, ICASA, or FCC approval. Nothing built from these files may be placed in a human ear until the hard Maximum Power Output (MPO) ceiling has been measured on an IEC 60318-4 (711) occluded ear simulator and confirmed below the fitting limit, and qualified human review has been completed for lithium-ion battery safety, RF exposure, and skin-contact shell materials. See [SAFETY.md](../SAFETY.md).
 
@@ -9,17 +15,17 @@ This document specifies the Stage 2 per-ear wearable PCB schematic (`hardware/we
 ## 1. Assumptions & Open Questions
 
 ### Verified Facts (from official datasheets)
-- **ADAU1787** (Analog Devices Rev. A, 42-ball 0.35 mm WLCSP, 2.695 × 2.320 mm): `AVDD = 1.8 V` (1.7–1.98 V), `IOVDD = 1.8 V` (1.1–1.98 V), `DVDD = 0.9 V` (0.85–0.99 V). Tying `REG_EN` (ball `E3`) to `GND` disables the internal LDO so external high-efficiency `0.9 V` buck power is used. `SW_EN/MP12` (ball `D3`) must be tied to `DGND` for I²C/SPI control. `PD` (ball `D4`) has an internal pull-down, so holding `DSP_PD_N` low provides a clean hardware power-down / SafeMute.
-- **TI TPS62840 vs TPS62841** (TI SLVSEC6D, 6-ball WCSP `YBG`, 0.97 × 1.47 mm, 60 nA Iq): **Datasheet catch** — `TPS62840` only regulates `1.8 V – 3.3 V` (`VSET = GND` → `1.80 V`). It **cannot** produce `0.9 V`. The `0.90 V` core rail requires its low-voltage sibling **`TPS62841YBGR`** (`0.8 V – 1.55 V` range, `RSET = 1.74 kΩ` 1% E96 → `0.90 V`).
+- **ADAU1787** (Analog Devices Rev. A, 42-ball 0.35 mm WLCSP, 2.695 × 2.320 mm): `AVDD = 1.8 V` (1.7 to 1.98 V), `IOVDD = 1.8 V` (1.1 to 1.98 V), `DVDD = 0.9 V` (0.85 to 0.99 V). Tying `REG_EN` (ball `E3`) to `GND` disables the internal LDO so external high-efficiency `0.9 V` buck power is used. `SW_EN/MP12` (ball `D3`) must be tied to `DGND` for I²C/SPI control. `PD` (ball `D4`) has an internal pull-down, so holding `DSP_PD_N` low provides a clean hardware power-down / SafeMute.
+- **TI TPS62840 vs TPS62841** (TI SLVSEC6D, 6-ball WCSP `YBG`, 0.97 × 1.47 mm, 60 nA Iq): **Datasheet catch**, `TPS62840` only regulates `1.8 V - 3.3 V` (`VSET = GND` → `1.80 V`). It **cannot** produce `0.9 V`. The `0.90 V` core rail requires its low-voltage sibling **`TPS62841YBGR`** (`0.8 V - 1.55 V` range, `RSET = 1.74 kΩ` 1% E96 → `0.90 V`).
 - **TI TPS61099** (TI SLVSD88M, 6-ball DSBGA `YFF`, 0.8 × 1.2 mm, 800 nA Iq): operates down to `0.7 V` input, `VREF = 1.00 V` (±2%). With `R1 = 1.10 MΩ` and `R2 = 1.00 MΩ` (1% E96), `VBUS_INT = 2.100 V` at `1.0 µA` divider current.
 - **TI TPS7A2018PDQNR** (1.0 × 1.0 mm X2SON-4): `1.80 V` ultra-low-noise LDO (`6.5 µVrms`, `95 dB PSRR @ 1 kHz`, `6.5 µA` Iq), giving `300 mV` headroom from `VBUS_INT = 2.10 V`.
-- **Infineon IM73A135V01** (PG-LLGA-5-2, 4.0 × 3.0 × 1.2 mm): analog **differential** output (`OUT+` pin 1, `OUT-` pin 3), `1.52–3.00 V` supply, `170 µA`, `73 dB(A)` SNR, `135 dB SPL` AOP. Because `ADAU1787` has 4 single-ended PGA/ADC inputs (`AIN0..3`) for 2 mics per ear, Rev A AC-couples both mics **pseudo-differentially** (`MK1 → AIN0/AIN1`, `MK2 → AIN2/AIN3`) for full 73 dB(A) SNR and common-mode RF burst rejection; firmware can power down `ADC1/ADC3` for lowest-power 2-ADC mode with zero hardware change.
-- **Knowles RAB-32257-000** (balanced armature receiver): `50 Ω` impedance at 1 kHz, `105 dB SPL` @ 100 mVrms, `112 dB SPL` @ 1 mW, `118 dB SPL` max (10% THD). Driven differentially by `ADAU1787` `HPOUTP0/HPOUTN0` (rated to 16–32 Ω, 30 mW @ 32 Ω).
+- **Infineon IM73A135V01** (PG-LLGA-5-2, 4.0 × 3.0 × 1.2 mm): analog **differential** output (`OUT+` pin 1, `OUT-` pin 3), `1.52-3.00 V` supply, `170 µA`, `73 dB(A)` SNR, `135 dB SPL` AOP. Because `ADAU1787` has 4 single-ended PGA/ADC inputs (`AIN0..3`) for 2 mics per ear, Rev A AC-couples both mics **pseudo-differentially** (`MK1 → AIN0/AIN1`, `MK2 → AIN2/AIN3`) for full 73 dB(A) SNR and common-mode RF burst rejection; firmware can power down `ADC1/ADC3` for lowest-power 2-ADC mode with zero hardware change.
+- **Knowles RAB-32257-000** (balanced armature receiver): `50 Ω` impedance at 1 kHz, `105 dB SPL` @ 100 mVrms, `112 dB SPL` @ 1 mW, `118 dB SPL` max (10% THD). Driven differentially by `ADAU1787` `HPOUTP0/HPOUTN0` (rated to 16 to 32 Ω, 30 mW @ 32 Ω).
 - **Nordic nRF5340-QKAA** (aQFN-94, 7.0 × 7.0 mm, 0.4 mm pitch): configured in Nordic **Circuit Configuration No. 3** (Normal Voltage Mode, `VDD = VDDH = 1.8 V`, internal DCDC enabled on `VREGMAIN` and `VREGRADIO` via `2× 10 µH` inductors, USB and NFC unused).
 
 ### Explicit Assumptions & Open Items
 1. **Custom WLCSP footprints**: KiCad 9's standard library does not ship exact footprints for the 0.35 mm 42-ball `ADAU1787` WLCSP or TI's 0.4 mm 6-ball `YBG`/`YFF` DSBGA packages; their schematic footprint fields are intentionally left blank until the verified project-local `.pretty` library is generated and overlaid against datasheet land patterns before PCB layout.
-2. **Zinc-air boost location**: Rev A places the `TPS61099YFF` boost stage on the schematic sheet `power.kicad_sch` behind the 3-pin sled header `J1`. For the Li-ion sled (which regulates 3.0–4.2 V down to 2.10 V on the sled PCB), either the zinc-air boost moves onto the Zinc-Air Sled PCB so both sleds present `2.10 V` on `J1`, or a 0 Ω / Schottky OR jumper bypasses `U1`. Rev A layout will lock the sled-side vs main-PCB split once mechanical shell CAD sets the battery bay height.
+2. **Zinc-air boost location**: Rev A places the `TPS61099YFF` boost stage on the schematic sheet `power.kicad_sch` behind the 3-pin sled header `J1`. For the Li-ion sled (which regulates 3.0 to 4.2 V down to 2.10 V on the sled PCB), either the zinc-air boost moves onto the Zinc-Air Sled PCB so both sleds present `2.10 V` on `J1`, or a 0 Ω / Schottky OR jumper bypasses `U1`. Rev A layout will lock the sled-side vs main-PCB split once mechanical shell CAD sets the battery bay height.
 3. **RF antenna tuning**: `C39 (0.7 pF)` + `L6 (2.2 nH)` follows Nordic's reference harmonic filter; `C40 / L7 / C41` is a 3-element pi-network for VNA tuning of the `2450AT18B100` ceramic antenna inside the actual 3D-printed shell next to a human head phantom.
 4. **Deterministic calculations**: `pcbcalc.py` was not present in the installed skill directory on this host; equivalent deterministic Python/TypeScript calculations (Hammerstad-Jensen microstrip, buck ripple, LDO thermal, trace IR drop, battery runtime) were executed and recorded below.
 
@@ -34,7 +40,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | **1. Main HDI PCB** | `ADAU1787`, `nRF5340-QKAA`, `TPS62840`, `TPS62841`, `TPS7A2018`, 2× `IM73A135`, 3 crystals, 2.4 GHz chip antenna, `SW1` SafeMute button, `D1` LED, `J3` SWD pogo pads | Rigid 6-layer 0.8 mm HDI PCB | ~24 × 11 × 0.8 mm (fits inside ~32 × 14 × 8 mm BTE shell) |
 | **2. Swappable Battery Sled** | **Option A:** Size 13 (or Size 675) zinc-air cell + air-vented door (+ `TPS61099` boost). **Option B:** Varta CP1254 A4 (70 mAh nominal / 77 mAh typical, 4.30 V charge) or 120 mAh Li-ion pouch + charger + protection + 2.10 V buck | 3-pin spring contact (`J1`: `VBAT_IN/VBUS`, `SLED_ID`, `GND`) | Snap-in spine bay |
 | **3. Detachable RIC Receiver** | `Knowles RAB-32257-000` (50 Ω) in ear-canal dome + twisted micro-cable | 2-pin micro connector (`J2`) at shell nose | Field-replaceable |
-| **4. Acoustic Mic Ports** | Front & rear top/bottom acoustic channels with replaceable mesh/wax filters | 10–12 mm end-fire spacing between `MK1` and `MK2` | Isolated from RIC nose |
+| **4. Acoustic Mic Ports** | Front & rear top/bottom acoustic channels with replaceable mesh/wax filters | 10 to 12 mm end-fire spacing between `MK1` and `MK2` | Isolated from RIC nose |
 
 ---
 
@@ -62,8 +68,8 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `U3 TPS62841YBG` (`2.10→0.90 V`) | Hearing-aid mode (2.80 mA) | 2.52 mW | 2.93 mW @ 86% | 0.41 mW | `L3=2.2 µH`, `ΔI_L = 129.9 mA`, `R3=1.74 kΩ` |
 | `U4 TPS7A2018` (`2.10→1.80 V`) | Hearing-aid mode (3.20 mA) | 5.76 mW | 6.73 mW (85.5%) | 0.97 mW (`ΔT = 0.19 °C`) | 300 mV headroom for >90 dB PSRR |
 | `U4 TPS7A2018` (`2.10→1.80 V`) | Peak audio (6.50 mA) | 11.70 mW | 13.66 mW (85.6%) | 1.96 mW (`ΔT = 0.39 °C`) | Negligible self-heating |
-| **Total `VBUS_INT` (2.10 V) load** | **Hearing-aid mode** | — | **10.56 mW (5.03 mA)** | — | Active BLE: `40.34 mW (19.21 mA)` |
-| `U1 TPS61099YFF` (Zinc-air boost) | 1.4 V nom (90% eff) / 1.1 V EOD (85%) | 10.56 mW | **11.74 mW** / **12.43 mW** | 1.18–1.87 mW | `I_batt = 8.38 mA @ 1.4 V`, `11.30 mA @ 1.1 V` |
+| **Total `VBUS_INT` (2.10 V) load** | **Hearing-aid mode** | - | **10.56 mW (5.03 mA)** | - | Active BLE: `40.34 mW (19.21 mA)` |
+| `U1 TPS61099YFF` (Zinc-air boost) | 1.4 V nom (90% eff) / 1.1 V EOD (85%) | 10.56 mW | **11.74 mW** / **12.43 mW** | 1.18 to 1.87 mW | `I_batt = 8.38 mA @ 1.4 V`, `11.30 mA @ 1.1 V` |
 
 ### Runtime Sanity Check (Hearing-Aid Mode, Per Ear)
 - **Size 13 zinc-air** (300 mAh @ 1.4 V, 80% usable = 336.0 mWh) @ 12.0 mW avg: **~28.0 hours** (~2.3 days of 12 h wear)
@@ -75,7 +81,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 
 ## 4. Verified Interface & Pin-Allocation Table
 
-### ADAU1787BCBZRL (U5, 42-Ball 0.35 mm WLCSP — Verified from ADI Rev. A Table 12)
+### ADAU1787BCBZRL (U5, 42-Ball 0.35 mm WLCSP, Verified from ADI Rev. A Table 12)
 | Ball(s) | Mnemonic | Rev A Net | Notes |
 | --- | --- | --- | --- |
 | `E7, F2` | `AVDD` | `1V8_ANA` | 100 nF each to `GND` (`C11, C12`) |
@@ -97,7 +103,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `A1, B1, A2, B2` | `SDATAO_0, SDATAI_0, BCLK_0, FSYNC_0` | `I2S_SDOUT, I2S_SDIN, I2S_BCLK, I2S_LRCLK` | Bidirectional I²S audio & raw PCM link to `nRF5340` |
 | `D7, E6, C1, D2, C3..C5, D5, B3..B5, C2` | Unused `MICBIAS, HPOUT1, SPT1, DMIC` | `NC` | Clean no-connects |
 
-### nRF5340-QKAA-R (U6, aQFN-94 — Verified from Nordic Product Spec & KiCad `MCU_Nordic`)
+### nRF5340-QKAA-R (U6, aQFN-94, Verified from Nordic Product Spec & KiCad `MCU_Nordic`)
 | Pin(s) | Name | Rev A Net | Notes |
 | --- | --- | --- | --- |
 | `A19` (+15 VDD), `E1` | `VDD, VDDH` | `1V8_DIG` | Normal Voltage Mode (Config. 3); `4.7 µF + 2× 100 nF` |
@@ -129,17 +135,17 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `MK1, MK2` | `IM73A135V01XTSA1` | Differential analog MEMS mic (73 dB SNR) | PG-LLGA-5-2 (4×3 mm) | 2 | Verified (Infineon + KiCad lib) |
 | `LS1` | `RAB-32257-000` | Balanced armature receiver (50 Ω, 118 dB max) | External RIC module | 1 | Verified (Knowles datasheet) |
 | `AE1` | `2450AT18B100` | 2.45 GHz ceramic chip antenna | 3.2×1.6 mm SMD | 1 | Verified (Johanson + KiCad fp) |
-| `Y1` | 24.576 MHz crystal | ADAU1787 master clock (`CL=10–12 pF`) | SMD 2016-4P | 1 | Generic MPN TBD at PCBA order |
+| `Y1` | 24.576 MHz crystal | ADAU1787 master clock (`CL=10-12 pF`) | SMD 2016-4P | 1 | Generic MPN TBD at PCBA order |
 | `Y2` | 32.000 MHz crystal | nRF5340 HFXO (`CL=8 pF`, `±30 ppm`) | SMD 2016-4P | 1 | Nordic Config. 3 spec |
 | `Y3` | 32.768 kHz crystal | nRF5340 LFXO (`CL=9 pF`, `±50 ppm`) | SMD 2012-2P | 1 | Nordic Config. 3 spec |
-| `L1–L3` | 2.2 µH shielded inductor | Boost/buck power inductors (≥0.8 A Isat) | 0603 (1608) | 3 | Standard JLCPCB / DigiKey |
+| `L1-L3` | 2.2 µH shielded inductor | Boost/buck power inductors (≥0.8 A Isat) | 0603 (1608) | 3 | Standard JLCPCB / DigiKey |
 | `L4, L5` | 10 µH chip inductor | nRF5340 DCDC (`VREGRADIO`, `VREGMAIN`) | 0603 (1608) | 2 | Nordic Config. 3 spec |
 | `Q1` | Vishay `Si2329DS-T1-GE3` | 1.2 V-rated reverse-polarity P-FET (`VGS(th) -0.35..-0.80 V max`, `RDS(on) <= 120 mΩ @ -1.2 V`, `VDS -8 V`, `VGS ±5 V`). **Rev A.3 fix: verified at worst-case `VGS(th)_max = -0.80 V` at `0.9 V` zinc-air EOL (`VBAT_IN = 0.8946 V`); do not substitute `Si2365EDS` or `AO3401A`** | SOT-23 | 1 | Verified (Vishay Doc 67690) |
 | `Q2` | Diodes `DMG1012T` | Low-Vth N-FET status LED driver (`VBUS_INT` -> isolates `1.8 V` GPIO) | SOT-523 | 1 | Verified (KiCad `Transistor_FET`) |
 | `D1` | Red AlGaInP LED (`Vf ≈ 1.75 V`) | Status indicator driven from `2.10 V VBUS_INT` via `Q2` | 0402 | 1 | Replaces 1.8 V green LED (would not turn on) |
-| `D2–D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
+| `D2-D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
 | `SW1` | Omron `B3U-1000P` | Ultra-small tactile button (SafeMute / mode) | SMD 3.0×2.5 mm | 1 | Verified KiCad footprint |
-| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | Spring contacts, micro RIC header, 1.27 mm pogo | SMD | 3 | Exact mating connectors locked with shell CAD |
+| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | Spring contacts, micro RIC header, 1.27 mm pogo | SMD | 3 | PCB uses custom pad footprints. CAD on `main` uses a J1 Option B side-entry wiping pocket. Catalog Mill-Max 854 housings were rejected on stack-up. The PCB `J1` pads are still at `(104.8, 109.5)`, so the CAD pocket and the current board do not yet share coordinates. See [cad/README.md](../cad/README.md). |
 
 ---
 
@@ -155,7 +161,7 @@ The `ADAU1787` 0.35 mm pitch 6×7 WLCSP has inner rows that **cannot** be dog-bo
 | **L3** | Signal routing (I²S, I²C, GPIOs, WLCSP inner-ball escape) | 0.5 oz | Orthogonal to L4 |
 | **L4** | Power pours (`VBUS_INT`, `1V8_DIG`, `0V9_CORE`, `1V8_ANA`) | 0.5 oz | Separate copper islands with local via stitching |
 | **L5** | **Second solid GND plane** | 0.5 oz | Shields L4 power switching noise from L6 |
-| **L6 (Bottom)** | Decoupling caps, SWD pogo pads (`J3`), test points (`TP1–TP8`), mic port rings | 1 oz | Keep RF antenna corner 100% copper-free on ALL 6 layers |
+| **L6 (Bottom)** | Decoupling caps, SWD pogo pads (`J3`), test points (`TP1-TP8`), mic port rings | 1 oz | Keep RF antenna corner 100% copper-free on ALL 6 layers |
 
 ### Key Fab & Layout Constraints (encoded in `solisona-wearable.kicad_pro`)
 - **Min trace / space**: `0.09 mm / 0.09 mm` (3.5 mil) for 0.35 mm WLCSP escape; `0.127 mm` default elsewhere.
@@ -164,7 +170,7 @@ The `ADAU1787` 0.35 mm pitch 6×7 WLCSP has inner rows that **cannot** be dog-bo
 - **2.4 GHz RF keepout**: Clear ALL 6 copper layers under and around `AE1` per Johanson `2450AT18B100` datasheet; place `AE1` at the top-rear spine of the BTE shell (furthest from the ear/head tissue) with a dense GND via fence along the RF edge.
 - **Spatial partitioning on unified GND**: Place **RF/BLE** at the rear spine, **Power** near the battery bay, and **Analog Audio (`ADAU1787` + `MK1/MK2` + `J2`)** toward the nose, with `1V8_ANA` isolated from `1V8_DIG` switching loops.
 
-### Gate 5 Bring-Up Plan (`TP1–TP8`)
+### Gate 5 Bring-Up Plan (`TP1-TP8`)
 1. Power from a current-limited bench supply (`1.40 V`, `25 mA` limit) on `J1` before connecting any receiver.
 2. Probe `TP1 (VBUS_INT = 2.10 V ±2%)`, `TP2 (1V8_DIG = 1.80 V)`, `TP3 (0V9_CORE = 0.90 V)`, `TP4 (1V8_ANA = 1.80 V)` relative to `TP5 (GND)`.
 3. Connect J-Link/nRF5340 DK SWD to `J3`, flash minimal I²C scanner, verify `ADAU1787` ACKs at `0x28` on `TP6/TP7` after asserting `DSP_PD_N` high.
@@ -179,7 +185,7 @@ The `ADAU1787` 0.35 mm pitch 6×7 WLCSP has inner rows that **cannot** be dog-bo
 | **Critical** | **Unverified MPO ceiling** | Permanent hearing damage if receiver saturates at 118 dB SPL in-ear | Hard brick-wall limiter in `ADAU1787` FastDSP + hardware `DSP_PD_N` SafeMute + mandatory IEC 711 coupler test |
 | **Major** | **0.35 mm WLCSP & 0.4 mm DSBGA assembly yield** | Opens/shorts under `U5, U1, U2, U3` | JLCPCB 6-layer POFV via-in-pad, X-ray inspection on first PCBA batch, verified custom `.pretty` footprints overlaid on datasheet drawings |
 | **Major** | **RF burst coupling into `1V8_ANA` / mic traces** | Audible 217 Hz / BLE-interval buzz in receiver | Dedicated `TPS7A2018` LDO (95 dB PSRR), pseudo-differential 4-ADC mic capture, spatial separation, `22 µF` bulk cap on `VBUS_INT` |
-| **Major** | **Zinc-air voltage sag under BLE TX bursts** | Brown-out reset near end-of-life (1.0–1.1 V) | `TPS61099` operates down to 0.7 V + `22 µF` bus bulk cap + `BATT_ADC` low-battery SafeMute; Li-ion sled recommended for sustained streaming |
+| **Major** | **Zinc-air voltage sag under BLE TX bursts** | Brown-out reset near end-of-life (1.0 to 1.1 V) | `TPS61099` operates down to 0.7 V + `22 µF` bus bulk cap + `BATT_ADC` low-battery SafeMute; Li-ion sled recommended for sustained streaming |
 | **Minor** | **Antenna detuning next to head/shell** | Reduced binaural LE Audio range | 3-element pi-match (`C40/L7/C41`) tuned on VNA inside 3D-printed shell on head phantom |
 
 ---
@@ -195,15 +201,15 @@ A net-by-net datasheet audit of Rev A (cross-checking the exported KiCad netlist
 | **Critical** | `rf_ble` / `U6, C31` | `nRF5340` `DECRF (G31)` was disconnected from `DECR (A27)` (`VREGRADIO`) and decoupled with `100 nF` instead of `2.2 nF`. | Tied `DECRF (G31)` to `DECR (A27)` (`L4 / C30` `VREGRADIO` node) and set `C31 = 2.2 nF X7R (0201)` close to `G31` per Nordic Config 3 BOM (`C4`). |
 | **Major** | `power` / `U2, U3, U4` | ADI `ADAU1787` datasheet p. 32 mandates: *"AVDD and HPVDD must be powered up before or at the same time as IOVDD. Do not power up IOVDD when power is not applied to AVDD."* All three rails were previously enabled together on `VBUS_INT`. | Drove `U2.EN (1V8_DIG / IOVDD)` and `U3.EN (0V9_CORE / DVDD)` from `1V8_ANA (AVDD / HPVDD)`. Zero extra BOM parts; hardware-guarantees `AVDD > 1.2 V` before `IOVDD` starts. |
 | **Major** | `power` / `J1, Q1` | No reverse-polarity protection on `J1` (`TPS61099` `VIN` abs-max is `-0.3 V`); a reversed Size 13/675 zinc-air cell would destroy `U1`. | Added low-`Vth` P-FET `Q1` (`Si2365EDS`, SOT-23, `VGS(th) = -0.4..-1.0 V`, `< 2 mV` drop @ `10 mA`, `VGS = ±8 V`) between `VBAT_RAW` and `VBAT_IN`. |
-| **Major** | `power` / `R4, R5` | `BATT_ADC` `1:2` divider (`1.00 MΩ / 1.00 MΩ`) outputs `2.10 V` on a `4.2 V` Li-ion sled, exceeding `nRF5340` `VDD = 1.8 V` and hitting the `VDD + 0.3 V` abs-max. | Changed `R4` to `2.00 MΩ 1%` (`1:3` ratio): `4.2 V` Li-ion → `1.40 V` (`< 1.8 V`), `0.9–1.45 V` zinc-air → `0.30–0.48 V` (full 12-bit SAADC range on `0.6 V` internal ref), cutting static leakage by 33% (`0.43 µA` on zinc-air). |
-| **Major** | `connectors` / `D1, Q2` | `D1` (`LED_GREEN_0402`, `Vf = 2.8–3.3 V`) powered from `1V8_DIG (1.8 V)` would never turn on. | Replaced with red AlGaInP `LED_RED_0402` (`Vf ≈ 1.75 V`) powered from `2.10 V VBUS_INT` through `R11 = 1.0 kΩ` and switched by `Q2` (`DMG1012T`, SOT-523) + `R14 = 100 kΩ` gate pull-down, isolating the `1.8 V` GPIO. |
-| **Major** | `power, dsp, conn` / `D2–D10` | Zero ESD protection on user-touchable external contacts (`J1` sled, `J2` detachable RIC cable, `SW1` button, `J3` SWD pogo pads). | Added 9× `TPD1E10B06DPYR` (`±30 kV`, `1 nA` typ leakage, `0402`) on `J1.1/J1.2`, `J2.1/J2.2`, `SW1`, and `J3` (`SWDIO/SWDCLK/nRESET/UART_TX`), plus `R12 = 10 kΩ` on `SLED_ID` and `R15 = 100 Ω` ESD/arc damping on `SW1`. |
-| **Major** | `rf_ble` / `U6, Y2, Y3, C27–C47` | `VBUS (A5)` & `DECUSB (B6)` were grounded (Nordic recommends floating when USB is unused); external crystal caps `C35–C38` conflicted with `nRF5340` internal programmable load caps (Config 3 BOM has none); `VDD` decoupling had only `2× 100 nF` + `0201 4.7 µF`. | Left `VBUS/DECUSB` floating (`NC`); removed `C35–C38` (using internal load caps); upgraded `VDD/VDDH` decoupling to `4.7 µF (0402) + 1.0 µF (0402) + 6× 100 nF (0201)`; added schematic layout note to tie aQFN-94 `N.C.` shield pads `A25, B12, B26, G1, H2, J31` to `VSS/GND` per Nordic Table 2. |
-| **Minor** | `dsp_audio` / `C19–C22` | `ADAU1787` `AIN0..3` input impedance drops to `0.97 kΩ` at max `35.25 dB` PGA gain, giving `f_c = 164 Hz` with `1 µF (0201)`. | Upgraded `C19–C22` to `2.2 µF 6.3 V X5R (0402)` (`f_c = 74 Hz` worst-case max gain, `< 20 Hz` at typical 18–20 dB gain). |
-| **Minor** | `dsp_audio` / `R13, LS1` | `DSP_PD_N` relied solely on internal pull-down; off-board receiver `LS1` lacked `dnp` / `on_board no` flags; `U1–U3` lacked footprint strings. | Added `R13 = 100 kΩ` external pull-down on `DSP_PD_N` (guaranteed mute during boot/reset), marked `LS1` `dnp / on_board no`, and assigned `Texas_DSBGA-6` footprints to `U1–U3`. |
+| **Major** | `power` / `R4, R5` | `BATT_ADC` `1:2` divider (`1.00 MΩ / 1.00 MΩ`) outputs `2.10 V` on a `4.2 V` Li-ion sled, exceeding `nRF5340` `VDD = 1.8 V` and hitting the `VDD + 0.3 V` abs-max. | Changed `R4` to `2.00 MΩ 1%` (`1:3` ratio): `4.2 V` Li-ion → `1.40 V` (`< 1.8 V`), `0.9-1.45 V` zinc-air → `0.30-0.48 V` (full 12-bit SAADC range on `0.6 V` internal ref), cutting static leakage by 33% (`0.43 µA` on zinc-air). |
+| **Major** | `connectors` / `D1, Q2` | `D1` (`LED_GREEN_0402`, `Vf = 2.8-3.3 V`) powered from `1V8_DIG (1.8 V)` would never turn on. | Replaced with red AlGaInP `LED_RED_0402` (`Vf ≈ 1.75 V`) powered from `2.10 V VBUS_INT` through `R11 = 1.0 kΩ` and switched by `Q2` (`DMG1012T`, SOT-523) + `R14 = 100 kΩ` gate pull-down, isolating the `1.8 V` GPIO. |
+| **Major** | `power, dsp, conn` / `D2-D10` | Zero ESD protection on user-touchable external contacts (`J1` sled, `J2` detachable RIC cable, `SW1` button, `J3` SWD pogo pads). | Added 9× `TPD1E10B06DPYR` (`±30 kV`, `1 nA` typ leakage, `0402`) on `J1.1/J1.2`, `J2.1/J2.2`, `SW1`, and `J3` (`SWDIO/SWDCLK/nRESET/UART_TX`), plus `R12 = 10 kΩ` on `SLED_ID` and `R15 = 100 Ω` ESD/arc damping on `SW1`. |
+| **Major** | `rf_ble` / `U6, Y2, Y3, C27-C47` | `VBUS (A5)` & `DECUSB (B6)` were grounded (Nordic recommends floating when USB is unused); external crystal caps `C35-C38` conflicted with `nRF5340` internal programmable load caps (Config 3 BOM has none); `VDD` decoupling had only `2× 100 nF` + `0201 4.7 µF`. | Left `VBUS/DECUSB` floating (`NC`); removed `C35-C38` (using internal load caps); upgraded `VDD/VDDH` decoupling to `4.7 µF (0402) + 1.0 µF (0402) + 6× 100 nF (0201)`; added schematic layout note to tie aQFN-94 `N.C.` shield pads `A25, B12, B26, G1, H2, J31` to `VSS/GND` per Nordic Table 2. |
+| **Minor** | `dsp_audio` / `C19-C22` | `ADAU1787` `AIN0..3` input impedance drops to `0.97 kΩ` at max `35.25 dB` PGA gain, giving `f_c = 164 Hz` with `1 µF (0201)`. | Upgraded `C19-C22` to `2.2 µF 6.3 V X5R (0402)` (`f_c = 74 Hz` worst-case max gain, `< 20 Hz` at typical 18 to 20 dB gain). |
+| **Minor** | `dsp_audio` / `R13, LS1` | `DSP_PD_N` relied solely on internal pull-down; off-board receiver `LS1` lacked `dnp` / `on_board no` flags; `U1-U3` lacked footprint strings. | Added `R13 = 100 kΩ` external pull-down on `DSP_PD_N` (guaranteed mute during boot/reset), marked `LS1` `dnp / on_board no`, and assigned `Texas_DSBGA-6` footprints to `U1-U3`. |
 
 ### Next Actions
-1. ~~Update `docs/bom-sa.md` to match Rev A.1~~ (done — synced with `TPS62841YBGR`, `TPS7A2018PDQNR`, `Si2365EDS`, `DMG1012T`, and `TPD1E10B06DPYR`).
+1. ~~Update `docs/bom-sa.md` to match Rev A.1~~ (done, synced with `TPS62841YBGR`, `TPS7A2018PDQNR`, `Si2365EDS`, `DMG1012T`, and `TPD1E10B06DPYR`).
 2. Build and visually verify the custom `.pretty` footprint library for `ADAU1787` (42-WLCSP) and TI `YBG/YFF` (6-DSBGA).
 3. Lock the 3D-printed BTE shell outline and sled contact geometry, then place and route the 6-layer HDI PCB in KiCad.
 
@@ -232,10 +238,10 @@ The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad
 | `TI_WCSP-6_TPS6284xYBG_1.47x0.97mm_P0.4mm` | `U2`, `U3` | TPS62840 / TPS62841 WCSP-6 |
 | `TI_DSBGA-6_TPS61099YFF_1.23x0.88mm_P0.4mm` | `U1` | TPS61099 DSBGA-6 |
 | `TI_X2SON-4_TPS7A2018_1.0x1.0mm` | `U4` | TPS7A20 X2SON-4 |
-| `TI_X1SON-2_TPD1E10B06_1.0x0.6mm` | `D2`–`D10` | ESD diodes |
+| `TI_X1SON-2_TPD1E10B06_1.0x0.6mm` | `D2` to `D10` | ESD diodes |
 | `Infineon_IM73A135V01_4.00x3.00mm` | `MK1`, `MK2` | Bottom-side MEMS mics with acoustic port |
 | `Solisona_Sled_3Pin_SMD_P1.27mm`, `Solisona_RIC_2Pin_SMD_P1.27mm`, `Solisona_SWD_6Pin_Pogo_SMD_P1.27mm` | `J1`, `J2`, `J3` | Sled dock, RIC and SWD pogo pads |
-| `Solisona_TestPoint_0.75mm` | `TP1`–`TP8` | 0.75 mm test pads |
+| `Solisona_TestPoint_0.75mm` | `TP1` to `TP8` | 0.75 mm test pads |
 | `Solisona_MountingHole_M1.2_NPTH`, `Solisona_Silkscreen_Mark_2.8mm` | mechanical / branding | 2× M1.2 NPTH, Solisona mark |
 
 The schematic sheets now point at these footprints. Schematic parity in DRC reports 0 issues.
@@ -288,7 +294,7 @@ The I²S bus between `U5` and `U6`, the crystal nets and several WLCSP/aQFN esca
 
 ## 11. Approved everyday-use requirements for Rev A.3 / Rev B (29 December 2026)
 
-These are approved design requirements for later revisions. **They do not change the Rev A.2 schematic or PCB described above.** Rev A.2 keeps `SW1` (Omron `B3U-1000P`), its ESD diode, and the pin allocations in section 4. Anything below that needs a board or shell change is marked **Rev A.3** or **Rev B**.
+These requirements were approved on 29 December 2026. The Rev A.3 PCB on `main` still keeps `SW1` (Omron `B3U-1000P`), its ESD diode, and the pin allocations in section 4. CAD and the nRF5340 firmware already assume a sealed shell and a BMI270. That mismatch is open. Anything below that needs a board or shell change is marked **Rev A.3** or **Rev B**.
 
 ### 11.1 Sweat and humidity resilience
 
@@ -296,7 +302,7 @@ Commercial "IP68" ratings are tested in clean fresh water, not in salty sweat, s
 
 | Measure | Revision | Notes |
 | --- | --- | --- |
-| Conformal coating on the PCB | Assembly option for Rev A.2 boards; standard for Rev A.3 | Mask the microphone acoustic ports, the `J1` sled contact pads, the `J2` RIC contacts, the `J3` SWD pogo pads, and `TP1`–`TP8`. Coating over a mic port blocks sound; coating over a contact breaks it. |
+| Conformal coating on the PCB | Assembly option for Rev A.2 boards; standard for Rev A.3 | Mask the microphone acoustic ports, the `J1` sled contact pads, the `J2` RIC contacts, the `J3` SWD pogo pads, and `TP1` to `TP8`. Coating over a mic port blocks sound; coating over a contact breaks it. |
 | User-replaceable hydrophobic ePTFE acoustic membranes | Shell, Rev A.3 | Fit the `Ø2.6 × 0.55 mm` recessed mic seats already in the Rev A.2 shell ([cad/README.md](../cad/README.md)). The mechanical BOM already lists `Ø2.5 mm` hydrophobic ePTFE mesh. When salt or oil clogs a membrane, the user swaps it. Membrane IP ratings are vendor claims for the membrane, not for the assembled aid. |
 | Use the microphones' own sealing | Rev A.2 already | The Infineon `IM73A135V01` is rated **IP57 at component level** (sealed dual membrane). The datasheet says such microphones can be used to build IP68 devices with minimal mesh protection. That is a component rating, not a rating of the Solisona shell. |
 | Hard-gold plating on the 3-pin battery sled contacts | Rev A.3 | `J1` carries `VBAT_IN/VBUS`, `SLED_ID`, and `GND`. Thicker gold resists wear and corrosion from sweat better than thin flash gold. Specify the plating thickness with the contact supplier. |
@@ -306,16 +312,16 @@ No assembled Solisona ingress rating is claimed. Any rating has to be tested on 
 
 ### 11.2 Sealed shell and IMU tap control (Rev A.3 / Rev B)
 
-The Rev A.2 shell has a captive rocker over `SW1`. A rocker gap collects sweat and lint and is an opening through the moisture seal. For **Rev A.3 / Rev B**, remove the open rocker, make the outer shell continuous, and use tap gestures from an IMU.
+The Rev A.2 shell has a captive rocker over `SW1`. A rocker gap collects sweat and lint and is an opening through the moisture seal. The Rev A.3 sealed shell CAD removes the open rocker. The PCB on `main` still has `SW1` and no BMI270.
 
 Bosch `BMI270` facts from its datasheet (BST-BMI270-DS000-08, revision 1.6):
 
-- LGA-14, footprint 2.5 × 3.0 mm, height 0.83 mm. VDD 1.71–3.6 V, VDDIO 1.2–3.6 V, so it can run from the 1.8 V digital rail.
+- LGA-14, footprint 2.5 × 3.0 mm, height 0.83 mm. VDD 1.71 to 3.6 V, VDDIO 1.2 to 3.6 V, so it can run from the 1.8 V digital rail.
 - Current at 1.8 V: 685 µA typical accelerometer plus gyroscope in normal mode; 210 µA accelerometer only at maximum ODR; **10 µA accelerometer only in low-power mode at 25 Hz**; 3.5 µA suspend.
 - Two interrupt pins, I²C and SPI.
 - Listed features: significant motion, any motion, motion detect, no motion, stationary detect, wrist wear wakeup, step counter, activity change, and wrist gestures.
 
-**Datasheet catch:** the BMI270 datasheet does **not** list tap detection, and no ~30 µA tap mode appears in it. Before Rev A.3 relies on the BMI270 for taps, either show that tap classification from accelerometer samples on the nRF5340 is reliable at low power, or pick an IMU whose datasheet lists single, double, and triple tap. The IMU also needs an interrupt GPIO and a place on the I²C bus. On Rev A.2 the `SW1` pin `P0.07` becomes free if the button is removed, which is one candidate interrupt pin.
+**Datasheet catch:** the BMI270 datasheet does **not** list tap detection, and no ~30 µA tap mode appears in it. The nRF5340 scaffold classifies taps in software from accelerometer samples. Those thresholds still need hardware tuning. The IMU also needs an interrupt GPIO and a place on the I²C bus. The firmware overlay template uses `P0.07` for `BMI270 INT1`, which is the pin currently assigned to `SW1`.
 
 Proposed gestures: double-tap cycles Ambient Only / Blend / Stream Focus; triple-tap toggles SafeMute or diagnostic recording ([ble-gatt-spec.md](ble-gatt-spec.md), section 3.10). SafeMute must stay possible without the phone.
 
@@ -325,4 +331,4 @@ Removing `SW1` also removes the pairing action "holding `SW1` while inserting th
 
 - **Overnight dry-and-charge dock:** a 3D-printable desk dock with magnetic pogo charging for the Li-ion sleds and a rechargeable silica-gel desiccant bay. See [cad/README.md](../cad/README.md).
 - **Diagnostic recording of the receiver signal:** the post-MPO DAC input can be routed to serial port 0 inside the ADAU1787 with no hardware change. Serial port 1 (`C3`, `C4`, `C5`, `D5`) is unused on Rev A.2 and could be brought out on Rev A.3 if a second serial link is needed. See [in-ear-signal-recording.md](in-ear-signal-recording.md).
-- **Optional local recording flash (Rev B):** 1.8 V QSPI NOR flash, 128–256 Mb, for phone-free diagnostic logs.
+- **Optional local recording flash (Rev B):** 1.8 V QSPI NOR flash, 128 to 256 Mb, for phone-free diagnostic logs.

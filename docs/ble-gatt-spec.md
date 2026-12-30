@@ -4,9 +4,9 @@ This document specifies how a phone talks to a Solisona ear and how the two ears
 
 > **Ear safety.** Nothing built from this project may be placed in an ear until the hard output ceiling (MPO) has been measured on an IEC 711 ear simulator and shown to stay below the chosen limit. See [SAFETY.md](../SAFETY.md).
 
-This is a protocol design. No nRF5340 firmware implements it yet. Values marked *proposed* are starting points to confirm on hardware.
+The Stage 1 Teensy firmware and the companion PWA implement the control, Blend (`0x0007`), and Comfort (`0x0008`) paths over USB serial and the matching GATT codecs. The nRF5340 scaffold in [firmware/nrf5340-wearable/](../firmware/nrf5340-wearable/README.md) encodes and decodes characteristics `0x0001` to `0x0008`. That scaffold is host-tested against stubs and has not been built against a real NCS tree. Values marked *proposed* are starting points to confirm on hardware.
 
-Hardware references are to Wearable Rev A.2 ([hardware-wearable-revA.md](hardware-wearable-revA.md)): `BATT_ADC` on `nRF5340` `P0.04/AIN0`, `SLED_ID` on `P0.05/AIN1`, `DSP_PD_N` SafeMute on `P0.06`, the `SW1` button on `P0.07` (`BTN_MODE_N`), I²C to the `ADAU1787` at 7-bit address `0x28` on `P1.02/P1.03`, and I²S to the `ADAU1787` on `P0.25..P0.28`.
+Hardware references on `main` are to the current wearable PCB ([hardware-wearable-revA.md](hardware-wearable-revA.md)): `BATT_ADC` on `nRF5340` `P0.04/AIN0`, `SLED_ID` on `P0.05/AIN1`, `DSP_PD_N` SafeMute on `P0.06`, the `SW1` button on `P0.07` (`BTN_MODE_N`), I²C to the `ADAU1787` at 7-bit address `0x28` on `P1.02/P1.03`, and I²S to the `ADAU1787` on `P0.25..P0.28`. The PCB has no BMI270. The nRF5340 overlay template maps `P0.07` to `BMI270 INT1` for a sealed shell that is not yet reflected on the board.
 
 ## 1. Overview
 
@@ -94,13 +94,13 @@ Every characteristic also has a Client Characteristic Configuration descriptor w
 | 4 | 1 | `flags` | uint8 | bit 0 raw recording active; bit 1 beamformer cardioid (0 = omni); bit 2 feedback suppressor on; bit 3 coupler calibration valid; bit 4 peer ear in sync; bit 5 LE Audio stream active; bit 6 fitting table loaded; bit 7 reserved |
 | 5 | 1 | `sled_type` | uint8 | `0` unknown, `1` zinc-air Size 13, `2` zinc-air Size 675, `3` Li-ion, `4` no sled / bench supply |
 | 6 | 2 | `batt_mv` | uint16 | Cell voltage in mV, reconstructed as 3 × the `BATT_ADC` pin voltage (1:3 divider `R4` 2.00 MΩ / `R5` 1.00 MΩ) |
-| 8 | 1 | `battery_pct` | uint8 | 0–100, `255` unknown |
+| 8 | 1 | `battery_pct` | uint8 | 0 to 100, `255` unknown |
 | 9 | 2 | `runtime_min` | uint16 | Estimated minutes remaining, `0xFFFF` unknown |
-| 11 | 2 | `dsp_fault_flags` | uint16 | bit 0 ADAU1787 did not ACK on I²C; bit 1 DSP image load failed; bit 2 limiter or output monitor fault; bit 3 rail fault; bit 4 calibration stale; bits 5–15 reserved |
+| 11 | 2 | `dsp_fault_flags` | uint16 | bit 0 ADAU1787 did not ACK on I²C; bit 1 DSP image load failed; bit 2 limiter or output monitor fault; bit 3 rail fault; bit 4 calibration stale; bits 5 to 15 reserved |
 | 13 | 2 | `mpo_applied` | uint16 | Applied broadband ceiling in 0.1 dB SPL (1000 = 100.0 dB SPL) |
 | 15 | 1 | `volume_trim` | int8 | User volume trim in dB |
 | 16 | 2 | `sync_seq` | uint16 | Binaural sync sequence counter (section 6) |
-| 18 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–17 |
+| 18 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 17 |
 
 `sled_type` depends on a sled-side ID resistor read on `SLED_ID`. Rev A.2 has `R12` 10 kΩ in series between `J1` pin 2 and the ADC pin, but the resistor values on the sleds are not defined yet, so firmware reports `0` (unknown) until that map is chosen. Size 13 and Size 675 may share one code if the sleds cannot distinguish them.
 
@@ -122,10 +122,10 @@ The status is notified on any change of state, preset, mute, fault, or sled, and
 | `0x01` | SafeMute | `arg0`: `1` mute, `0` release user mute. Releasing a user mute returns to the previous state only if the ear was armed and no fault or low-battery mute is active. It never arms a boot-muted ear. |
 | `0x02` | Arm | None. Accepted only if the coupler calibration record is valid and no fault is active. |
 | `0x03` | Disarm | None. Returns to muted. |
-| `0x04` | Set preset | `arg0`: preset `0`–`3` |
+| `0x04` | Set preset | `arg0`: preset `0` to `3` |
 | `0x05` | Beamformer mode | `arg0`: `0` omni, `1` cardioid |
 | `0x06` | Feedback suppressor | `arg0`: `0` off, `1` on |
-| `0x07` | Bluetooth mixer blend | `arg0`: 0–100, share of streamed audio in the mix |
+| `0x07` | Bluetooth mixer blend | `arg0`: 0 to 100, share of streamed audio in the mix |
 | `0x08` | Volume trim | `arg0`: int8 dB, *proposed* range −20 to +10 |
 | `0x09` | Tone tilt | `arg0` bass, `arg1` speech, `arg2` treble, each int8 dB, *proposed* range −6 to +6 |
 
@@ -142,7 +142,7 @@ Commands that change the hearing program are mirrored to the other ear by the sy
 | 3 | 2 | `coupler_offset` | int16 | Coupler calibration offset in 0.1 dB, from the calibration wizard |
 | 5 | 2 | `confirm_token` | uint16 | Token from the last read, required when the write raises the ceiling |
 | 7 | 1 | `flags` | uint8 | bit 0: user confirmed the increase; bit 1: store coupler offset |
-| 8 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–7 |
+| 8 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 7 |
 
 **Read (12 bytes):**
 
@@ -152,9 +152,9 @@ Commands that change the hearing program are mirrored to the other ear by the sy
 | 1 | 2 | `ceiling_requested` | uint16 | Last accepted user ceiling, 0.1 dB SPL |
 | 3 | 2 | `ceiling_applied` | uint16 | Ceiling actually in the limiter, 0.1 dB SPL: the lower of the user ceiling and the lowest per-band MPO |
 | 5 | 2 | `coupler_offset` | int16 | Stored offset, 0.1 dB |
-| 7 | 1 | `status` | uint8 | bit 0 calibration valid; bit 1 last write rejected; bits 2–7 reserved |
+| 7 | 1 | `status` | uint8 | bit 0 calibration valid; bit 1 last write rejected; bits 2 to 7 reserved |
 | 8 | 2 | `confirm_token` | uint16 | Fresh token for the next raising write |
-| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–9 |
+| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 9 |
 
 Rules in firmware:
 
@@ -199,7 +199,7 @@ Eight bands at 250, 500, 1000, 2000, 3000, 4000, 6000, and 8000 Hz, in that orde
 | Offset | Size | Field | Type | Meaning |
 | --- | --- | --- | --- | --- |
 | 134 | 2 | `expansion_threshold` | uint16 | 0.1 dB SPL, `expansion_threshold_db_spl` (40.0), one value for the table |
-| 136 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–135 |
+| 136 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 135 |
 
 Total: 6 + 8 × 16 + 4 = **138 bytes**. This needs an ATT MTU of at least 141 bytes, which both Android and iOS negotiate well above. If a client has a smaller MTU, the firmware also accepts the table as a Long Write (prepare/execute), still staged and committed the same way.
 
@@ -225,9 +225,9 @@ Used mainly between the ears and readable by the phone. The phone is notified wh
 | 4 | 1 | `volume_trim_l` | int8 | Left trim, dB |
 | 5 | 1 | `volume_trim_r` | int8 | Right trim, dB |
 | 6 | 1 | `mute_state` | uint8 | Same coding as `output_state` in `0x0001` |
-| 7 | 1 | `flags` | uint8 | bit 0 linked volume; bits 1–7 reserved |
+| 7 | 1 | `flags` | uint8 | bit 0 linked volume; bits 1 to 7 reserved |
 | 8 | 2 | `age_ms` | uint16 | Time since this state was applied, saturating |
-| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–9 |
+| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 9 |
 
 The newest `sync_seq` wins. A receiver ignores a state with an older or equal sequence number.
 
@@ -243,9 +243,9 @@ The newest `sync_seq` wins. A receiver ignores a state with an older or equal se
 | 6 | 1 | `channels` | uint8 | `1` front mic raw tap (default), `2` front and rear raw taps of this ear |
 | 7 | 1 | `source` | uint8 | `0` tap after the 100 Hz high-pass, before beamforming and compression |
 | 8 | 2 | `lc3_bitrate_kbps` | uint16 | LC3 only |
-| 10 | 2 | `psm` | uint16 | L2CAP CoC PSM to open. Dynamically assigned in the LE range `0x0080`–`0x00FF`; read it here rather than hard-coding it. |
+| 10 | 2 | `psm` | uint16 | L2CAP CoC PSM to open. Dynamically assigned in the LE range `0x0080` to `0x00FF`; read it here rather than hard-coding it. |
 | 12 | 2 | `dropped_frames` | uint16 | Frames dropped since start, saturating |
-| 14 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–13 |
+| 14 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 13 |
 
 **L2CAP frame format** on the CoC:
 
@@ -265,7 +265,7 @@ The timestamp lets the app align left and right recordings, since the two ears r
 
 ### 3.8 Application error codes
 
-ATT application errors are in the range `0x80`–`0x9F`.
+ATT application errors are in the range `0x80` to `0x9F`.
 
 | Code | Meaning |
 | --- | --- |
@@ -282,7 +282,7 @@ Standard errors still apply: `0x05` Insufficient Authentication, `0x0C` Insuffic
 
 ### 3.9 `0x0007` Mic/Stream Blend Mixer (20 bytes)
 
-Commercial hearing aids can let a phone connection take over the audio and keep the room microphones ducked for longer than the streamed sound lasts. Solisona mixes the microphones and the decoded LE Audio stream inside the ADAU1787, before the hard MPO limiter, so the mix is under the wearer's control. This characteristic holds that control. It is a protocol design; no firmware implements it yet.
+Commercial hearing aids can let a phone connection take over the audio and keep the room microphones ducked for longer than the streamed sound lasts. Solisona mixes the microphones and the decoded stream before the hard MPO limiter, so the mix is under the wearer's control. This characteristic holds that control. It is implemented in the Stage 1 Teensy firmware, the companion PWA, and the nRF5340 GATT codec. The ADAU1787 DSP program is still pending.
 
 **Modes**
 
@@ -292,7 +292,7 @@ Commercial hearing aids can let a phone connection take over the audio and keep 
 | `1` | Blend | Live balance set by `blend_pct`, with optional gentle auto-ducking of the microphones while the stream carries sound. |
 | `2` | Stream Focus | Stream only. One gesture or app tap returns to the room (the previous Ambient or Blend mode). |
 
-**Fast release.** The mixer follows detected stream audio, not the mere existence of a Bluetooth link. When the stream goes quiet, the mixer waits `release_ms` and then crossfades back to the microphone mix along an exponential curve. `release_ms` is configurable from 100 to 1000 ms, and the default is 200 ms, inside the ~150–300 ms target. A notification must not hold the microphones down for seconds after it ends. Attack into a stream uses `attack_ms` (*proposed* default 50 ms) so the change is smooth rather than abrupt.
+**Fast release.** The mixer follows detected stream audio, not the mere existence of a Bluetooth link. When the stream goes quiet, the mixer waits `release_ms` and then crossfades back to the microphone mix along an exponential curve. `release_ms` is configurable from 100 to 1000 ms, and the default is 200 ms, inside the ~150 to 300 ms target. A notification must not hold the microphones down for seconds after it ends. Attack into a stream uses `attack_ms` (*proposed* default 50 ms) so the change is smooth rather than abrupt.
 
 **Per-type rules.** Calls, media, and short notifications or UI sounds each have their own rule, so a ping can be ignored while a call is blended.
 
@@ -310,19 +310,19 @@ Commercial hearing aids can let a phone connection take over the audio and keep 
 | --- | --- | --- | --- | --- |
 | 0 | 1 | `version` | uint8 | `1` |
 | 1 | 1 | `mode` | uint8 | `0` Ambient Only, `1` Blend, `2` Stream Focus |
-| 2 | 1 | `blend_pct` | uint8 | 0–100, share of streamed audio in the mix while in Blend. `0` is microphones only, `100` is stream only. Same meaning as opcode `0x07`. |
-| 3 | 1 | `flags` | uint8 | bit 0 auto-duck enabled in Blend; bit 1 stream audio currently detected; bit 2 microphones currently ducked or faded by the mixer; bits 3–7 reserved |
-| 4 | 2 | `release_ms` | uint16 | Hold before the return crossfade starts, 100–1000 ms, default 200 |
-| 6 | 2 | `attack_ms` | uint16 | Crossfade time into stream handling, 10–500 ms, default 50 |
-| 8 | 1 | `duck_db` | uint8 | Microphone reduction while auto-duck is active, 0–12 dB, default 6 |
+| 2 | 1 | `blend_pct` | uint8 | 0 to 100, share of streamed audio in the mix while in Blend. `0` is microphones only, `100` is stream only. Same meaning as opcode `0x07`. |
+| 3 | 1 | `flags` | uint8 | bit 0 auto-duck enabled in Blend; bit 1 stream audio currently detected; bit 2 microphones currently ducked or faded by the mixer; bits 3 to 7 reserved |
+| 4 | 2 | `release_ms` | uint16 | Hold before the return crossfade starts, 100 to 1000 ms, default 200 |
+| 6 | 2 | `attack_ms` | uint16 | Crossfade time into stream handling, 10 to 500 ms, default 50 |
+| 8 | 1 | `duck_db` | uint8 | Microphone reduction while auto-duck is active, 0 to 12 dB, default 6 |
 | 9 | 1 | `rule_calls` | uint8 | Rule for calls |
 | 10 | 1 | `rule_media` | uint8 | Rule for media |
 | 11 | 1 | `rule_notifications` | uint8 | Rule for short notifications and UI sounds |
 | 12 | 2 | `short_sound_ms` | uint16 | Bursts shorter than this are classed as notifications, default 1500 |
 | 14 | 1 | `active_type` | uint8 | Read/notify: `0` none, `1` call, `2` media, `3` notification. Write: `0` |
-| 15 | 1 | `applied_stream_pct` | uint8 | Read/notify: stream share the mixer is applying now, 0–100. Write: `0` |
+| 15 | 1 | `applied_stream_pct` | uint8 | Read/notify: stream share the mixer is applying now, 0 to 100. Write: `0` |
 | 16 | 2 | `reserved` | uint16 | `0` |
-| 18 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–17 |
+| 18 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 17 |
 
 Rules:
 
@@ -335,7 +335,7 @@ Rules:
 
 ### 3.10 `0x0008` Comfort Features (12 bytes)
 
-Controls for wind-noise handling, own-voice compensation, the on-ear masker, and shell tap gestures. All of these are planned features, not implemented yet.
+Controls for wind-noise handling, own-voice compensation, the on-ear masker, and shell tap gestures. Wind, own-voice, and masker controls are implemented in the Stage 1 Teensy firmware and the companion PWA. Tap actions are encoded in the protocol and in the nRF5340 software BMI270 tap detector. The current wearable PCB has no BMI270, and the detector thresholds still need hardware tuning.
 
 | Offset | Size | Field | Type | Meaning |
 | --- | --- | --- | --- | --- |
@@ -343,14 +343,14 @@ Controls for wind-noise handling, own-voice compensation, the on-ear masker, and
 | 1 | 1 | `wind_mode` | uint8 | `0` off, `1` on: dual-microphone coherence detector with low-frequency rumble roll-off |
 | 2 | 1 | `own_voice` | uint8 | `0` off, `1` gentle own-voice compensation |
 | 3 | 1 | `masker_mode` | uint8 | `0` off, `1` pink noise, `2` brown noise, generated inside the ADAU1787 |
-| 4 | 1 | `masker_level` | uint8 | 0–100, relative masker level. The masker is mixed before the MPO limiter and can never raise the ceiling. |
+| 4 | 1 | `masker_level` | uint8 | 0 to 100, relative masker level. The masker is mixed before the MPO limiter and can never raise the ceiling. |
 | 5 | 1 | `tap_double` | uint8 | Double-tap action: `0` disabled, `1` cycle Ambient Only / Blend / Stream Focus |
 | 6 | 1 | `tap_triple` | uint8 | Triple-tap action: `0` disabled, `1` SafeMute toggle, `2` toggle diagnostic recording, `3` save the rolling pre-trigger buffer |
-| 7 | 1 | `status` | uint8 | Read/notify: bit 0 wind detected; bit 1 own voice detected; bit 2 masker playing; bit 3 diagnostic recording active; bits 4–7 reserved. Write: `0` |
+| 7 | 1 | `status` | uint8 | Read/notify: bit 0 wind detected; bit 1 own voice detected; bit 2 masker playing; bit 3 diagnostic recording active; bits 4 to 7 reserved. Write: `0` |
 | 8 | 2 | `reserved` | uint16 | `0` |
-| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0–9 |
+| 10 | 2 | `crc16` | uint16 | CRC-16 over bytes 0 to 9 |
 
-Tap actions are listed here so the app can show and change them. Rev A.2 has no IMU; tap control is a Rev A.3 / Rev B hardware change (see [hardware-wearable-revA.md](hardware-wearable-revA.md)). The BMI270 datasheet does not list a tap detector, so the detector itself is still an open hardware choice.
+Tap actions are listed here so the app can show and change them. The current PCB on `main` has no IMU. The sealed Rev A.3 shell and the nRF5340 firmware expect a BMI270. The BMI270 datasheet does not list a tap detector, so [firmware/nrf5340-wearable/src/imu_gestures.c](../firmware/nrf5340-wearable/src/imu_gestures.c) classifies taps in software from accelerometer samples. Those thresholds are starting points and still need hardware tuning.
 
 ### 3.11 Diagnostic output capture
 
@@ -373,7 +373,7 @@ Payload rates, 16-bit samples:
 | 16 kHz, 16-bit PCM | 16,000 × 16 = **256 kbps** | **512 kbps** |
 | 24 kHz, 16-bit PCM | 24,000 × 16 = **384 kbps** | **768 kbps** |
 | 48 kHz, 16-bit PCM | 768 kbps | 1,536 kbps |
-| LC3, high bitrate | about 96–160 kbps (*proposed* range) | about 192–320 kbps |
+| LC3, high bitrate | about 96 to 160 kbps (*proposed* range) | about 192 to 320 kbps |
 
 Each ear sends its own stream over its own connection to the phone, so the per-connection load is the per-ear figure. The 512 kbps binaural figure from ADR-003 is the total the phone receives.
 
@@ -471,11 +471,11 @@ Sequences:
 
 ## 8. Shell controls on Rev A.3 / Rev B
 
-Rev A.2 uses the `SW1` tactile button, and the Rev A.2 shell has a captive rocker over it. A mechanical rocker gap collects sweat and lint and breaks the moisture seal. For **Rev A.3 / Rev B**, the approved direction is to drop the open rocker and keep the outer shell continuous, using tap gestures on an IMU instead. Rev A.2 itself stays as documented.
+The current PCB on `main` still uses the `SW1` tactile button. The Rev A.2 shell has a captive rocker over it. The Rev A.3 sealed shell CAD drops the open rocker and expects tap gestures on an IMU. The PCB has no BMI270 yet, so shell, board, and firmware do not currently agree.
 
 Proposed tap gestures, configurable through `0x0008`:
 
 - Double-tap: cycle Ambient Only, Blend, and Stream Focus.
 - Triple-tap: SafeMute toggle, or toggle diagnostic recording.
 
-The BMI270 (LGA-14, 2.5 × 3.0 mm) lists motion, wrist, and activity detectors, but its datasheet does not list tap detection. Tap classification may have to run on the nRF5340 from accelerometer samples, or use another IMU. Until that is decided, SafeMute must stay reachable from the app, and Rev A.3 must keep a way to SafeMute without the phone.
+The BMI270 (LGA-14, 2.5 × 3.0 mm) lists motion, wrist, and activity detectors, but its datasheet does not list tap detection. The nRF5340 scaffold classifies taps in software from accelerometer samples. Thresholds still need hardware tuning. The current PCB still has `SW1` and no BMI270. SafeMute must stay reachable from the app, and a sealed shell must keep a way to SafeMute without the phone.

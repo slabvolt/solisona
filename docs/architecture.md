@@ -62,17 +62,17 @@ flowchart LR
 2. **Dual-microphone beamformer.** Delays the rear microphone by about 30 to 35 us, which matches a 10 to 12 mm spacing, and subtracts it from the front microphone. The result favours sound from the front and reduces noise from behind.
 3. **Filterbank of 4 to 8 bands.** Splits the signal around the standard audiogram frequencies: 250 Hz, 500 Hz, 1 kHz, 2 kHz, 4 kHz, and 6 to 8 kHz.
 4. **Per-band WDRC (wide dynamic range compression).** Applies more gain to soft speech, moderate gain to normal speech, and little or no gain to loud sounds, following the NAL-NL2 targets calculated from the audiogram.
-5. **Adaptive feedback canceller.** Estimates the sound leaking from the ear canal back to the BTE microphones and subtracts it, which allows more high-frequency gain before whistling starts.
-6. **Mixer.** Adds call or music audio from the nRF5340, shaped to the wearer's hearing curve. The approved **Mic / Stream Blend** mixer gives this block three modes: **Ambient Only** (microphones only, phone audio ignored), **Blend** (a live 0–100% balance, with optional gentle auto-ducking), and **Stream Focus** (stream only, with a quick gesture back to the room). It follows detected stream audio and returns to the room after a configurable release of about 150–300 ms (default 200 ms) with an exponential crossfade, so a notification cannot hold the microphones down for seconds. Calls, media, and short notifications each have their own rule. The controls are GATT characteristic `0x0007` ([ble-gatt-spec.md](ble-gatt-spec.md)).
+5. **Adaptive feedback canceller.** Estimates the sound leaking from the ear canal back to the BTE microphones and subtracts it, which allows more high-frequency gain before whistling starts. The Stage 1 Teensy firmware currently uses an adaptive 2nd-order feedback notch. A full ADAU1787 canceller is still pending.
+6. **Mixer.** Adds call or music audio from the nRF5340, shaped to the wearer's hearing curve. The Mic / Stream Blend mixer gives this block three modes: Ambient Only (microphones only, phone audio ignored), Blend (a live 0 to 100% balance, with optional gentle auto-ducking), and Stream Focus (stream only, with a quick gesture back to the room). It follows detected stream audio and returns to the room after a configurable release of 100 to 1000 ms (default 200 ms) with an exponential crossfade, so a notification cannot hold the microphones down for seconds. Attack into a stream is 10 to 500 ms (default 50 ms). Calls, media, and short notifications each have their own rule. The controls are GATT characteristic `0x0007` ([ble-gatt-spec.md](ble-gatt-spec.md)). On the Stage 1 bench this mixer is implemented in the Teensy firmware and the companion PWA. The ADAU1787 DSP program that would run it on the wearable is still pending.
 7. **Hard MPO limiter.** A brick-wall ceiling on the output, typically around 100 to 110 dB SPL and set for the individual fitting. It is the last block before the receiver, so a software fault or feedback spike cannot push the output past the ceiling. The ceiling is verified on the IEC 711 coupler.
 
 For raw recording, the signal is tapped right after the high-pass filter, before beamforming and compression.
 
-Approved additions to the chain, not yet implemented:
+Additions to the chain:
 
-- **Wind-noise and own-voice handling.** Compare the front and rear microphones to detect uncorrelated wind turbulence, then roll off low-frequency wind rumble without removing speech, and apply gentle own-voice compensation.
-- **Tinnitus / focus masker.** Gentle pink or brown noise generated inside the ADAU1787 and blended quietly under the room sound, before the MPO limiter, with no phone needed.
-- **Diagnostic output tap.** A second recording tap after the hard MPO limiter, at the DAC input, so the delivered signal can be recorded next to the raw microphones. See [in-ear-signal-recording.md](in-ear-signal-recording.md).
+- **Wind-noise and own-voice handling.** Compare the front and rear microphones to detect uncorrelated wind turbulence, then roll off low-frequency wind rumble without removing speech, and apply gentle own-voice compensation. Implemented on the Stage 1 Teensy firmware and the companion PWA as Comfort (`0x0008`). The ADAU1787 DSP program is still pending.
+- **Tinnitus / focus masker.** Gentle pink or brown noise blended quietly under the room sound, before the MPO limiter. Implemented on the Stage 1 Teensy firmware and the companion PWA. Generation inside the ADAU1787 is still pending.
+- **Diagnostic output tap.** A second recording tap after the hard MPO limiter, so the delivered signal can be recorded next to the raw microphones. Implemented on the Teensy as lock-free 3-channel microSD WAV logging. Wearable capture of this tap remains unverified. See [in-ear-signal-recording.md](in-ear-signal-recording.md).
 
 On the ADAU1787, the FastDSP engine is the natural place for the low-latency filtering, mixing, and limiting, and the 50 MIPS SigmaDSP core for the filterbank, WDRC, and feedback cancellation. The exact split will be decided when the chain is ported.
 
@@ -152,11 +152,11 @@ stateDiagram-v2
 
 SafeMute silences the receiver output. It is entered if the limiter or output monitoring detects a fault, or if the battery falls below the cutoff voltage, where a regulator dropout could otherwise produce uncontrolled output.
 
-On the Stage 1 bench, the starter firmware boots muted and stays muted until the serial `arm` command is sent, which stands in for the coupler check.
+On the Stage 1 bench, the Teensy firmware boots muted. `ARM` is refused until an IEC 711 coupler calibration offset is confirmed with `CAL_SET`. The physical coupler measurement is still required before any in-ear use.
 
 ## Everyday-use requirements (approved 29 December 2026)
 
-These requirements came from daily use of commercial hearing aids. They are design requirements; none is implemented yet.
+These requirements came from daily use of commercial hearing aids. Software items are implemented on the Stage 1 Teensy firmware and the companion PWA. Wearable hardware, the ADAU1787 DSP program, and sealed-shell tap control on the current PCB are still incomplete.
 
 | Requirement | Design response | Where |
 | --- | --- | --- |

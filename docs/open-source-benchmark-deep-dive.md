@@ -8,6 +8,8 @@ Sources were checked on 29 December 2026 against the upstream repositories (defa
 
 ## 1. Solisona baseline used for comparison
 
+The table below is a dated snapshot from 29 December 2026. Later `main` work changed several of those lines: Teensy firmware now includes Blend, Comfort, and 3-channel WAV logging; the Rev A.3 PCB is 87.3% routed with 31 open connections; `sim/dsp` now includes an adaptive GSC beamformer, NFXLMS cancellation, and a Clarity benchmark. Use the current README, hardware document, and firmware READMEs for present status.
+
 | Area | Current design | Source |
 | --- | --- | --- |
 | Stage 1 bench | Teensy 4.1 (i.MX RT1062, Cortex-M7 at 600 MHz) + Audio Shield Rev D (SGTL5000), 4x INMP441 I2S MEMS mics (two per ear, 11 mm end-fire), 2x Knowles RAB-32257-000, IEC 711 coupler, USB audio interface | [architecture.md](architecture.md), [firmware/teensy-bench/README.md](../firmware/teensy-bench/README.md) |
@@ -15,7 +17,7 @@ Sources were checked on 29 December 2026 against the upstream repositories (defa
 | Stage 2 DSP | ADAU1787 (42-ball 0.35 mm WLCSP). 4 single-ended ADC inputs, all used: front IM73A135 on AIN0/AIN1 and rear IM73A135 on AIN2/AIN3, pseudo-differential. The DMIC pins (B3, B4, B5, C2) are unconnected | [hardware-wearable-revA.md](hardware-wearable-revA.md) section 4 |
 | Stage 2 radio | nRF5340-QKAA-R (aQFN-94, 7.0 x 7.0 mm), Config. 3 at 1.8 V, 32 MHz HFXO, 32.768 kHz LFXO, 2450AT18B100 chip antenna with pi-match. The CLAA WLCSP is reserved for Rev B | [ADR-004](decisions/0004-wearable-pcb-stackup-and-board-partition.md) |
 | Power | Zinc-air through TPS61099 boost, or Li-ion sled, to a 2.10 V bus; TPS62840 (1.8 V digital), TPS62841 (0.9 V core), TPS7A2018 (1.8 V analog). About 12 mW per ear in hearing-aid mode, giving about 28 h on Size 13 | [power-budget.md](power-budget.md), [hardware-wearable-revA.md](hardware-wearable-revA.md) section 3 |
-| Board and mechanics | Rigid 6-layer 0.8 mm HDI, 24.0 x 11.0 mm, routing partial (0 DRC errors, 48 open connections). Shell 27.0 x 13.45 x 8.4 mm; 36.6 mm tall with the Size 13 sled. Receiver on a 2-pin micro connector (J2) whose exact part is still open | [hardware-wearable-revA.md](hardware-wearable-revA.md) sections 2 and 10, [cad/](../cad/) |
+| Board and mechanics | Dated snapshot (29 December 2026): rigid 6-layer 0.8 mm HDI, 24.0 x 11.0 mm, routing partial (0 DRC errors, 48 open connections). Current `main` routing is 87.3% with 31 open connections. Shell 27.0 x 13.45 x 8.4 mm; 36.6 mm tall with the Size 13 sled. Receiver on a 2-pin micro connector (J2) whose exact part is still open | [hardware-wearable-revA.md](hardware-wearable-revA.md) sections 2 and 10, [cad/](../cad/) |
 | Bluetooth | HAP/HAS, CSIP (rank 1 left, 2 right), VCP, TMAP, CAP, BAS, custom Solisona Control Service | [ble-gatt-spec.md](ble-gatt-spec.md) |
 | Licence | AGPL-3.0-or-later | [LICENSE](../LICENSE) |
 
@@ -146,7 +148,7 @@ Conclusion: run neural enhancement as a **side-chain**. The network estimates a 
 
 ### 4.2 Wearable Rev A.3 (small changes to the current rigid board)
 
-Rev A.2 routing is still partial (48 open connections). Finish routing first; these are schematic or footprint changes that should not add routing density.
+Dated snapshot (29 December 2026): Rev A.2 routing was still partial (48 open connections). Current `main` is Rev A.3 at 87.3% routed with 31 open connections. Finish routing first; these are schematic or footprint changes that should not add routing density.
 
 | # | Change | Why |
 | --- | --- | --- |
@@ -188,7 +190,7 @@ The current feedback block is a "zero-latency adaptive 2nd-order feedback notch"
 
 ## 6. Benchmark gate with Clarity
 
-Proposed layout, not yet implemented:
+The Clarity HASPI / HAAQI scorer is now implemented in `sim/dsp/benchmark_clarity.py`. The original proposal from this review was:
 
 1. Add sim/dsp/bench/ with an optional dependency on pyclarity (pip install pyclarity), kept out of the default requirements so the simulator still runs on numpy, scipy and matplotlib alone.
 2. Build fixed scenes: the existing demo scene from scenes.py plus recorded speech mixed with babble and noise at set SNRs (for example 0, 5 and 10 dB), stored or generated deterministically with a fixed seed.

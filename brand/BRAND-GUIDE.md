@@ -50,7 +50,7 @@ The primary wordmark sets `SOLISONA` in light uppercase `Jost` (weight 300) with
 
 ## Typography
 
-Use `Jost` (Google Fonts, weights 300, 400, 500, and 600) for the wordmark, display titles, body copy, documentation, and web UI, with `font-feature-settings: "ss01" 1` so the lowercase `a` is single-story. Set body copy at a 16px base with 1.5 line-height. Use `JetBrains Mono` for IC part numbers (`ADAU1787`, `nRF5340`), battery sled specifications, revision stamps (`REV A.2`), and telemetry labels.
+Use `Jost` (Google Fonts, weights 300, 400, 500, and 600) for the wordmark, display titles, body copy, documentation, and web UI, with `font-feature-settings: "ss01" 1` so the lowercase `a` is single-story. Set body copy at a 16px base with 1.5 line-height. Use `JetBrains Mono` for IC part numbers (`ADAU1787`, `nRF5340`), battery sled specifications, revision stamps (`REV A.3`), and telemetry labels.
 
 ## Graphic language and hardware accuracy
 
@@ -58,11 +58,11 @@ Technical cards, banners, and landing pages combine three recurring motifs: tran
 
 Every public visual must reflect the real hardware in `slabvolt/solisona`. Never use generic placeholder Li-Po mAh labels. State the real specifications:
 
-- Dual-chip Stage 2 wearable (Rev A.2): Analog Devices `ADAU1787` low-power audio DSP/codec (8-band WDRC, under 6 ms audio path) paired with Nordic `nRF5340` dual-core Bluetooth LE Audio SoC (HAP, TMAP, CSIP binaural sync).
+- Dual-chip Stage 2 wearable (Rev A.3): Analog Devices `ADAU1787` low-power audio DSP/codec (8-band WDRC, audio path target under 6 to 8 ms) paired with Nordic `nRF5340` dual-core Bluetooth LE Audio SoC (HAP, TMAP, CSIP binaural sync).
 - Three modular battery sleds: Size 13 zinc-air (primary replaceable), Size 675 zinc-air (extended runtime), and a drop-in rechargeable Li-ion sled.
 - Acoustic processing: 8-band WDRC targeting NAL-NL2 gains and an 11 mm dual-microphone cardioid beamformer.
-- Development path: Stage 1 Teensy 4.1 + Audio Shield bench prototype leading to the Stage 2 Rev A.2 wearable PCB, licensed under `AGPL-3.0-or-later`.
-- Ear safety: include the notice that hard output ceiling (MPO) must be verified on an IEC 711 ear simulator before any in-ear test, and that Solisona is a research project rather than a certified medical device.
+- Development path: Stage 1 Teensy 4.1 + Audio Shield bench prototype leading to the Stage 2 Rev A.3 wearable PCB, licensed under `AGPL-3.0-or-later`.
+- Ear safety: include the notice that hard output ceiling (MPO) must be verified on an IEC 711 ear simulator before any in-ear test, and that Solisona is a research project, not a certified medical device.
 
 ## PCB silkscreen assets
 
@@ -76,6 +76,6 @@ Every public visual must reflect the real hardware in `slabvolt/solisona`. Never
 - `svg/solisona-pcb-silkscreen-{mark,lockup}.svg`: 1-bit KiCad silkscreen filled-path vectors. The lockup carries the outlined split-O Jost wordmark.
 - `png/solisona-avatar-512-{dark,light}.png`: 512x512 square profile avatars.
 - `png/solisona-favicon-{16,32}.png`, `png/solisona-apple-touch-180.png`, `png/solisona-icon-512.png`: web and app icon set.
-- `png/solisona-github-social-{dark,light}-1280x640.png`: 1280x640 GitHub social preview cards (Rev A.2).
+- `png/solisona-github-social-{dark,light}-1280x640.png`: 1280x640 GitHub social preview cards (Rev A.3).
 - `png/solisona-readme-banner-{dark,light}-1280x320.png`: 1280x320 README header banners wired through `<picture>` for automatic GitHub dark and light switching.
 - `png/solisona-brand-sheet-overview.png`: single-sheet visual reference of the full dual-theme kit.

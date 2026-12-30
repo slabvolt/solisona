@@ -215,13 +215,13 @@ Running the Rev A.1 analog blocks in Slabvolt (`sim/slabvolt/`) exposed two issu
 | --- | --- | --- | --- |
 | **Critical** | `dsp_audio` / `D5, FB2, J2, LS1` | The exported Rev A.1 netlist put `FB2` pin 2, `J2.2` and `LS1.NEG` on `GND`, so the receiver was driven single-ended. Cause: on the negative leg, a wire ran from `D5`'s top pin (the RIC negative line) straight down through `D5`'s body to its bottom pin, and the `GND` symbol `#PWR052` was placed on `D5`'s centre, which that wire crossed. That shorted both `D5` pins together and tied the negative leg to `GND`. With the `ADAU1787` outputs biased at `0.9 V`, Slabvolt showed about `12.5 mA` DC through the receiver and `40.7 mA` DC from `HPOUTN0` into ground through `R10` + `FB2`, plus about `3.7 dB` less signal. | Removed the two wire segments that ran through `D5` and moved `#PWR052` below `D5`'s bottom pin, joined by a short wire. `D5` now clamps the negative leg to `GND` only through the ESD diode, the same way `D4` does on the positive leg. The negative leg is labelled `RIC_N`, and `RIC_OUT_P` is renamed `RIC_P`. Netlist after the fix: `/RIC_P` = `FB1.2, J2.1, LS1.POS, D4.1, TP8`; `/DSP, Dual MEMS Mics & RIC/RIC_N` = `FB2.2, J2.2, LS1.NEG, D5.2`; `GND` contains `D4.2` and `D5.1` only from this group. The receiver is driven purely differentially: `HPOUTP0 -> R9 -> FB1 -> RIC_P -> J2.1 / LS1.POS` and `HPOUTN0 -> R10 -> FB2 -> RIC_N -> J2.2 / LS1.NEG`. |
 | **Major** | `power` / `Q1` | Audit found that `Si2365EDS` (and `SI2333CDS`) has datasheet `VGS(th)_max = -1.0 V` and no `RDS(on)` rating below `-1.8 V`, so worst-case silicon can fail at `0.9 V` zinc-air EOL. | **Rev A.3 fix:** Replaced `Q1` with **Vishay `Si2329DS-T1-GE3`** (drop-in SOT-23, `VGS(th) = -0.35..-0.80 V max`, `RDS(on) = 60 mΩ typ / 120 mΩ max @ VGS = -1.2 V`, `VDS = -8 V`, `VGS = ±5 V`). Re-simulated in Slabvolt at **worst-case `VGS(th)_max = -0.80 V`**: passes `0.8946 V` (`3.5 mV` drop @ `6.39 mA`) at `0.9 V` EOL and blocks reversed `-4.2 V` Li-ion to `-0.59 nV`. Updated `power.kicad_sch`, `solisona-wearable.kicad_pcb`, `sim/slabvolt/`, and `docs/bom-sa.md`. |
-| **Critical** | `PCB` / `DRC` | Live KiCad DRC on Rev A.2 showed 4 `hole_to_hole` drill collisions (down to `0.0000 mm`), 5 `via_dangling` vias, 1 `silk_over_copper` warning, and 48 open nets, plus a stale `fab-preview/` bundle. | **Rev A.3 fix:** Merged all 4 colliding same-net via pairs (`>= 0.15 mm` drill clearance), removed all dangling vias, moved `A.3` silkscreen to a clear `B.SilkS` region, stitched `MK2.5` GND, and regenerated the entire `fab-preview/` bundle + PCB renders. Live checks now report **0 ERC violations, 0 DRC errors, and 0 DRC warnings**; **46 unconnected items** remain on the dense `0.35 mm` WLCSP layout and must be routed interactively in KiCad before JLCPCB fab release. |
+| **Critical** | `PCB` / `DRC` | Live KiCad DRC on Rev A.2 showed 4 `hole_to_hole` drill collisions (down to `0.0000 mm`), 5 `via_dangling` vias, 1 `silk_over_copper` warning, and 48 open nets, plus a stale `fab-preview/` bundle. | **Rev A.3 fix:** Merged all 4 colliding same-net via pairs (`>= 0.15 mm` drill clearance), removed all dangling vias, moved `A.3` silkscreen to a clear `B.SilkS` region, stitched `MK2.5` GND, and regenerated the entire `fab-preview/` bundle + PCB renders. Live checks now report **0 ERC violations, 0 DRC errors, and 0 DRC warnings**. A follow-up DRC-guarded 3D routing and GND stitching pass reduced unconnected items from **46 to 31** (**87.3%** routed, `214/245` connections); the remaining 24 dense WLCSP/aQFN signal/power escapes and 7 outer-pour GND islands still require interactive push-and-shove routing in KiCad before JLCPCB fab release. |
 
 KiCad 9 ERC on Rev A.2: 0 errors, 0 warnings (all severities).
 
-## 10. Rev A.2 PCB Layout Status (28 Dec 2026)
+## 10. Rev A.3 PCB Layout Status (30 Dec 2026)
 
-The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad 9.0.2). The outline is `24.0 × 11.0 mm` with rounded corners. It carries 107 footprints: 47 on the top side and 59 on the bottom, plus the silkscreen mark. **Routing is partial.** DRC reports 0 errors, but 48 connections are still open and need interactive push-and-shove routing in KiCad before fabrication. Treat `fab-preview/` as a preview, not a release.
+The 6-layer board is `hardware/wearable-revA/solisona-wearable.kicad_pcb` (KiCad 9.0.2). The outline is `24.0 × 11.0 mm` with rounded corners. It carries 106 footprints (including the `B.SilkS` concentric silkscreen mark). **Routing is partial (87.3% complete).** DRC reports **0 errors and 0 warnings**, with **31 connections** still open (24 dense WLCSP/aQFN signal/power escapes + 7 outer-pour GND islands) that need interactive push-and-shove routing in KiCad before fabrication. Treat `fab-preview/` as a preview, not a release.
 
 ### Custom footprint library (`solisona-footprints.pretty`, registered in `fp-lib-table`)
 
@@ -244,7 +244,7 @@ The schematic sheets now point at these footprints. Schematic parity in DRC repo
 
 - **Stackup:** 6 copper layers. L1 (F.Cu) and L6 (B.Cu) carry components and signals. L2 (In1.Cu) and L5 (In4.Cu) are solid GND planes, both filled as one piece of about 196 mm². L3 (In2.Cu) and L4 (In3.Cu) are signal layers. L4 does not yet have the planned power pours, so power nets are routed as tracks.
 - **Outer GND pours:** GND pours were added on F.Cu and B.Cu and stitched to the inner planes with through vias. This ties most GND pads into the planes.
-- **Vias:** 0.25 mm pad / 0.15 mm drill through vias, including via-in-pad on the WLCSP and DSBGA inner balls. There are 2,989 track segments and 210 vias.
+- **Vias:** 0.25 mm pad / 0.15 mm drill through vias, including via-in-pad (POFV) on the WLCSP and DSBGA inner balls. There are 3,572 track segments (`F.Cu`: 879, `In2.Cu`: 987, `In3.Cu`: 784, `B.Cu`: 922; `In1.Cu` and `In4.Cu` remain solid GND planes with 0 signal tracks) and 236 vias.
 - **RF keepout:** the antenna keepout at the `AE1` corner has no copper on any of the 6 layers (checked: 0.0 mm²).
 - **Placement:** `ADAU1787` (`U5`) and the power WCSPs sit on top toward the audio/nose end. `nRF5340` (`U6`) sits on top toward the RF end. The MEMS mics, SWD pogo pads and test points are on the bottom.
 
@@ -253,22 +253,24 @@ The schematic sheets now point at these footprints. Schematic parity in DRC repo
 | Check | Result |
 | --- | --- |
 | `kicad-cli sch erc --severity-all` | **0 errors, 0 warnings** |
-| `kicad-cli pcb drc --severity-all` errors | **0** (no clearance, shorting, or mask errors) |
-| DRC warnings | 10: 5 dangling vias, 4 hole-to-hole spacing (same-net via pairs closer than 0.15 mm edge to edge), 1 silkscreen clipped by solder mask (`SOLISONA A.2` on B.Silkscreen) |
-| Unconnected items | **48**, down from 243 on the placed, unrouted board |
-| Ratsnest completion | **80.2 %** of the initial 243 unconnected items are now connected |
+| `kicad-cli pcb drc --severity-all` errors | **0** (no clearance, shorting, hole-to-hole, or mask errors) |
+| DRC warnings | **0** |
+| Unconnected items | **31**, down from 46 (Rev A.3 baseline) and 245 total pad-to-pad connections |
+| Ratsnest completion | **87.3%** (`214/245` connections routed; up from 81.2%) |
 
-### Remaining connections for interactive push-and-shove routing (48)
+### Remaining connections for interactive push-and-shove routing (31)
 
-Signal and power nets (37 open connections):
+All `GND` pads (`MK1.5`, `MK2.5`, `R14.2`), `/0V9_CORE`, `/1V8_DIG`, `/Power Tree & Sled Interface/VBAT_IN`, `/BATT_ADC`, `/DSP_PD_N`, `/SWDIO`, `/UART_TX`, `Net-(MK2-OUT-)`, and `Net-(U6-DECR)` are now 100% routed.
 
-- Power: `/0V9_CORE` (2), `/1V8_ANA` (2), `/1V8_DIG` (3), `/Power Tree & Sled Interface/VBAT_IN` (1), `/VBUS_INT` (1), `/BATT_ADC` (1)
-- Audio / DSP: `/I2S_BCLK`, `/I2S_LRCLK`, `/I2S_SDIN`, `/I2S_SDOUT`, `/DSP, Dual MEMS Mics & RIC/DSP_XTALO`, `/DSP, Dual MEMS Mics & RIC/MIC_E4`, `/DSP_PD_N`, `/RIC_P`, `Net-(MK2-OUT+)`, `Net-(MK2-OUT-)`, `Net-(U5-HPOUTN0/LOUTN0)` (1 each)
-- Digital / control: `/I2C_SCL` (2), `/I2C_SDA` (1), `/SWDIO` (1), `/UART_TX` (1), `/NRF_RESET_N` (1)
+Signal and power nets (24 open connections):
+
+- Power: `/1V8_ANA` (1), `/VBUS_INT` (1)
+- Audio / DSP: `/I2S_BCLK`, `/I2S_LRCLK`, `/I2S_SDIN`, `/I2S_SDOUT`, `/DSP, Dual MEMS Mics & RIC/DSP_XTALO`, `/DSP, Dual MEMS Mics & RIC/MIC_E4`, `/RIC_P`, `Net-(MK2-OUT+)`, `Net-(U5-HPOUTN0/LOUTN0)` (1 each)
+- Digital / control: `/I2C_SCL` (2), `/I2C_SDA` (1), `/NRF_RESET_N` (1)
 - RF / clocks: `/nRF5340 BLE LE Audio & RF/NRF_XC1`, `NRF_XC2`, `NRF_XL1`, `RF_ANT_RAW`, `Net-(AE1-A)` (1 each)
-- Other: `Net-(D1-A)`, `Net-(U1-FB)`, `Net-(U3-VSET)`, `Net-(U6-DECN)`, `Net-(U6-DECR)` (1 each)
+- Other: `Net-(D1-A)`, `Net-(U1-FB)`, `Net-(U3-VSET)`, `Net-(U6-DECN)` (1 each)
 
-GND (11 open items): `MK1.5`, `MK2.5` and `R14.2` GND pads, plus 8 outer-pour islands that have no stitching via to the inner planes. There was no legal spot for a via on those islands without breaking clearance.
+GND (7 open items): 7 small `F.Cu`/`B.Cu` outer-pour islands lacking a legal stitching via spot without pushing adjacent inner-layer tracks.
 
 The I²S bus between `U5` and `U6`, the crystal nets and several WLCSP/aQFN escapes are the densest of these. Route them with KiCad's push-and-shove router, then refill all zones and rerun DRC.
 

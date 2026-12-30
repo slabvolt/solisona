@@ -1,0 +1,58 @@
+/*
+ * Solisona devicetree overlay for nrf5340_audio_dk/nrf5340/cpuapp
+ * (Stage 1.5 wireless dev kit) and, later, the Stage 2 Rev A.3 wearable board.
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Rev A.3 net assignments (docs/hardware-wearable-revA.md, docs/ble-gatt-spec.md):
+ *   I2C_SCL / I2C_SDA  P1.02 / P1.03   ADAU1787 at 7-bit 0x28, BMI270 at 0x68
+ *   DSP_PD_N           P0.06           ADAU1787 PD (D4), active-low SafeMute
+ *   BTN_MODE_N         P0.07           SW1 on Rev A.2; candidate BMI270 INT on Rev A.3
+ *   BATT_ADC / SLED_ID P0.04 / P0.05
+ *   I2S                P0.25..P0.28    ADAU1787 serial port 0
+ *
+ * On the nRF5340 Audio DK the Arduino I2C header is &i2c1, which already carries
+ * the INA231 power monitors at 0x40, 0x41, 0x44 and 0x45. 0x28 and 0x68 do not
+ * collide with them. The DK does not route P0.06 to a header in the same way as
+ * the wearable, so the SafeMute GPIO below is a placeholder for DK wiring and
+ * must be checked against the DK schematic before an ADAU1787 breakout is wired.
+ * The Rev A.3 board will need its own board definition; until then this overlay
+ * documents the intended mapping.
+ */
+
+/ {
+	solisona_ctrl {
+		compatible = "gpio-leds";
+		solisona_dsp_pd: dsp_pd {
+			/* DSP_PD_N: drive low = ADAU1787 powered down (hardware SafeMute). */
+			gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+			label = "DSP_PD_N";
+		};
+	};
+};
+
+&i2c1 {
+	status = "okay";
+
+	adau1787: adau1787@28 {
+		compatible = "adi,adau1787";
+		reg = <0x28>;
+	};
+
+	bmi270: bmi270@68 {
+		compatible = "bosch,bmi270";
+		reg = <0x68>;
+		/* Rev A.3 candidate interrupt pin, only if SW1 is removed. */
+		int1-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+/* Optional SPI control of the ADAU1787 (SW_EN/MP12 tied low selects I2C or SPI).
+ * Rev A.2 wires I2C, so SPI stays disabled. */
+&spi4 {
+	adau1787_spi: adau1787_spi@0 {
+		compatible = "adi,adau1787";
+		reg = <0>;
+		spi-max-frequency = <1000000>;
+		status = "disabled";
+	};
+};

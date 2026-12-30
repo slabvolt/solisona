@@ -30,7 +30,7 @@ The Teensy 4.1 bench firmware (`firmware/teensy-bench/`) implements an 8-band Li
 
 The Stage 2 wearable PCB is Rev A.3 in KiCad 9. ERC and DRC report 0 violations. Routing is **87.3%** complete (`214/245` connections, `31` still open). The board is not yet fab-ready. See [docs/hardware-wearable-revA.md](docs/hardware-wearable-revA.md).
 
-The Rev A.3 sealed shell and the overnight dry-and-charge dock are in [cad/](cad/README.md). The current wearable PCB still carries `SW1` and has no BMI270, while the sealed shell and the nRF5340 firmware expect a BMI270 for tap control. That hardware, CAD, and firmware mismatch is recorded in the hardware document.
+The Rev A.3 sealed shell and the overnight dry-and-charge dock are in [cad/](cad/README.md). CAD now uses a J1 Option B side-entry wiping pocket and a relocated `H2`. The current wearable PCB still carries `SW1`, has no BMI270, and still places `J1` and `H2` at the earlier coordinates. Those hardware, CAD, and firmware mismatches are recorded in the hardware document.
 
 The Stage 2 control firmware is a Zephyr / nRF Connect SDK 2.7+ scaffold in [firmware/nrf5340-wearable/](firmware/nrf5340-wearable/README.md). The portable C11 core is host-tested. The Zephyr files were syntax-checked against API stubs. They have not been built against a real NCS tree. The ADAU1787 boot image is still a placeholder.
 

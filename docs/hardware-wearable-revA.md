@@ -6,6 +6,8 @@ The board on `main` is Rev A.3: `Q1` is Vishay `Si2329DS`, routing is 87.3% comp
 
 **Open hardware, CAD, and firmware conflict on `main`.** The PCB still carries `SW1` (Omron `B3U-1000P`) on `P0.07` (`BTN_MODE_N`) and has no BMI270. The Rev A.3 sealed shell removes the rocker and expects tap gestures from a BMI270. The nRF5340 firmware scaffold maps `P0.07` to `BMI270 INT1` and includes a software tap detector whose thresholds still need hardware tuning. Removing `SW1` also removes the proposed pairing action of holding `SW1` while inserting the battery. Until the board, shell, and firmware agree, treat tap control as unimplemented on hardware.
 
+CAD on `main` now uses a J1 Option B side-entry wiping pocket aimed at KiCad `(100.95, 105.70)` and a relocated `H2` at KiCad `(119.20, 101.60)`. The PCB on `main` still places `J1` at `(104.8, 109.5)` and `H2` at `(122.65, 109.65)`. The Rev A.3 Option B PCB alignment has not merged. See [cad/README.md](../cad/README.md).
+
 > **Ear safety & regulatory boundary.** Solisona is an open-source research hardware project under AGPL-3.0-or-later, **not** a certified medical device. It carries no FDA, CE MDR, SAHPRA, ICASA, or FCC approval. Nothing built from these files may be placed in a human ear until the hard Maximum Power Output (MPO) ceiling has been measured on an IEC 60318-4 (711) occluded ear simulator and confirmed below the fitting limit, and qualified human review has been completed for lithium-ion battery safety, RF exposure, and skin-contact shell materials. See [SAFETY.md](../SAFETY.md).
 
 ---
@@ -143,7 +145,7 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 | `D1` | Red AlGaInP LED (`Vf ≈ 1.75 V`) | Status indicator driven from `2.10 V VBUS_INT` via `Q2` | 0402 | 1 | Replaces 1.8 V green LED (would not turn on) |
 | `D2-D10` | TI `TPD1E10B06DPYR` | Bidirectional ESD diodes (`±30 kV`, `1 nA` typ leakage) on `J1/J2/SW1/J3` | X1SON-2 / 0402 | 9 | Verified (TI datasheet) |
 | `SW1` | Omron `B3U-1000P` | Ultra-small tactile button (SafeMute / mode) | SMD 3.0×2.5 mm | 1 | Verified KiCad footprint |
-| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | Spring contacts, micro RIC header, 1.27 mm pogo | SMD | 3 | PCB uses custom pad footprints. The `J1` mating connector is provisional on `main`: CAD assumes Mill-Max `854-22-003-30-004101`, which is not locked on the PCB. See [cad/README.md](../cad/README.md). |
+| `J1, J2, J3` | 3-pin sled / 2-pin RIC / 6-pin SWD | Spring contacts, micro RIC header, 1.27 mm pogo | SMD | 3 | PCB uses custom pad footprints. CAD on `main` uses a J1 Option B side-entry wiping pocket. Catalog Mill-Max 854 housings were rejected on stack-up. The PCB `J1` pads are still at `(104.8, 109.5)`, so the CAD pocket and the current board do not yet share coordinates. See [cad/README.md](../cad/README.md). |
 
 ---
 

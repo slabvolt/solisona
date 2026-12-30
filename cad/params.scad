@@ -55,15 +55,20 @@ screw_head_d   = 2.6 + tol;      // Counterbore diameter on +X face
 screw_head_h   = 1.1;            // Counterbore depth
 screw_pilot_d  = 1.15;           // Self-tapping / M1.4 thread-forming pilot in inner shell
 
-/* [Internal PCB Alignment Pins — H1 / H2 (M1.2, 1.35 mm NPTH, 21.30 mm pitch)] */
-// Matches KiCad H1 (101.35, 109.65) and H2 (122.65, 109.65) along the 24.0 mm PCB axis
+/* [Internal PCB Alignment Pins — H1 / H2 (M1.2, 1.35 mm NPTH)]
+   KiCad → CAD (Right ear): CAD_Z = 1.6 + (KiCad_X − 100); CAD_Y = KiCad_Y − 105.7
+   H1 stays at KiCad (101.35, 109.65) → CAD (Y=+3.95, Z=+2.95)
+   H2 moved to KiCad (119.20, 101.60) → CAD (Y=−4.10, Z=+20.80)
+   Diagonal pitch = 19.58 mm, clear of the RIC socket, LED bore, and AE1 RF keepout. */
 pcb_mount_pos = [
   [ 0,  3.95,  2.95],  // H1 lower PCB locating pin (round primary datum)
-  [ 0,  3.95, 24.25]   // H2 upper PCB locating pin (21.30 mm above H1)
+  [ 0, -4.10, 20.80]   // H2 diamond pin, relocated off the RIC cut
 ];
 pcb_pin_d      = 1.20;           // H1 locating pin OD for 1.35 mm NPTH holes (0.15 mm clearance)
-pcb_pin_h2_along = 0.90;         // H2 diamond/obround width along H1–H2 (Z); Y remains Ø1.20
-                                 // Relieves 21.30 mm pitch shrink/print error; PCB holes stay round 1.35 mm NPTH
+pcb_pin_h2_along = 0.90;         // H2 diamond width along the H1–H2 vector; 1.20 mm across
+pcb_h2_dy      = pcb_mount_pos[1][1] - pcb_mount_pos[0][1];
+pcb_h2_dz      = pcb_mount_pos[1][2] - pcb_mount_pos[0][2];
+pcb_h2_ang     = atan2(pcb_h2_dy, pcb_h2_dz); // rotate diamond relief onto H1–H2
 
 /* [Dual End-Fire MEMS Mic Ports — IM73A135V01] */
 // Exact 11.00 mm center-to-center spacing along upper-rear spine (52 deg);
@@ -108,28 +113,29 @@ dock_w_wide    = 5.6;            // Flared dovetail top width inside shell
 dock_key_x     = 1.3;            // Asymmetric X keyway rib (prevents reverse insertion)
 dock_key_w     = 0.9;
 dock_key_h     = 0.8;
-pogo_pitch     = 1.27;           // 3 pins at Y = -1.27, 0, +1.27 (matches PCB J1 P1.27mm)
-pogo_bore_d    = 0.90;           // Legacy discrete-bore diameter; replaced by j1_slot_* below
+pogo_pitch     = 1.27;           // 3 contacts at Y = +1.27, 0, −1.27 (Hearing J1 Option B)
+pogo_bore_d    = 0.90;           // Legacy discrete-bore diameter; unused after Option B pocket
 latch_y        = -5.2;           // Rear snap-latch detent position
 
-/* [J1 pre-moulded spring-pin header — Mill-Max 854-22-003-30-004101]
-   Assumed MPN (not locked by hardware; PCB side is Solisona_Sled_3Pin_SMD_P1.27mm
-   target pads: VBAT_IN/VBUS, SLED_ID, GND). Datasheet (Mill-Max, 2024-01-09 / 2026-12-29):
-     3 positions, 1.27 mm pitch, SMT vertical, rounded plunger
-     Housing L = (3 × 1.27) + 0.38 = 4.19 mm, W = 2.21 mm, insulator H = 2.49 mm
-     Initial / above-board height = 4.216 mm, full stroke = 1.016 mm, mid-stroke = 0.508 mm
-     Mid-stroke working height ≈ 3.71 mm; plunger Ø 0.49 mm
-   Slot is a single rectangle so the 0.37 mm inter-bore web is eliminated.
-   Nylon insulator is the moisture barrier; 0.15 mm/side SLA clearance. */
-j1_hdr_mpn       = "854-22-003-30-004101";
-j1_hdr_len       = 4.19;         // Housing length along pin row (Y)
-j1_hdr_wid       = 2.21;         // Housing width (X)
-j1_hdr_ins_h     = 2.49;         // Insulator height
-j1_hdr_free_h    = 4.216;        // Free / initial height
-j1_hdr_stroke    = 1.016;        // Full stroke
-j1_slot_clr      = 0.15;         // Per-side fit clearance (SLA)
-j1_slot_len      = j1_hdr_len + 2 * j1_slot_clr; // 4.49 mm along Y
-j1_slot_wid      = j1_hdr_wid + 2 * j1_slot_clr; // 2.51 mm along X
+/* [J1 Option B — side-entry wiping contacts onto B.Cu ENIG pads]
+   Hearing pad lock: KiCad J1 (100.95, 105.70) rotated 90°
+     → Right-ear CAD Y = +1.27, 0.00, −1.27 mm, Z = 2.55 mm, contact plane = B.Cu.
+   Evaluated catalog side-entry headers (Mill-Max drawings PR661 / 854 RA & HSMT):
+     854-22-003-40-001101  HSMT, 3-pin, 1.27 mm, housing 4.04 mm along plunger,
+                           plunger projection 1.91 mm, mid-stroke 0.70 mm, max stroke 1.40 mm
+     854-22-003-20-001101  right-angle TH, same plunger geometry
+   Mid-stroke stack from B.Cu: 1.21 mm remaining plunger + 4.04 mm housing = 5.25 mm.
+   Measured B.Cu-to-inner-wall gap at Z=2.55 is 3.53 mm. The catalog housing cannot
+   reach mid-stroke without breaking the 1.6 mm +X keepout or the 0.60 mm skin.
+   Option B therefore uses a printable side-entry wiping-spring pocket on the same
+   pad coordinates, 1.27 mm pitch, 0.40 mm nominal preload, ≥0.80 mm pocket walls. */
+j1_pad_z         = 2.55;         // B.Cu pad centre height
+j1_wipe_len      = 4.49;         // Pocket length along Y (3 × 1.27 + end lands)
+j1_wipe_h        = 2.40;         // Pocket height along Z
+j1_wipe_depth    = 1.80;         // Pocket depth along −X from B.Cu; keeps ≥0.80 mm skin
+j1_wipe_preload  = 0.40;         // Nominal finger preload against B.Cu
+j1_wipe_wall     = 0.80;         // Minimum printed wall around the pocket
+j1_bcu_x         = pcb_x_center - pcb_thk/2; // −0.60 mm B.Cu plane
 
 /* [Battery Cell Real-World Dimensions] */
 // 1. Size 13 Zinc-Air (PR48)
@@ -174,8 +180,9 @@ module apply_side(s = side) {
 }
 
 /* [Helper: H1 round pin / H2 diamond pin]
-   Pin axis is local +Z; callers rotate into +X as before.
-   After rotate([0,-90,0]), local +X maps to world +Z (H1–H2 axis). */
+   Pin axis is local +Z; callers rotate into +X.
+   After rotate([0,-90,0]), local +X maps to world +Z.
+   H2 is then rotated about X by pcb_h2_ang so the 0.90 mm relief follows H1–H2. */
 module pcb_locating_pin(h2 = false, h = 1) {
   if (!h2) {
     cylinder(d = pcb_pin_d, h = h);
@@ -188,11 +195,31 @@ module pcb_locating_pin(h2 = false, h = 1) {
   }
 }
 
-/* [Helper: J1 rectangular header slot]
-   Replaces three Ø0.90 mm bores. Long axis follows the 1.27 mm pin row (Y). */
-module j1_header_slot(h = 4.0, z_center = 0) {
-  translate([pcb_x_center, 0, z_center])
-    cube([j1_slot_wid, j1_slot_len, h], center = true);
+module pcb_pin_placed(h2 = false, h = 1) {
+  mp = h2 ? pcb_mount_pos[1] : pcb_mount_pos[0];
+  translate([pcb_x_center + pcb_thk/2 + 0.35, mp[1], mp[2]])
+    rotate([h2 ? pcb_h2_ang : 0, 0, 0])
+      rotate([0, -90, 0])
+        pcb_locating_pin(h2 = h2, h = h);
+}
+
+/* [Helper: J1 Option B side-entry wiping pocket]
+   Opens toward +X / B.Cu. Used in the sled dock and as a shell clearance window. */
+module j1_wipe_pocket(depth = j1_wipe_depth, extra = 0) {
+  translate([j1_bcu_x - depth/2, 0, j1_pad_z])
+    cube([depth + extra, j1_wipe_len + 2*extra, j1_wipe_h + 2*extra], center = true);
+}
+
+module j1_wipe_window() {
+  // Shell clearance for the sled contact tower, 0.15 mm per side
+  translate([j1_bcu_x - j1_wipe_depth/2 - 0.40, 0, j1_pad_z])
+    cube([j1_wipe_depth + 1.10, j1_wipe_len + 1.90, j1_wipe_h + 1.90], center = true);
+}
+
+module sled_j1_contact_tower() {
+  // Raises a -X land so the wiping pocket can sit at the B.Cu pad height
+  translate([j1_bcu_x - j1_wipe_depth/2 - 0.40, 0, j1_pad_z])
+    cube([j1_wipe_depth + 0.80, j1_wipe_len + 1.60, j1_wipe_h + 1.60], center = true);
 }
 
 /* [Helper: Solisona Concentric 64-deg Cardioid Resonance Mark (128x128 SVG scaled to size_mm)] */

@@ -36,14 +36,14 @@ All parts are parameterized in [`params.scad`](params.scad) in millimeters (mm) 
 ### Ergonomic & Structural Specs
 - **Skin-facing inner contour (`-X`):** Smooth spherical quarter-fillet (`R = 2.10 mm`) across the entire medial perimeter — zero sharp edges touching the pinna or mastoid.
 - **Outer industrial face (`+X`):** Crisp flat anodized-style facet framed by a `0.65 mm` 45° bevel chamfer, recessed Solisona concentric 64° cardioid resonance mark (`5.4 mm` OD × `0.35 mm` deep, exact geometry from `brand/svg/solisona-mark-dark.svg`), recessed `R`/`L` side indicator, and 2 recessed M1.4 Torx screw counterbores.
-- **Internal PCB cavity:** Sized for the `24.0 × 11.0 × 0.8 mm` rigid 6-layer HDI PCB plus `1.6 mm` top (`+X`) and `1.0 mm` bottom (`-X`) component keepout clearances, internal alignment rails, two M1.4 shell-closure screw bosses (`18.40 mm` apart at `(Y=3.4, Z=4.4)` and `(Y=3.0, Z=22.8)`), and KiCad `H1`/`H2` (`1.35 mm` NPTH, `21.30 mm` pitch). `H1` is a round `Ø1.20 mm` primary datum pin; `H2` is a diamond/obround pin (`1.20 mm` across Y, `0.90 mm` along the H1–H2 Z axis) so SLA pitch error cannot bind two round holes.
+- **Internal PCB cavity:** Sized for the `24.0 × 11.0 × 0.8 mm` rigid 6-layer HDI PCB plus `1.6 mm` top (`+X`) and `1.0 mm` bottom (`-X`) component keepout clearances, internal alignment rails, two M1.4 shell-closure screw bosses (`18.40 mm` apart at `(Y=3.4, Z=4.4)` and `(Y=3.0, Z=22.8)`), and KiCad `H1`/`H2` (`1.35 mm` NPTH). `H1` stays at KiCad `(101.35, 109.65)` → CAD `(Y=+3.95, Z=+2.95)` as a round `Ø1.20 mm` datum. `H2` moves to KiCad `(119.20, 101.60)` → CAD `(Y=−4.10, Z=+20.80)`, a `19.58 mm` diagonal pitch, as a diamond pin (`1.20 × 0.90 mm`) relieved along the H1–H2 vector. Screw bosses and PCB ledges are relieved so the board seats with positive clearance.
 - **Wall thickness:** `1.15 mm` minimum structural wall (`1.4–2.1 mm` nominal across outer/inner faces).
 - **Acoustic & hardware openings:**
   - **Dual end-fire MEMS mic ports (`MK1`, `MK2` — `IM73A135V01`):** Exact `11.00 mm` center-to-center spacing along the upper-rear spine (`52°`); `Ø1.2 mm` acoustic bores with `Ø2.6 × 0.55 mm` recessed hydrophobic wax-guard / mesh seats, coupled via internal acoustic channels to `MK1`/`MK2` mounted on the PCB `B.Cu` (`-X`) side.
   - **Tactile multi-function rocker (`SW1` — Omron `B3U-1000P`):** Rear-spine captive accent button with 3 tactile grip micro-ridges for blind thumb location.
   - **Status LED light-pipe (`D1` / `Q2`):** `Ø1.0 mm` pinhole with `Ø1.6 mm` chamfered bezel on the upper-rear spine.
   - **Detachable RIC exit (`J2` — Knowles `RAB-32257-000`):** Upper-front nose socket angled `-32°` over the pinna with keyed `3.0 × 3.8 mm` boot relief.
-  - **Modular bottom dock (`J1` — `VBAT_IN/VBUS`, `SLED_ID`, `GND`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and a single rectangular slot (`4.49 × 2.51 mm`) for a pre-moulded Mill-Max `854-22-003-30-004101` 3-pin `1.27 mm` SMT spring-pin header. Housing envelope used for the slot: `4.19 × 2.21 × 2.49 mm` insulator, `4.216 mm` initial height, `1.016 mm` stroke. PCB mate remains the `Solisona_Sled_3Pin_SMD_P1.27mm` target pads. The MPN is a CAD assumption for Hearing/hardware to confirm; it is not locked on the PCB branch.
+  - **Modular bottom dock (`J1` — `VBAT_IN/VBUS`, `SLED_ID`, `GND`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and an Option B side-entry wiping-spring pocket. Hearing locked the PCB pads at KiCad `(100.95, 105.70)` rotated 90° → CAD `Y=+1.27/0/−1.27 mm`, `Z=2.55 mm` on `B.Cu`. Catalog side-entry headers Mill-Max `854-22-003-40-001101` (HSMT) and `854-22-003-20-001101` (right-angle TH) were checked against the datasheet: housing `4.04 mm` along the plunger, plunger projection `1.91 mm`, mid-stroke `0.70 mm`, so mid-stroke needs `5.25 mm` behind `B.Cu`. The measured `B.Cu`-to-wall gap is `3.53 mm`, so those housings cannot reach working compression without breaking the `1.6 mm` +X keepout or `0.60 mm` skin. The printed dock therefore uses a side-entry wiping pocket (`4.49 × 2.40 × 1.80 mm`, `0.40 mm` preload, `≥0.80 mm` walls) on the locked pad coordinates.
 
 ---
 
@@ -66,7 +66,7 @@ Select the tolerance preset in `params.scad` before exporting:
 | Item | Specification | Qty | Purpose |
 | --- | --- | :---: | --- |
 | Micro-screws | **M1.4 × 5 mm** Torx T4 pan/cheese head (black-oxide or stainless) | 2 (+1 for Li-ion sled) | Glue-free split-shell & Li-ion cap closure |
-| J1 spring header | Mill-Max `854-22-003-30-004101` (3-pin, `1.27 mm` pitch, SMT, `4.216 mm` initial height, `1.016 mm` stroke) | 1 | Modular dock `VBAT_IN/VBUS`, `SLED_ID`, `GND` — confirm MPN vs sled stack-up |
+| J1 wiping contacts | 3× gold wiping springs, `1.27 mm` pitch, side-entry onto `B.Cu` pads at `Z=2.55 mm` | 1 set | Modular dock `VBAT_IN/VBUS`, `SLED_ID`, `GND`. Catalog `854-22-003-40-001101` / `-20-001101` do not fit the `3.53 mm` B.Cu-to-wall gap. |
 | Battery door hinge pin | `Ø1.1–1.2 mm × 7.5 mm` stainless dowel pin (or 1.15 mm brass rod) | 1 (per Zinc-Air sled) | Size 13 / Size 675 swing-out door pivot |
 | Acoustic mesh | `Ø2.5 mm` hydrophobic ePTFE acoustic mesh / wax guard (Saati Acoustex / Gore) | 2 | Recessed `MK1` / `MK2` mic port protection |
 | Light-pipe | `Ø1.0 mm × 3.0 mm` clear PMMA / acrylic optical rod | 1 | `D1` status LED pin-dot indicator |
@@ -90,16 +90,16 @@ All 11 exported STLs were compiled with **OpenSCAD 2026.01.02 (Manifold backend)
 
 | STL File | Watertight | Bodies | Facets | Volume (mm³) | Bounding Box (X × Y × Z mm) |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| `solisona_shell_outer_R.stl` | Pass | 1 | 4,100 | 731.2 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_inner_R.stl` | Pass | 1 | 3,518 | 789.2 | `4.83 × 13.45 × 26.98` |
-| `solisona_shell_outer_L.stl` | Pass | 1 | 3,884 | 731.7 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_inner_L.stl` | Pass | 1 | 3,518 | 789.2 | `4.83 × 13.45 × 26.98` |
+| `solisona_shell_outer_R.stl` | Pass | 1 | 3,620 | 714.2 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_inner_R.stl` | Pass | 1 | 3,170 | 723.4 | `4.83 × 13.45 × 26.98` |
+| `solisona_shell_outer_L.stl` | Pass | 1 | 3,404 | 714.7 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_inner_L.stl` | Pass | 1 | 3,170 | 723.4 | `4.83 × 13.45 × 26.98` |
 | `solisona_rocker_button.stl` | Pass | 1 | 664 | 100.6 | `4.40 × 4.73 × 8.20` |
-| `sled_zinc_air_13_body.stl` | Pass | 1 | 1,104 | 303.0 | `8.33 × 11.40 × 12.36` |
+| `sled_zinc_air_13_body.stl` | Pass | 1 | 1,120 | 348.1 | `8.33 × 11.40 × 13.95` |
 | `sled_zinc_air_13_door.stl` | Pass | 1 | 1,562 | 150.5 | `6.45 × 9.68 × 8.95` |
-| `sled_zinc_air_675_body.stl` | Pass | 1 | 1,178 | 406.9 | `8.33 × 14.01 × 16.20` |
+| `sled_zinc_air_675_body.stl` | Pass | 1 | 1,194 | 452.0 | `8.33 × 14.01 × 17.79` |
 | `sled_zinc_air_675_door.stl` | Pass | 1 | 1,762 | 242.3 | `6.45 × 12.45 × 12.45` |
-| `sled_liion_120mah_body.stl` | Pass | 1 | 1,552 | 652.7 | `8.33 × 12.90 × 23.36` |
+| `sled_liion_120mah_body.stl` | Pass | 1 | 1,568 | 707.4 | `8.33 × 12.90 × 24.95` |
 | `sled_liion_120mah_cap.stl` | Pass | 1 | 944 | 522.2 | `2.25 × 12.90 × 19.90` |
 
 
@@ -149,9 +149,9 @@ Regenerate these two renders with `cad run cad/render_revA3_dock.py` (Cycles, 48
 - **No rocker:** the `SW1` rocker pocket and captive button are removed, leaving a continuous rear spine. Tap gestures are handled by the PCB IMU.
 - **Gasket channel:** a `0.60 × 0.25 mm` peripheral channel is cut into the floor of the outer-half alignment groove, centred on the inner-half tongue. It takes a `0.70 mm` silicone cord.
 - **Compression relief:** the inner tongue is shortened by `0.15 mm` (tip at `X = 0.55`, clear of the `Ø1.0 mm` LED bore tangent at `X = 0.50`). Pocket height is `lip_groove_d 0.79 + gasket_d 0.25 − 0.55 = 0.49 mm`, so the `2× M1.4` Torx screws compress the cord by `0.21 mm` (30%). The previous `gasket_d = 0.50 mm` left a `0.74 mm` pocket and a `0.04 mm` leak gap.
-- **J1 / H2 DFM:** discrete `Ø0.90 mm` pogo bores are replaced by the `4.49 × 2.51 mm` Mill-Max header slot; `H2` is a diamond pin. Hearing/hardware should confirm the header MPN, mid-stroke working height (`≈ 3.71 mm`), and that KiCad `J1` pad placement mates with this dock.
-- **Hearing review items:** this is a hearing-aid enclosure change (sweat seal + dock contacts). Confirm (1) the `0.70 mm` silicone cord and 30% compression on a printed seam, (2) Mill-Max `854-22-003-30-004101` vs the sled stack-up, (3) KiCad `J1` currently sits at board `(104.8, 109.5)` on `B.Cu`, which maps to CAD `Y ≈ 3.8`, `Z ≈ 6.4`, while the CAD dock contacts remain at the PCB bottom edge, and (4) the `H2` pin is clipped by the RIC socket cut before it reaches the PCB hole — a pre-existing conflict that still needs a coordinated hardware/CAD fix.
-- **Unchanged interfaces:** `24.0 × 11.0 × 0.8 mm` PCB cavity, `21.30 mm` `H1`/`H2` pitch, `1.27 mm` 3-pin bottom dock compatible with all 3 battery sleds, `11.00 mm` end-fire mic ports with `Ø2.6 × 0.55 mm` recessed ePTFE seats, `2× M1.4` Torx screws, and the recessed concentric 64° cardioid mark with `L`/`R` indicator.
+- **J1 Option B:** side-entry wiping pocket onto Hearing’s `B.Cu` pads at CAD `Y=+1.27/0/−1.27`, `Z=2.55`. Catalog 854 right-angle/HSMT housings were rejected on stack-up; see the dock note above.
+- **H2 relocated:** diamond pin at CAD `(Y=−4.10, Z=+20.80)`, clear of the RIC socket, so the pin can enter the PCB hole.
+- **Unchanged interfaces:** `24.0 × 11.0 × 0.8 mm` PCB cavity, `1.27 mm` 3-pin bottom dock compatible with all 3 battery sleds, `11.00 mm` end-fire mic ports with `Ø2.6 × 0.55 mm` recessed ePTFE seats, `2× M1.4` Torx screws, and the recessed concentric 64° cardioid mark with `L`/`R` indicator.
 - `part` options: `assembly`, `outer`, `inner`, `gasket` (reference cord, not printed), `pcb`.
 
 ### Dry-and-Charge Dock (`dry_charge_dock.scad`)
@@ -170,10 +170,10 @@ Print notes: base open side up (electronics bay opens downward), lid outer face 
 
 | STL File | Watertight | Bodies | Facets | Volume (mm³) | Bounding Box (X × Y × Z mm) |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| `solisona_shell_sealed_revA3_outer_R.stl` | Pass | 1 | 4,352 | 741.5 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_sealed_revA3_inner_R.stl` | Pass | 1 | 3,430 | 817.0 | `4.68 × 13.45 × 26.98` |
-| `solisona_shell_sealed_revA3_outer_L.stl` | Pass | 1 | 4,136 | 742.1 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_sealed_revA3_inner_L.stl` | Pass | 1 | 3,430 | 817.0 | `4.68 × 13.45 × 26.98` |
+| `solisona_shell_sealed_revA3_outer_R.stl` | Pass | 1 | 3,752 | 724.6 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_sealed_revA3_inner_R.stl` | Pass | 1 | 3,068 | 746.8 | `4.68 × 13.45 × 26.98` |
+| `solisona_shell_sealed_revA3_outer_L.stl` | Pass | 1 | 3,536 | 725.2 | `4.20 × 13.45 × 26.99` |
+| `solisona_shell_sealed_revA3_inner_L.stl` | Pass | 1 | 3,068 | 746.8 | `4.68 × 13.45 × 26.98` |
 | `dry_dock_base.stl` | Pass | 1 | 4,750 | 38,405.5 | `88.00 × 58.00 × 27.60` |
 | `dry_dock_lid.stl` | Pass | 1 | 2,698 | 19,515.2 | `88.00 × 58.00 × 9.20` |
 | `dry_dock_silica_cartridge.stl` | Pass | 1 | 852 | 2,835.3 | `24.00 × 36.00 × 13.60` |

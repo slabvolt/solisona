@@ -36,14 +36,12 @@ module hardware_screws(s = side, dx = 0) {
 
 module hardware_pogo_pins(s = side, dz = 0) {
   apply_side(s) {
-    // Mill-Max 854-22-003-30-004101 reference envelope (not a printed part)
-    color([0.08, 0.08, 0.09])
-      translate([pcb_x_center, 0, dock_rail_h - j1_hdr_ins_h/2 + dz])
-        cube([j1_hdr_wid, j1_hdr_len, j1_hdr_ins_h], center = true);
+    // Option B wiping fingers, reference only, pressing +X onto B.Cu pads
     color(col_gold)
     for (i = [-1, 0, 1]) {
-      translate([pcb_x_center, i * pogo_pitch, dock_rail_h + 0.4 + dz])
-        cylinder(d = 0.49, h = j1_hdr_free_h - j1_hdr_ins_h, center = true);
+      translate([j1_bcu_x - 1.1, i * pogo_pitch, j1_pad_z + dz])
+        rotate([0, 90, 0])
+          cylinder(d = 0.45, h = 1.1 + j1_wipe_preload, center = true);
     }
   }
 }

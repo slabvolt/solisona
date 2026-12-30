@@ -58,10 +58,12 @@ screw_pilot_d  = 1.15;           // Self-tapping / M1.4 thread-forming pilot in 
 /* [Internal PCB Alignment Pins — H1 / H2 (M1.2, 1.35 mm NPTH, 21.30 mm pitch)] */
 // Matches KiCad H1 (101.35, 109.65) and H2 (122.65, 109.65) along the 24.0 mm PCB axis
 pcb_mount_pos = [
-  [ 0,  3.95,  2.95],  // H1 lower PCB locating pin
+  [ 0,  3.95,  2.95],  // H1 lower PCB locating pin (round primary datum)
   [ 0,  3.95, 24.25]   // H2 upper PCB locating pin (21.30 mm above H1)
 ];
-pcb_pin_d      = 1.20;           // Locating pin OD for 1.35 mm NPTH holes (0.15 mm clearance)
+pcb_pin_d      = 1.20;           // H1 locating pin OD for 1.35 mm NPTH holes (0.15 mm clearance)
+pcb_pin_h2_along = 0.90;         // H2 diamond/obround width along H1–H2 (Z); Y remains Ø1.20
+                                 // Relieves 21.30 mm pitch shrink/print error; PCB holes stay round 1.35 mm NPTH
 
 /* [Dual End-Fire MEMS Mic Ports — IM73A135V01] */
 // Exact 11.00 mm center-to-center spacing along upper-rear spine (52 deg);
@@ -107,8 +109,27 @@ dock_key_x     = 1.3;            // Asymmetric X keyway rib (prevents reverse in
 dock_key_w     = 0.9;
 dock_key_h     = 0.8;
 pogo_pitch     = 1.27;           // 3 pins at Y = -1.27, 0, +1.27 (matches PCB J1 P1.27mm)
-pogo_bore_d    = 0.90;           // Ø0.81mm 1.27mm-pitch spring pogo pin bore (0.37mm wall)
+pogo_bore_d    = 0.90;           // Legacy discrete-bore diameter; replaced by j1_slot_* below
 latch_y        = -5.2;           // Rear snap-latch detent position
+
+/* [J1 pre-moulded spring-pin header — Mill-Max 854-22-003-30-004101]
+   Assumed MPN (not locked by hardware; PCB side is Solisona_Sled_3Pin_SMD_P1.27mm
+   target pads: VBAT_IN/VBUS, SLED_ID, GND). Datasheet (Mill-Max, 2024-01-09 / 2026-12-29):
+     3 positions, 1.27 mm pitch, SMT vertical, rounded plunger
+     Housing L = (3 × 1.27) + 0.38 = 4.19 mm, W = 2.21 mm, insulator H = 2.49 mm
+     Initial / above-board height = 4.216 mm, full stroke = 1.016 mm, mid-stroke = 0.508 mm
+     Mid-stroke working height ≈ 3.71 mm; plunger Ø 0.49 mm
+   Slot is a single rectangle so the 0.37 mm inter-bore web is eliminated.
+   Nylon insulator is the moisture barrier; 0.15 mm/side SLA clearance. */
+j1_hdr_mpn       = "854-22-003-30-004101";
+j1_hdr_len       = 4.19;         // Housing length along pin row (Y)
+j1_hdr_wid       = 2.21;         // Housing width (X)
+j1_hdr_ins_h     = 2.49;         // Insulator height
+j1_hdr_free_h    = 4.216;        // Free / initial height
+j1_hdr_stroke    = 1.016;        // Full stroke
+j1_slot_clr      = 0.15;         // Per-side fit clearance (SLA)
+j1_slot_len      = j1_hdr_len + 2 * j1_slot_clr; // 4.49 mm along Y
+j1_slot_wid      = j1_hdr_wid + 2 * j1_slot_clr; // 2.51 mm along X
 
 /* [Battery Cell Real-World Dimensions] */
 // 1. Size 13 Zinc-Air (PR48)
@@ -150,6 +171,28 @@ col_steel         = [0.35, 0.36, 0.38]; // Black-oxide Torx M1.4
 module apply_side(s = side) {
   if (s == "L") mirror([1, 0, 0]) children();
   else children();
+}
+
+/* [Helper: H1 round pin / H2 diamond pin]
+   Pin axis is local +Z; callers rotate into +X as before.
+   After rotate([0,-90,0]), local +X maps to world +Z (H1–H2 axis). */
+module pcb_locating_pin(h2 = false, h = 1) {
+  if (!h2) {
+    cylinder(d = pcb_pin_d, h = h);
+  } else {
+    intersection() {
+      cylinder(d = pcb_pin_d, h = h);
+      translate([0, 0, h/2])
+        cube([pcb_pin_h2_along, pcb_pin_d + eps, h + eps], center = true);
+    }
+  }
+}
+
+/* [Helper: J1 rectangular header slot]
+   Replaces three Ø0.90 mm bores. Long axis follows the 1.27 mm pin row (Y). */
+module j1_header_slot(h = 4.0, z_center = 0) {
+  translate([pcb_x_center, 0, z_center])
+    cube([j1_slot_wid, j1_slot_len, h], center = true);
 }
 
 /* [Helper: Solisona Concentric 64-deg Cardioid Resonance Mark (128x128 SVG scaled to size_mm)] */

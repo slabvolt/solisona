@@ -25,11 +25,8 @@ module sled_dock_top_male() {
       translate([0, latch_y, 0.55])
         cube([2.4, 1.1, 1.1], center = true);
     }
-    // 3-pin pogo-pin spring contact bores (BATT+, GND, SLED_ID)
-    for (i = [-1, 0, 1]) {
-      translate([pcb_x_center, i * pogo_pitch, dock_rail_h / 2])
-        cylinder(d = pogo_bore_d, h = dock_rail_h + 2.5, center = true);
-    }
+    // J1 header pocket for Mill-Max 854-22-003-30-004101 (housing 4.19 x 2.21 x 2.49 mm)
+    j1_header_slot(h = dock_rail_h + 2.5, z_center = dock_rail_h / 2);
   }
 }
 
@@ -98,11 +95,8 @@ module sled_zinc_air_13_body(s = side) {
         rotate([0, 90, 0])
           cylinder(d = 1.2 + tol, h = shell_w + 2, center = true);
 
-      // 3-pin pogo wire channel through dock floor
-      for (i = [-1, 0, 1]) {
-        translate([pcb_x_center, i * pogo_pitch, 0.5])
-          cylinder(d = pogo_bore_d, h = 4.0, center = true);
-      }
+      // J1 header / wire channel through dock floor
+      j1_header_slot(h = 4.0, z_center = 0.5);
     }
   }
 }

@@ -4,12 +4,15 @@
 // derived from solisona_shell.scad (Rev A.2). Changes vs Rev A.2:
 //   * SW1 mechanical rocker cutout removed completely (continuous rear spine;
 //     tap gestures are handled by the PCB IMU).
-//   * 0.6 x 0.5 mm peripheral silicone gasket channel in the floor of the
+//   * 0.60 x 0.25 mm peripheral silicone gasket channel in the floor of the
 //     outer-half alignment groove, compressed by the inner-half tongue.
 //   * Gasket relief: inner tongue shortened by gasket_relief so the 2x M1.4
-//     Torx screws compress a ~0.7 mm silicone cord by ~0.2 mm.
+//     Torx screws compress a 0.70 mm silicone cord by 0.21 mm (30%).
+//     Pocket = lip_groove_d (0.79) + gasket_d (0.25) - tongue tip (0.55) = 0.49 mm.
+//   * J1 dock: single rectangular slot for Mill-Max 854-22-003-30-004101
+//     (see params.scad). H1 remains a round datum pin; H2 is a diamond pin.
 // All other Rev A.3 interfaces are unchanged from params.scad:
-//   24.0 x 11.0 x 0.8 mm PCB cavity, Ø1.20 mm PCB retention pins (21.30 mm),
+//   24.0 x 11.0 x 0.8 mm PCB cavity, 21.30 mm H1/H2 pitch,
 //   1.27 mm 3-pin pogo bottom dock, 11.00 mm end-fire mic ports with
 //   Ø2.6 mm recessed ePTFE seats, concentric 64-deg cardioid mark.
 // ============================================================================
@@ -17,12 +20,14 @@
 include <params.scad>
 
 /* [Rev A.3 Sealed Seam Gasket] */
-gasket_w       = 0.60;  // Channel width (mm), centred on the alignment tongue
-gasket_d       = 0.50;  // Channel depth (mm) below the alignment-groove floor
+gasket_w       = 0.60;  // Channel width (mm), centred on the 0.60 mm alignment tongue
+gasket_d       = 0.25;  // Channel depth (mm) below the alignment-groove floor (was 0.50; 0.50 left a 0.74 mm pocket / 0% seal)
 gasket_relief  = 0.15;  // Tongue shortening (mm) leaving compression gap for the cord (tip at X = 0.55, clear of the LED bore tangent at X = 0.50)
 gasket_cord    = 0.70;  // Nominal silicone cord diameter / height (mm)
 lip_tongue_h   = 0.70;  // Rev A.2 alignment tongue protrusion (mm)
 lip_groove_d   = 0.70 + tol * 0.6; // Rev A.2 alignment groove depth (mm)
+// Nominal pocket = lip_groove_d + gasket_d - (lip_tongue_h - gasket_relief) = 0.49 mm
+// Nominal compression = 0.70 - 0.49 = 0.21 mm (30%). Channel floor X = 1.04 mm.
 
 /* [Render Target] */
 part = "assembly"; // ["assembly", "outer", "inner", "gasket", "pcb"]
@@ -149,11 +154,9 @@ module functional_cutouts() {
   translate([0, latch_y, 0.65])
     cube([2.8 + tol, 1.6, 1.3], center = true);
 
-  // 3-pin pogo-pin bores (BATT+, GND, SLED_ID) reaching PCB bottom pads
-  for (i = [-1, 0, 1]) {
-    translate([pcb_x_center, i * pogo_pitch, dock_rail_h])
-      cylinder(d = pogo_bore_d, h = 4.0, center = true);
-  }
+  // J1 rectangular slot for Mill-Max 854-22-003-30-004101 (BATT+, SLED_ID, GND)
+  // Replaces three Ø0.90 mm bores (0.37 mm web). Slot 4.49 x 2.51 mm, see params.scad.
+  j1_header_slot(h = 4.0, z_center = dock_rail_h);
 }
 
 // ----------------------------------------------------------------------------
@@ -173,12 +176,14 @@ module internal_bosses_and_rails() {
     translate([pcb_x_center - pcb_thk/2 - 0.7,  4.8, z_rail])
       cube([1.4, 1.4, 3.0], center = true);
   }
-  // Dedicated Ø1.20 mm PCB alignment/retention pins matching KiCad H1/H2 (21.30 mm pitch)
-  for (mp = pcb_mount_pos) {
-    translate([pcb_x_center + pcb_thk/2 + 0.35, mp[1], mp[2]])
-      rotate([0, -90, 0])
-        cylinder(d = pcb_pin_d, h = shell_w/2 - 0.6);
-  }
+  // H1 round datum pin + H2 diamond pin matching KiCad H1/H2 (21.30 mm pitch)
+  // H2 is relieved along Z so SLA pitch error cannot bind the two round holes.
+  translate([pcb_x_center + pcb_thk/2 + 0.35, pcb_mount_pos[0][1], pcb_mount_pos[0][2]])
+    rotate([0, -90, 0])
+      pcb_locating_pin(h2 = false, h = shell_w/2 - 0.6);
+  translate([pcb_x_center + pcb_thk/2 + 0.35, pcb_mount_pos[1][1], pcb_mount_pos[1][2]])
+    rotate([0, -90, 0])
+      pcb_locating_pin(h2 = true, h = shell_w/2 - 0.6);
 }
 
 // ----------------------------------------------------------------------------
@@ -227,7 +232,7 @@ module alignment_lip(clearance = 0, height = -1) {
 }
 
 // ----------------------------------------------------------------------------
-// Rev A.3 Peripheral Silicone Gasket Channel (0.60 x 0.50 mm)
+// Rev A.3 Peripheral Silicone Gasket Channel (0.60 x 0.25 mm)
 // Cut into the floor of the outer-half alignment groove, centred on the
 // inner-half tongue (profile inset 0.45 .. 1.05 mm), so the tongue presses
 // the cord when the two M1.4 Torx screws clamp the halves together.
@@ -244,7 +249,8 @@ module gasket_channel_cutter() {
 
 // Reference silicone cord (visualisation only, not a printed part)
 module gasket_cord_reference() {
-  translate([lip_groove_d - gasket_d, 0, 0])
+  // Seat the uncompressed 0.70 mm cord on the channel floor (X = lip_groove_d + gasket_d)
+  translate([lip_groove_d + gasket_d - gasket_cord, 0, 0])
     rotate([90, 0, 90])
       linear_extrude(height = gasket_cord)
         difference() {

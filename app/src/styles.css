@@ -392,3 +392,87 @@ dl.specs dd { margin: 0; font-family: var(--sol-font-mono); font-size: 12.5px; w
 
 .safemute.is-boot { background: var(--sol-bg-canvas); color: var(--ink); }
 .safemute.is-boot .glyph span { width: 0; height: 0; background: transparent; border-left: 18px solid currentColor; border-top: 11px solid transparent; border-bottom: 11px solid transparent; margin-left: 4px; }
+
+/* Audiogram PTA-4 / WHO summary & asymmetry clinical notice */
+.pta-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.pta-card {
+  border: 1px solid var(--line);
+  background: var(--sol-bg-surface);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pta-card .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.pta-card .v { font-family: var(--sol-font-mono); font-size: 13px; color: var(--ink); }
+.pta-card.left { border-left: 3px solid var(--left); }
+.pta-card.right { border-left: 3px solid var(--right); }
+.asymmetry-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--hi);
+  background: color-mix(in srgb, var(--hi) 10%, transparent);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+/* NAL-NL2 prescriptive options & Gain-curve chart */
+.nal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.nal-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nal-field .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.gain-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.gain-meta strong { color: var(--ink); font-weight: 600; }
+.legend i.g50 { border-top: 2.5px solid var(--sol-accent-bright); }
+.legend i.g65 { border-top: 2.5px solid var(--sol-accent); }
+.legend i.g80 { border-top: 2.5px solid var(--sol-warning); }
+
+/* Web Audio headphone preview */
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.control-row { display: flex; flex-direction: column; gap: 6px; }
+.control-row .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.preview-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--sol-bg-surface);
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.pm-row { display: grid; grid-template-columns: 32px 1fr 64px; gap: 8px; align-items: center; }
+.pm-row span:last-child { text-align: right; color: var(--ink); }
+.pm-bar { height: 7px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.pm-bar i { display: block; height: 100%; background: var(--sol-trace-cyan); transition: width 70ms linear; }
+.pm-bar i.out { background: var(--accent); }
+
+@media (max-width: 860px) {
+  .preview-grid { grid-template-columns: 1fr; }
+  .pta-strip { grid-template-columns: 1fr; }
+}

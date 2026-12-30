@@ -28,9 +28,9 @@
   --sol-trace-cyan: #2A8C8C;
   --sol-warning: #F5B841;
 
-  /* Audiogram ears: left = primary ink (solid, X markers), right = seafoam accent (dashed, O markers) */
-  --sol-ear-left: #EEF4F5;
-  --sol-ear-right: #4FD1C5;
+  /* Audiogram ears (ANSI clinical standard): left = blue X (solid), right = red O (dashed) */
+  --sol-ear-left: #5CA9F8;
+  --sol-ear-right: #F06464;
 
   /* Typography */
   --sol-font-display: 'Jost', system-ui, -apple-system, sans-serif;
@@ -68,8 +68,8 @@
   --sol-trace-cyan: #2D827F;
   --sol-warning: #945B00;
 
-  --sol-ear-left: #0E1619;
-  --sol-ear-right: #0E7470;
+  --sol-ear-left: #1D63B8;
+  --sol-ear-right: #C93030;
 }
 
 /* Legacy component aliases */

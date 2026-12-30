@@ -5,8 +5,8 @@ import { PROFILE_FLOAT_KEYS, pyJsonDumps } from "./pyjson";
  * file (sim/dsp/presets/*.json) and a bare fitting file (sim/dsp/output/fitting.json)
  * are also accepted on import.
  */
-import { audiogramToJson, parseAudiogramObject, AudiogramFormatError, type Audiogram } from "./audiogram";
-import { fitAudiogram, parseFitting, type Fitting } from "./fitting";
+import { audiogramToJson, parseAudiogramCsv, parseAudiogramObject, AudiogramFormatError, type Audiogram } from "./audiogram";
+import { DEFAULT_NAL_NL2_OPTIONS, fitAudiogram, parseFitting, type Fitting, type NalNl2Options } from "./fitting";
 import { checkMpo, DEFAULT_MPO_DB_SPL } from "./mpo";
 
 export const PROFILE_SCHEMA = "solisona.profile";
@@ -83,6 +83,7 @@ export interface Profile {
   calibration: { left: CalibrationRecord; right: CalibrationRecord };
   stream_blend: StreamBlendProfile;
   comfort: ComfortProfile;
+  fitting_options?: NalNl2Options;
   extra?: Record<string, unknown>;
 }
 
@@ -141,6 +142,7 @@ export function createProfile(audiogram: Audiogram, name = "daily"): Profile {
     calibration: { left: emptyCalibration(), right: emptyCalibration() },
     stream_blend: { ...DEFAULT_STREAM_BLEND_PROFILE },
     comfort: { ...DEFAULT_COMFORT_PROFILE },
+    fitting_options: { ...DEFAULT_NAL_NL2_OPTIONS },
   };
 }
 
@@ -228,7 +230,12 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
     if (!fObj.left || !fObj.right) notes.push("Fitting was missing, so it was recomputed from the audiogram.");
     const mpoObj = (obj.mpo ?? {}) as Record<string, unknown>;
     const calObj = (obj.calibration ?? {}) as Record<string, unknown>;
-    const known = ["schema", "schema_version", "profile_name", "created", "audiogram", "fitting", "mpo", "presets", "calibration", "stream_blend", "comfort"];
+    const known = ["schema", "schema_version", "profile_name", "created", "audiogram", "fitting", "mpo", "presets", "calibration", "stream_blend", "comfort", "fitting_options"];
+    const foRaw = (obj.fitting_options ?? {}) as Record<string, unknown>;
+    const fitting_options: NalNl2Options = {
+      bilateral: typeof foRaw.bilateral === "boolean" ? foRaw.bilateral : DEFAULT_NAL_NL2_OPTIONS.bilateral,
+      experience: foRaw.experience === "new" ? "new" : "experienced",
+    };
     const extra: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj)) if (!known.includes(k)) extra[k] = v;
     return {
@@ -246,6 +253,7 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
         calibration: { left: parseCalibration(calObj.left), right: parseCalibration(calObj.right) },
         stream_blend: parseStreamBlend(obj.stream_blend),
         comfort: parseComfort(obj.comfort),
+        fitting_options,
         extra: Object.keys(extra).length ? extra : undefined,
       },
     };
@@ -292,7 +300,38 @@ export function profileToJson(p: Profile): Record<string, unknown> {
     calibration: p.calibration,
     stream_blend: p.stream_blend ?? DEFAULT_STREAM_BLEND_PROFILE,
     comfort: p.comfort ?? DEFAULT_COMFORT_PROFILE,
+    ...(p.fitting_options ? { fitting_options: p.fitting_options } : {}),
   };
+}
+
+/** Import either a JSON profile/audiogram/fitting or a 3-column audiogram CSV. */
+export function importAudiogramOrProfileText(text: string, current?: Profile, fileName = "import"): ImportResult {
+  const trimmed = text.replace(/^\uFEFF/, "").trim();
+  const isCsv = fileName.toLowerCase().endsWith(".csv") || (!trimmed.startsWith("{") && !trimmed.startsWith("["));
+  if (isCsv) {
+    try {
+      const audiogram = parseAudiogramCsv(text, fileName);
+      const opts = current?.fitting_options ?? DEFAULT_NAL_NL2_OPTIONS;
+      const p = createProfile(audiogram, current?.profile_name ?? "daily");
+      p.fitting = fitAudiogram(audiogram, opts);
+      p.fitting_options = { ...opts };
+      if (current) {
+        p.mpo = current.mpo;
+        p.calibration = current.calibration;
+        p.presets = current.presets;
+        p.stream_blend = current.stream_blend ?? { ...DEFAULT_STREAM_BLEND_PROFILE };
+        p.comfort = current.comfort ?? { ...DEFAULT_COMFORT_PROFILE };
+      }
+      return {
+        kind: "audiogram",
+        profile: p,
+        notes: ["Imported a CSV audiogram; 8-band NAL-NL2 targets were computed from the thresholds."],
+      };
+    } catch (e) {
+      throw new ProfileFormatError(e instanceof AudiogramFormatError ? e.message : String(e));
+    }
+  }
+  return importJsonText(text, current);
 }
 
 export function serializeProfile(p: Profile): string {

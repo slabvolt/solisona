@@ -21,6 +21,26 @@ const NALR_C: Record<number, number> = {
   8000: -2.0,
 };
 
+export type ExperienceLevel = "experienced" | "new";
+
+export interface NalNl2Options {
+  /** True for bilateral fitting (binaural loudness summation, -3 dB vs unilateral). */
+  bilateral: boolean;
+  /** "experienced" gets full target gain; "new" applies frequency-shaped acclimatization offset. */
+  experience: ExperienceLevel;
+}
+
+export const DEFAULT_NAL_NL2_OPTIONS: NalNl2Options = {
+  bilateral: true,
+  experience: "experienced",
+};
+
+/** Frequency-shaped NAL-NL2 acclimatization offset (dB) for new hearing-aid users. */
+const NEW_USER_OFFSET_DB = [-1.5, -1.5, -2.0, -2.5, -3.0, -3.5, -4.0, -4.0] as const;
+
+/** Unilateral compensation relative to bilateral loudness summation (+3 dB). */
+export const UNILATERAL_GAIN_OFFSET_DB = 3.0;
+
 export const DEFAULT_ATTACK_MS = 5.0;
 export const DEFAULT_RELEASE_MS = 80.0;
 export const EXPANSION_RATIO = 2.0;
@@ -77,14 +97,22 @@ export function bandMpo(hl: number): number {
   return Math.min(110.0, Math.max(100.0, 100.0 + 0.12 * Math.max(hl - 20.0, 0.0)));
 }
 
-export function fitEar(hl: number[], ear: "left" | "right", name = "custom"): Fitting {
+export function fitEar(
+  hl: number[],
+  ear: "left" | "right",
+  name = "custom",
+  options: Partial<NalNl2Options> = {},
+): Fitting {
+  const opts: NalNl2Options = { ...DEFAULT_NAL_NL2_OPTIONS, ...options };
   const base = nalRInsertionGain(hl);
+  const unilateralBoost = opts.bilateral ? 0.0 : UNILATERAL_GAIN_OFFSET_DB;
   const bands: BandFit[] = AUDIOGRAM_FREQS.map((f, i) => {
-    const conv = Math.max(base[i] - 2.0, 0.0);
+    const expOffset = opts.experience === "new" ? NEW_USER_OFFSET_DB[i] : 0.0;
+    const conv = Math.min(45.0, Math.max(base[i] - 2.0 + unilateralBoost + expOffset, 0.0));
     const cr = compressionRatio(hl[i]);
     const slope = 1.0 - 1.0 / cr;
-    const g50 = Math.min(conv + 15.0 * slope, 45.0);
-    const g80 = Math.max(conv - 15.0 * slope, 0.0);
+    const g50 = Math.min(Math.max(conv + 15.0 * slope, 0.0), 45.0);
+    const g80 = Math.min(Math.max(conv - 15.0 * slope, 0.0), 45.0);
     return {
       centre_hz: f,
       threshold_db_hl: hl[i],
@@ -100,8 +128,8 @@ export function fitEar(hl: number[], ear: "left" | "right", name = "custom"): Fi
   return { ear, audiogram: name, method: FITTING_METHOD, bands };
 }
 
-export function fitAudiogram(a: Audiogram): { left: Fitting; right: Fitting } {
-  return { left: fitEar(a.left, "left", a.name), right: fitEar(a.right, "right", a.name) };
+export function fitAudiogram(a: Audiogram, options: Partial<NalNl2Options> = {}): { left: Fitting; right: Fitting } {
+  return { left: fitEar(a.left, "left", a.name, options), right: fitEar(a.right, "right", a.name, options) };
 }
 
 /** Static insertion gain for an input level, mirroring wdrc.gain_for_level(). */

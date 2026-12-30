@@ -20,13 +20,32 @@ import {
   type RawStreamSourceCode,
   type StreamBlendWire,
 } from "./protocol/gatt";
-import { cloneAudiogram, PRESETS, serializeAudiogram, type Audiogram } from "./dsp/audiogram";
-import { fitAudiogram, fittingToWire, type BandFit, type Fitting } from "./dsp/fitting";
+import {
+  checkInterauralAsymmetry,
+  cloneAudiogram,
+  computePta4,
+  PRESET_LABELS,
+  PRESETS,
+  serializeAudiogram,
+  serializeAudiogramCsv,
+  whoHearingGrade,
+  type Audiogram,
+} from "./dsp/audiogram";
+import {
+  DEFAULT_NAL_NL2_OPTIONS,
+  fitAudiogram,
+  fittingToWire,
+  type BandFit,
+  type ExperienceLevel,
+  type Fitting,
+  type NalNl2Options,
+} from "./dsp/fitting";
 import { appliedCeiling, checkMpo, clampMpo, confirmationsRequired, DEFAULT_MPO_DB_SPL, MAX_MPO_DB_SPL, MIN_MPO_DB_SPL } from "./dsp/mpo";
 import {
   createProfile,
   DEFAULT_COMFORT_PROFILE,
   DEFAULT_STREAM_BLEND_PROFILE,
+  importAudiogramOrProfileText,
   importJsonText,
   serializeProfile,
   type Profile,
@@ -35,6 +54,8 @@ import { downloadText, kvGet, kvSet } from "./state/storage";
 import { Dialog, fmtHz, Panel, SafeMuteButton, signed, Slider, Toggle } from "./ui/common";
 import { AudiogramChart } from "./ui/AudiogramChart";
 import { IOCurve } from "./ui/IOCurve";
+import { GainCurveChart, type GainEarMode } from "./ui/GainCurveChart";
+import { AudioPreviewPanel } from "./ui/AudioPreviewPanel";
 
 type View = "daily" | "fitting" | "wdrc" | "device";
 type Theme = "light" | "dark";
@@ -849,23 +870,31 @@ function FittingView({
   connected: boolean;
 }) {
   const [side, setSide] = useState<EarSide>("left");
+  const [gainMode, setGainMode] = useState<GainEarMode>("both");
   const [pending, setPending] = useState<ImportResultState | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const ag = profile.audiogram;
+  const nalOpts: NalNl2Options = profile.fitting_options ?? DEFAULT_NAL_NL2_OPTIONS;
 
-  const updateAudiogram = (next: Audiogram) => {
-    const fitting = fitAudiogram(next);
-    setProfile({ ...profile, audiogram: next, fitting });
+  const updateAudiogram = (next: Audiogram, opts: NalNl2Options = nalOpts) => {
+    const fitting = fitAudiogram(next, opts);
+    setProfile({ ...profile, audiogram: next, fitting, fitting_options: opts });
+  };
+
+  const updateNalOptions = (patch: Partial<NalNl2Options>) => {
+    const nextOpts: NalNl2Options = { ...nalOpts, ...patch };
+    const fitting = fitAudiogram(ag, nextOpts);
+    setProfile({ ...profile, fitting, fitting_options: nextOpts });
   };
 
   const loadPreset = (key: string) => {
     updateAudiogram(cloneAudiogram(PRESETS[key]));
-    notify("Loaded " + key);
+    notify("Loaded preset: " + (PRESET_LABELS[key] ?? key));
   };
 
   const onFile = async (file: File) => {
     try {
-      const res = importJsonText(await file.text(), profile);
+      const res = importAudiogramOrProfileText(await file.text(), profile, file.name);
       setPending({ ...res, fileName: file.name });
     } catch (e) {
       notify((e as Error).message);
@@ -883,30 +912,48 @@ function FittingView({
             Math.abs(b.gainSoftDb - sent.bands[i].gainSoftDb) < 0.006 &&
             Math.abs(b.gainConvDb - sent.bands[i].gainConvDb) < 0.006 &&
             Math.abs(b.gainLoudDb - sent.bands[i].gainLoudDb) < 0.006 &&
-            Math.abs(b.bandMpoDbSpl - sent.bands[i].bandMpoDbSpl) < 0.06,
+            Math.abs(b.compressionRatio - sent.bands[i].compressionRatio) < 0.011,
         );
-        if (!same) throw new Error(s + " readback differs from the table sent.");
+        if (!same) throw new Error(s + " readback did not match what was staged");
       }
-    }, "Fitting staged, committed and read back on both ears");
+    }, persist ? "NAL-NL2 fitting committed and persisted on both ears" : "NAL-NL2 fitting applied to both ears (0x0004)");
   };
 
+  const applyToFitting = async () => {
+    const fitting = fitAudiogram(ag, nalOpts);
+    const nextProfile: Profile = { ...profile, fitting, fitting_options: nalOpts };
+    setProfile(nextProfile);
+    if (connected && caps?.fitting) {
+      await pushBoth(false);
+    } else {
+      notify("Applied NAL-NL2 8-band targets to local fitting (connect to send 0x0004)");
+    }
+  };
+
+  const ptaL = computePta4(ag.left);
+  const ptaR = computePta4(ag.right);
+  const gradeL = whoHearingGrade(ptaL);
+  const gradeR = whoHearingGrade(ptaR);
+  const asym = checkInterauralAsymmetry(ag);
   const fit = profile.fitting[side];
 
   return (
     <div className="view">
       <div className="view-head">
         <div>
-          <h1>Audiogram and fitting</h1>
-          <p>Drag the thresholds, or import a sim/dsp audiogram. Targets come from the open NAL-NL2-inspired research fitter, the same method as sim/dsp. Not licensed NAL-NL2, and not a clinical fitting.</p>
+          <h1>Audiogram and NAL-NL2 fitting</h1>
+          <p>
+            Enter or drag Left/Right thresholds, import JSON or CSV, and preview live 8-band NAL-NL2 targets and headphone WDRC audio. Research approximation only — not licensed NAL-NL2 or a clinical fitting.
+          </p>
         </div>
         <div className="btn-row">
           <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
-            Import JSON
+            Import JSON / CSV
           </button>
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,text/csv,.csv"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -914,8 +961,11 @@ function FittingView({
               e.target.value = "";
             }}
           />
+          <button type="button" className="btn" onClick={() => downloadText((ag.name || "audiogram") + ".csv", serializeAudiogramCsv(ag), "text/csv")}>
+            Export CSV
+          </button>
           <button type="button" className="btn" onClick={() => downloadText((ag.name || "audiogram") + ".json", serializeAudiogram(ag))}>
-            Export audiogram
+            Export JSON
           </button>
           <button type="button" className="btn primary" onClick={() => downloadText("solisona-profile-" + profile.profile_name + ".json", serializeProfile(profile))}>
             Export profile
@@ -925,7 +975,7 @@ function FittingView({
 
       <div className="daily-grid">
         <Panel
-          title="Audiogram"
+          title="Clinical audiogram"
           actions={
             <div className="seg" role="group" aria-label="Active ear for clicks">
               <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
@@ -941,40 +991,53 @@ function FittingView({
             <span className="mono" style={{ color: "var(--ink-2)" }}>
               Presets
             </span>
-            <button type="button" className="btn small" onClick={() => loadPreset("mild-sloping-hf")}>
-              mild-sloping-hf
-            </button>
-            <button type="button" className="btn small" onClick={() => loadPreset("moderate-cookie-bite")}>
-              moderate-cookie-bite
-            </button>
-            <button type="button" className="btn small" onClick={() => loadPreset("flat-normal")}>
-              flat / normal
-            </button>
+            {Object.keys(PRESETS).map((key) => (
+              <button key={key} type="button" className="btn small" onClick={() => loadPreset(key)}>
+                {PRESET_LABELS[key] ?? key}
+              </button>
+            ))}
           </div>
-          <AudiogramChart audiogram={ag} onChange={updateAudiogram} activeSide={side} onActiveSide={setSide} />
+          <AudiogramChart audiogram={ag} onChange={(next) => updateAudiogram(next)} activeSide={side} onActiveSide={setSide} />
           <div className="legend mono" style={{ marginTop: 8 }}>
             <span>
-              <i /> Left ✕
+              <i /> Left ✕ (Blue)
             </span>
             <span>
-              <i className="r" /> Right ○
+              <i className="r" /> Right ○ (Red)
             </span>
             <span>
-              <i className="box" /> Normal range
+              <i className="box" /> Normal ≤ 20 dB HL
             </span>
             <span style={{ marginLeft: "auto" }}>{ag.name}</span>
           </div>
+
+          <div className="pta-strip">
+            <div className="pta-card left">
+              <span className="k">Left PTA-4 (0.5–4 kHz)</span>
+              <span className="v">{ptaL.toFixed(1)} dB HL · {gradeL.grade}</span>
+            </div>
+            <div className="pta-card right">
+              <span className="k">Right PTA-4 (0.5–4 kHz)</span>
+              <span className="v">{ptaR.toFixed(1)} dB HL · {gradeR.grade}</span>
+            </div>
+          </div>
+
+          {asym.asymmetric && (
+            <div className="asymmetry-note" role="status">
+              <strong>Asymmetry notice:</strong> Interaural difference exceeds 10 dB at {asym.frequenciesHz.length} frequencies (max {asym.maxDiffDb} dB). Clinical audiology / ENT evaluation is recommended before self-fitting asymmetric hearing loss.
+            </div>
+          )}
         </Panel>
 
         <div className="stack">
-          <Panel title="Thresholds" meta="dB HL">
+          <Panel title="Thresholds" meta="-10 to 120 dB HL">
             <div className="table-scroll">
               <table className="data">
                 <thead>
                   <tr>
                     <th>Hz</th>
-                    <th>Left</th>
-                    <th>Right</th>
+                    <th>Left ✕</th>
+                    <th>Right ○</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -987,7 +1050,7 @@ function FittingView({
                             type="number"
                             min={-10}
                             max={120}
-                            step={1}
+                            step={5}
                             value={ag[s][i]}
                             aria-label={s + " " + [250, 500, 1000, 2000, 3000, 4000, 6000, 8000][i] + " Hz threshold"}
                             onChange={(e) => {
@@ -1031,22 +1094,95 @@ function FittingView({
             </div>
           </Panel>
 
-          <Panel title="Send to ears" meta="0x0004 stage + commit">
+          <Panel title="Apply & send to ears" meta="0x0004 stage + commit">
             <div className="btn-row">
-              <button type="button" className="btn primary" disabled={!connected || !caps?.fitting} onClick={() => pushBoth(false)}>
-                Commit to ears
+              <button type="button" className="btn primary" onClick={() => void applyToFitting()}>
+                Apply to Fitting
               </button>
-              <button type="button" className="btn" disabled={!connected || !caps?.fitting} onClick={() => pushBoth(true)}>
+              <button type="button" className="btn" disabled={!connected || !caps?.fitting} onClick={() => void pushBoth(true)}>
                 Commit + persist
               </button>
             </div>
-            {!caps?.fitting && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--ink-2)" }}>This link cannot receive fitting tables. Export the profile JSON for sim/dsp instead.</p>}
+            {!caps?.fitting && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--ink-2)" }}>This link cannot receive fitting tables. Apply updates local state and Demo Mode; export profile JSON for sim/dsp.</p>}
           </Panel>
         </div>
       </div>
 
       <Panel
-        title={"Fitting targets, " + side}
+        title="NAL-NL2 insertion gain curves"
+        meta="50 / 65 / 80 dB SPL · MPO ≤ 110 dB SPL"
+        actions={
+          <div className="seg" role="group" aria-label="Gain curve ear view">
+            <button type="button" aria-pressed={gainMode === "left"} onClick={() => setGainMode("left")}>
+              Left
+            </button>
+            <button type="button" aria-pressed={gainMode === "right"} onClick={() => setGainMode("right")}>
+              Right
+            </button>
+            <button type="button" aria-pressed={gainMode === "both"} onClick={() => setGainMode("both")}>
+              Both
+            </button>
+          </div>
+        }
+      >
+        <div className="nal-controls">
+          <div className="nal-field">
+            <span className="k mono">Fitting mode</span>
+            <div className="seg" role="group" aria-label="Bilateral or unilateral fitting">
+              <button type="button" aria-pressed={nalOpts.bilateral} onClick={() => updateNalOptions({ bilateral: true })}>
+                Bilateral (-3 dB)
+              </button>
+              <button type="button" aria-pressed={!nalOpts.bilateral} onClick={() => updateNalOptions({ bilateral: false })}>
+                Unilateral
+              </button>
+            </div>
+          </div>
+
+          <div className="nal-field">
+            <span className="k mono">Experience</span>
+            <div className="seg" role="group" aria-label="User experience level">
+              <button type="button" aria-pressed={nalOpts.experience === "experienced"} onClick={() => updateNalOptions({ experience: "experienced" as ExperienceLevel })}>
+                Experienced
+              </button>
+              <button type="button" aria-pressed={nalOpts.experience === "new"} onClick={() => updateNalOptions({ experience: "new" as ExperienceLevel })}>
+                New user
+              </button>
+            </div>
+          </div>
+
+          <button type="button" className="btn primary small" style={{ marginLeft: "auto" }} onClick={() => void applyToFitting()}>
+            Apply to Fitting
+          </button>
+        </div>
+
+        <GainCurveChart
+          left={profile.fitting.left}
+          right={profile.fitting.right}
+          mpoLeft={profile.mpo.left.user_ceiling_db_spl}
+          mpoRight={profile.mpo.right.user_ceiling_db_spl}
+          mode={gainMode}
+        />
+      </Panel>
+
+      <AudioPreviewPanel
+        profile={profile}
+        onUpdateBlend={(blend_pct) =>
+          setProfile({
+            ...profile,
+            stream_blend: { ...(profile.stream_blend ?? DEFAULT_STREAM_BLEND_PROFILE), blend_pct },
+          })
+        }
+        onUpdateMasker={(masker_mode, masker_level) =>
+          setProfile({
+            ...profile,
+            comfort: { ...(profile.comfort ?? DEFAULT_COMFORT_PROFILE), masker_mode, masker_level },
+          })
+        }
+        notify={notify}
+      />
+
+      <Panel
+        title={"8-band NAL-NL2 targets, " + side}
         actions={
           <div className="seg" role="group" aria-label="Ear">
             <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
@@ -1064,7 +1200,7 @@ function FittingView({
       {pending && (
         <Dialog title="Review import" onClose={() => setPending(null)}>
           <p>
-            <strong>{pending.fileName}</strong> is a {pending.kind === "profile" ? "Solisona profile" : pending.kind === "audiogram" ? "sim/dsp audiogram" : "sim/dsp fitting table"}.
+            <strong>{pending.fileName}</strong> is a {pending.kind === "profile" ? "Solisona profile" : pending.kind === "audiogram" ? "audiogram" : "sim/dsp fitting table"}.
           </p>
           {pending.notes.map((n) => (
             <p key={n}>{n}</p>
@@ -1081,7 +1217,7 @@ function FittingView({
               {pending.profile.mpo.left.user_ceiling_db_spl.toFixed(1)} / {pending.profile.mpo.right.user_ceiling_db_spl.toFixed(1)} dB SPL
             </dd>
           </dl>
-          <p>Nothing is sent to the ears. Review the fitting, then commit it yourself.</p>
+          <p>Nothing is sent to the ears. Review the fitting, then apply or commit it yourself.</p>
           <div className="btn-row">
             <button
               type="button"

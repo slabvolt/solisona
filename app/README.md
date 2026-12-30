@@ -96,3 +96,9 @@ Colours come from `src/tokens.css`, copied from `brand/tokens.css`: translucent 
 ## Licence
 
 AGPL-3.0-or-later, like the rest of the repository.
+
+## Audiogram, NAL-NL2 & Web Audio preview
+
+- **Clinical audiogram**: 8 standard frequencies (250 Hz–8 kHz), -10 to 120 dB HL, ANSI Blue X (Left) / Red O (Right) symbols, 6 clinical presets, PTA-4 + WHO degree-of-loss readout, AAA/ASHA asymmetry alert, and JSON + CSV import/export.
+- **Live NAL-NL2 8-band calculator**: Bilateral (-3 dB binaural loudness summation) vs unilateral mode, experienced vs new-user acclimatization offset, strict MPO safety ceiling (`<= 110.0 dB SPL`), interactive 50 / 65 / 80 dB SPL insertion gain curve chart, and one-click **Apply to Fitting** (`0x0004`).
+- **Offline Web Audio headphone preview**: Synthesized Speech, Café, Music, or local audio file audition through a real-time stereo 8-band WDRC filterbank + hard MPO limiter, click-free A/B Unaided/Fitted bypass, optional simulated hearing loss, and live Mic/Stream Blend & Tinnitus Masker controls (starts safely at `-18 dB` with a 300 ms ramp-in).

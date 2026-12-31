@@ -78,6 +78,17 @@ Additions to the chain:
 
 On the ADAU1787, the FastDSP engine is the natural place for the low-latency filtering, mixing, and limiting, and the 50 MIPS SigmaDSP core for the filterbank, WDRC, and feedback cancellation. The exact split will be decided when the chain is ported.
 
+### Proposed Rev A DSP changes
+
+The [clinical and DSP proposals](clinical-dsp-pillars.md) specify further changes for the dual IM73A135V01 microphones, ADAU1787, nRF5340 and Knowles RAB-32257-000. These are engineering design proposals, not clinically validated settings.
+
+- Self-fitting: gate in-situ audiometry and LDL measurement on ambient noise, compensate for vent leakage below 1 kHz or use a closed dome, and offer 2D Gain and Brightness adjustment with check-ins at weeks 2 and 6.
+- Speech in noise: use a time-domain differential beamformer adding less than 0.5 ms and mild filterbank noise reduction, for an open-fit path under 5 ms. Defer the 16 to 32 ms beamforming and DNN path to a future NPU or a closed-dome tethered mode.
+- Feedback and wind: use PEM-AFC or swPEMSC with a tonal-entrainment freeze guard, targeting 10 to 15 dB of added stable gain. When front-rear coherence below 1 kHz falls under 0.35 and low-frequency energy is high, switch to the quieter omnidirectional microphone and roll off low frequencies.
+- Music: lower the ADC PGA gain by 6 to 12 dB to use the microphones' 135 dB SPL acoustic overload point, capture with an omnidirectional microphone, freeze feedback adaptation, and disable noise reduction and frequency lowering. Use near-linear gain for produced music and slow WDRC for live acoustic music.
+
+The [proposed parameters for each mode](clinical-dsp-pillars.md#5-proposed-dsp-parameters-by-operating-mode) and the [verification checklist](clinical-dsp-pillars.md#6-evidence-gaps-and-bench-verification-checklist) are in the same document. Remaining checks include SigmaStudio profiling within 50 MIPS, end-to-end group delay, ADC distortion at 125 dB SPL, and mandatory IEC 711 coupler verification of MPO and RETSPL before in-ear use.
+
 ## Power tree (Stage 2)
 
 ```mermaid

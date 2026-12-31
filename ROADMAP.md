@@ -87,6 +87,17 @@ These are engineering design proposals, not clinically validated settings. Test 
 - Open-fit latency: aim for about 5 ms or less from microphone to receiver, and measure the full path. In open fittings, direct sound mixes with delayed processed sound and causes comb-filtering.
 - Amplification-first tinnitus support: fit and verify conventional gain before offering the optional pre-MPO `0x0008` ADAU1787 masker, which remains off by default; see [tinnitus research](docs/acclimatisation-and-adaptation.md#9-tinnitus-mechanisms-hearing-aid-evidence-and-dsp-design-for-solisona).
 
+## Proposed clinical and DSP work for Rev A
+
+[docs/clinical-dsp-pillars.md](docs/clinical-dsp-pillars.md) covers four areas of proposed work. These are engineering design proposals, not clinically validated settings.
+
+- [Self-fitting](docs/clinical-dsp-pillars.md#1-self-fitting-and-in-situ-audiometry-without-clinical-rem): ambient-noise-gated in-situ audiometry with vent-leakage compensation, an LDL check, 2D Gain and Brightness adjustment, and check-ins at weeks 2 and 6.
+- [Speech in noise](docs/clinical-dsp-pillars.md#2-speech-in-noise-spin-processing-with-low-power-and-low-latency): a time-domain differential beamformer and mild filterbank noise reduction on the ADAU1787, targeting under 5 ms end to end for open fittings. Defer beamforming with DNN processing to a future NPU or a closed-dome tethered mode.
+- [Feedback and wind](docs/clinical-dsp-pillars.md#3-adaptive-feedback-cancellation-afc-entrainment-and-bte-wind-noise): PEM-AFC with a tonal-entrainment freeze guard, followed by switched PEM with soft-clipping after profiling, plus a coherence-based wind detector.
+- [Music headroom](docs/clinical-dsp-pillars.md#4-music-fidelity-and-front-end-headroom): reduce the ADC PGA gain for music, with separate compression settings for produced and live music.
+
+Complete the [verification checklist](docs/clinical-dsp-pillars.md#6-evidence-gaps-and-bench-verification-checklist): profile the combined chain in SigmaStudio against the 50 MIPS limit, measure end-to-end group delay, and measure ADC THD up to 125 dB SPL. IEC 711 coupler verification of MPO and RETSPL is mandatory before any in-ear use.
+
 ## Future options and investigation avenues
 
 - **AirTag / Find My-style BLE locator (any build, zero extra hardware).** Firmware-only locator on `nRF5340` using low-power rotating encrypted BLE advertising (open Google Find My Device Network spec plus community Find My-compatible key rotation), paired with last-known disconnect GPS and live RSSI proximity finding in the Companion App. Optional safe locating chirp through the receiver only when the IMU confirms the aid is stationary and off the ear (hard-clamped under MPO).

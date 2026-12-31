@@ -11,7 +11,9 @@ import {
   MIN_LDL_MPO_DB_SPL,
   type AcclimatisationState,
 } from "../dsp/acclimatisation";
+import { MICRO_SUBTITLES } from "../content/explainerCopy";
 import { Panel, Slider, Toggle } from "./common";
+import { InfoPopover } from "./InfoPopover";
 
 const STAGE_PCTS = [75, 80, 85, 90, 95, 100] as const;
 
@@ -59,7 +61,10 @@ export function AcclimatisationPanel({
 
   return (
     <Panel
+      id="section-acclimatisation"
       title="Wear-hour acclimatisation"
+      subtitle={MICRO_SUBTITLES.acclimatisation}
+      helpTerm="acclimatisation"
       meta={state.enabled ? `${prog.effectivePct}% target · step ${prog.stepIndex}/${prog.totalSteps}` : "100% full target"}
       actions={
         <div className="btn-row">
@@ -145,7 +150,12 @@ export function AcclimatisationPanel({
         />
         <Slider
           id="acclim-ldl-mpo"
-          label="LDL / MPO comfort cap"
+          label={
+            <span className="inline-help-label">
+              <span>LDL / MPO comfort cap</span>
+              <InfoPopover termId="ldl" />
+            </span>
+          }
           value={state.ldl_mpo_cap_db_spl}
           min={MIN_LDL_MPO_DB_SPL}
           max={MAX_LDL_MPO_DB_SPL}
@@ -157,7 +167,10 @@ export function AcclimatisationPanel({
       </div>
 
       <div className="acclim-tip" role="note">
-        <strong>Own-voice / hollowness tip:</strong> If your own voice sounds boomy or hollow, check dome venting first (try a more
+        <span className="inline-help-label">
+          <strong>Own-voice / hollowness tip:</strong>
+          <InfoPopover termId="own-voice-venting" />
+        </span>{" "} If your own voice sounds boomy or hollow, check dome venting first (try a more
         open dome or larger vent) before cutting bass—occlusion below 500 Hz is an acoustic seal effect that users rarely adapt to.
         MPO stays strictly clamped &le; 110 dB SPL (below FDA 21 CFR 800.30 111/117 dB SPL limits).
       </div>

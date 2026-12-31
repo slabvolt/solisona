@@ -73,6 +73,17 @@ import { AudioPreviewPanel } from "./ui/AudioPreviewPanel";
 import { SafetyEligibilityDialog } from "./ui/SafetyEligibilityDialog";
 import { AcclimatisationPanel } from "./ui/AcclimatisationPanel";
 import { FineTunePad } from "./ui/FineTunePad";
+import { DemoTourBanner } from "./ui/DemoTourBanner";
+import { HelpGlossaryDrawer } from "./ui/HelpGlossaryDrawer";
+import { HelpProvider } from "./ui/HelpContext";
+import { InfoPopover } from "./ui/InfoPopover";
+import {
+  MICRO_SUBTITLES,
+  readTourDismissed,
+  writeTourDismissed,
+  type AppScreenId,
+  type GlossaryTermId,
+} from "./content/explainerCopy";
 
 type View = "daily" | "fitting" | "wdrc" | "device";
 type Theme = "light" | "dark";
@@ -134,6 +145,61 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpTermId, setHelpTermId] = useState<GlossaryTermId | null>(null);
+  const [tourDismissed, setTourDismissed] = useState<boolean>(() => readTourDismissed());
+  const [tourActive, setTourActive] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const helpReturnFocusRef = useRef<HTMLElement | null>(null);
+
+  const openGlossary = useCallback((termId?: GlossaryTermId, trigger?: HTMLElement | null) => {
+    helpReturnFocusRef.current =
+      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setHelpTermId(termId ?? null);
+    setHelpOpen(true);
+  }, []);
+
+  const closeGlossary = useCallback(() => {
+    setHelpOpen(false);
+    const target = helpReturnFocusRef.current;
+    helpReturnFocusRef.current = null;
+    window.requestAnimationFrame(() => target?.focus());
+  }, []);
+
+  const jumpToTarget = useCallback((screen: AppScreenId, targetId: string) => {
+    setView(screen);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const prefersReduced =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "start" });
+        el.classList.remove("tour-highlight");
+        void el.offsetWidth;
+        el.classList.add("tour-highlight");
+        window.setTimeout(() => el.classList.remove("tour-highlight"), 1800);
+      });
+    });
+  }, []);
+
+  const startTour = useCallback(() => {
+    setTourStep(0);
+    setTourActive(true);
+    jumpToTarget("daily", "section-daily-head");
+  }, [jumpToTarget]);
+
+  const skipTourWelcome = useCallback(() => {
+    setTourDismissed(true);
+    writeTourDismissed(true);
+  }, []);
+
+  const closeTour = useCallback(() => {
+    setTourActive(false);
+    setTourDismissed(true);
+    writeTourDismissed(true);
+  }, []);
   const [profile, setProfile] = useState<Profile>(() => {
     const p = createProfile(cloneAudiogram(PRESETS["mild-sloping-hf"]));
     try {
@@ -266,6 +332,7 @@ export default function App() {
   const linkLabel = kind === "demo" ? "Demo pair" : kind === "serial" ? "Teensy USB" : "BLE GATT";
 
   return (
+    <HelpProvider value={{ openGlossary }}>
     <div className="app">
       <header className="topbar">
         <div className="brand">
@@ -296,6 +363,17 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-actions">
+          <button
+            type="button"
+            className="topbar-help-btn"
+            aria-label="Open Help and Glossary"
+            aria-haspopup="dialog"
+            aria-expanded={helpOpen}
+            onClick={(e) => openGlossary(undefined, e.currentTarget)}
+          >
+            <span className="topbar-help-icon" aria-hidden="true">?</span>
+            <span>Help</span>
+          </button>
           <div className="theme-toggle" role="group" aria-label="Theme">
             <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")} title="Cool Porcelain (light)">
               Porcelain
@@ -374,6 +452,18 @@ export default function App() {
         </nav>
 
         <main>
+          <DemoTourBanner
+            isDemo={kind === "demo"}
+            dismissed={tourDismissed}
+            tourActive={tourActive}
+            stepIndex={tourStep}
+            currentScreen={view}
+            onStartTour={startTour}
+            onSkipWelcome={skipTourWelcome}
+            onStepChange={setTourStep}
+            onCloseTour={closeTour}
+            onJumpToTarget={jumpToTarget}
+          />
           {view === "daily" && (
             <DailyView
               kind={kind}
@@ -432,12 +522,22 @@ export default function App() {
         />
       )}
 
+      <HelpGlossaryDrawer
+        open={helpOpen}
+        highlightedTermId={helpTermId}
+        onClose={closeGlossary}
+        onReplayTour={startTour}
+        onOpenSafety={() => setSafetyOpen(true)}
+        onJumpToTarget={jumpToTarget}
+      />
+
       {toast && (
         <div className="toast" role="status">
           {toast}
         </div>
       )}
     </div>
+    </HelpProvider>
   );
 }
 
@@ -663,7 +763,7 @@ function DailyView({
 
   return (
     <div className="view">
-      <div className="view-head">
+      <div id="section-daily-head" className="view-head">
         <div>
           <h1>Daily control</h1>
           <p>Blend, comfort, programs, and volume. The hearing path runs on the ADAU1787 whether or not this app is connected.</p>
@@ -686,8 +786,11 @@ function DailyView({
 
       <div className="everyday-grid">
             <Panel
+              id="section-stream-blend"
               className="lead"
               title="Mic / Stream Blend"
+              subtitle={MICRO_SUBTITLES.streamBlend}
+              helpTerm="stream-blend"
               meta={
                 blendWire.streamDetected
                   ? `${STREAM_TYPE_NAMES[blendWire.activeType ?? 0]} · ${blendWire.appliedStreamPct ?? 0}% stream`
@@ -707,12 +810,15 @@ function DailyView({
                     </button>
                   ))}
                 </div>
-                <Toggle
-                  pressed={blendProf.auto_duck}
-                  disabled={blendProf.mode !== 1}
-                  onChange={(v) => updateBlend({ auto_duck: v })}
-                  label={`Auto-duck (-${blendProf.duck_db} dB)`}
-                />
+                <span className="inline-help-label">
+                  <Toggle
+                    pressed={blendProf.auto_duck}
+                    disabled={blendProf.mode !== 1}
+                    onChange={(v) => updateBlend({ auto_duck: v })}
+                    label={`Auto-duck (-${blendProf.duck_db} dB)`}
+                  />
+                  <InfoPopover termId="auto-duck" />
+                </span>
               </div>
 
               <div className="grid-2">
@@ -766,8 +872,10 @@ function DailyView({
             </Panel>
 
             <Panel
+              id="section-comfort"
               className="lead"
               title="Comfort"
+              subtitle={MICRO_SUBTITLES.comfort}
               meta={comfortWire.maskerPlaying ? "masker live, pre-MPO" : "0x0008"}
             >
               <div className="btn-row" style={{ marginBottom: 12 }}>
@@ -776,15 +884,21 @@ function DailyView({
                   onChange={(v) => updateComfort({ wind_mode: v })}
                   label="Wind rumble roll-off"
                 />
-                <Toggle
-                  pressed={comfortProf.own_voice}
-                  onChange={(v) => updateComfort({ own_voice: v })}
-                  label="Own-voice attenuation"
-                />
+                <span className="inline-help-label">
+                  <Toggle
+                    pressed={comfortProf.own_voice}
+                    onChange={(v) => updateComfort({ own_voice: v })}
+                    label="Own-voice attenuation"
+                  />
+                  <InfoPopover termId="own-voice-venting" />
+                </span>
               </div>
               <div className="grid-2" style={{ alignItems: "end" }}>
                 <div className="field">
-                  <span className="k">Tinnitus / focus masker</span>
+                  <span className="k inline-help-label">
+                    <span>Tinnitus / focus masker</span>
+                    <InfoPopover termId="tinnitus-masker" />
+                  </span>
                   <div className="seg" role="group" aria-label="Masker mode">
                     {MASKER_MODE_NAMES.map((mname, midx) => (
                       <button
@@ -813,7 +927,7 @@ function DailyView({
             </Panel>
       </div>
 
-      <Panel title="Pair" meta={telemetry.sync ? "sync seq " + telemetry.sync.syncSeq + (linked ? " · linked" : " · split") : kind === "serial" ? "bench" : "no link"}>
+      <Panel title="Pair" subtitle={MICRO_SUBTITLES.pair} meta={telemetry.sync ? "sync seq " + telemetry.sync.syncSeq + (linked ? " · linked" : " · split") : kind === "serial" ? "bench" : "no link"}>
         <div className="ears" style={{ margin: -16 }}>
           <EarStrip side="left" telemetry={telemetry} ceiling={profile.mpo.left.applied_ceiling_db_spl} />
           <EarStrip side="right" telemetry={telemetry} ceiling={profile.mpo.right.applied_ceiling_db_spl} />
@@ -822,7 +936,7 @@ function DailyView({
 
       <div className="daily-grid">
         <div className="stack">
-          <Panel title="Programs" meta={presetsOk ? "0x0002" : "not available on this link"}>
+          <Panel title="Programs" subtitle={MICRO_SUBTITLES.programs} meta={presetsOk ? "0x0002" : "not available on this link"}>
             <div className="programs" role="group" aria-label="Program">
               {PROGRAMS.map((p) => (
                 <button key={p.id} type="button" aria-pressed={activePreset === p.id} disabled={!presetsOk} onClick={() => run((t) => t.setPreset(p.id))}>
@@ -840,6 +954,7 @@ function DailyView({
 
           <Panel
             title="Volume and tone"
+            subtitle={MICRO_SUBTITLES.volumeTone}
             actions={<Toggle pressed={linked} disabled={!volOk} onChange={(v) => run((t) => t.setLinked(v))} label={linked ? "L/R linked" : "L/R split"} />}
           >
             <div className="grid-2">
@@ -862,7 +977,7 @@ function DailyView({
             <SafeMuteButton muted={isMuted} mode={muteMode} onToggle={toggleMute} disabled={!connected} />
           </div>
 
-          <Panel title="Diagnostic speaker recording" meta={kind === "serial" ? "Teensy microSD, 48 kHz" : "0x0006"}>
+          <Panel title="Diagnostic speaker recording" subtitle={MICRO_SUBTITLES.diagnosticRecording} helpTerm="wav-logging-gatt" meta={kind === "serial" ? "Teensy microSD, 48 kHz" : "0x0006"}>
             <div className="kv" style={{ borderTop: 0, marginBottom: 12 }}>
               <div>
                 <span className="k">State</span>
@@ -923,7 +1038,7 @@ function DailyView({
             </button>
           </Panel>
 
-          <Panel title="Link" meta={caps?.label}>
+          <Panel title="Link" subtitle={MICRO_SUBTITLES.link} meta={caps?.label}>
             <dl className="specs">
               <dt>Transport</dt>
               <dd>{caps?.label ?? kind}</dd>
@@ -1107,8 +1222,11 @@ function FittingView({
 
       <div className="fitting-lead">
         <Panel
+          id="section-audiogram"
           className="lead"
           title="Clinical audiogram"
+          subtitle={MICRO_SUBTITLES.audiogram}
+          helpTerm="db-hl"
           actions={
             <div className="seg" role="group" aria-label="Active ear for clicks">
               <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
@@ -1146,11 +1264,17 @@ function FittingView({
 
           <div className="pta-strip">
             <div className="pta-card left">
-              <span className="k">Left PTA-4 (0.5 to 4 kHz)</span>
+              <span className="k inline-help-label">
+                <span>Left PTA-4 (0.5 to 4 kHz)</span>
+                <InfoPopover termId="pta-4" />
+              </span>
               <span className="v">{ptaL.toFixed(1)} dB HL · {gradeL.grade}</span>
             </div>
             <div className="pta-card right">
-              <span className="k">Right PTA-4 (0.5 to 4 kHz)</span>
+              <span className="k inline-help-label">
+                <span>Right PTA-4 &amp; WHO grade</span>
+                <InfoPopover termId="who-grade" />
+              </span>
               <span className="v">{ptaR.toFixed(1)} dB HL · {gradeR.grade}</span>
             </div>
           </div>
@@ -1163,7 +1287,7 @@ function FittingView({
         </Panel>
 
         <div className="stack">
-          <Panel title="Thresholds" meta="-10 to 120 dB HL">
+          <Panel title="Thresholds" subtitle={MICRO_SUBTITLES.thresholds} meta="-10 to 120 dB HL">
             <div className="table-scroll">
               <table className="data">
                 <thead>
@@ -1204,7 +1328,7 @@ function FittingView({
             </div>
           </Panel>
 
-          <Panel title="A / B comparison" meta={slotA ? "A stored" : "A empty"}>
+          <Panel title="A / B comparison" subtitle={MICRO_SUBTITLES.abComparison} meta={slotA ? "A stored" : "A empty"}>
             <p className="help" style={{ marginBottom: 10 }}>Store the current fitting as A, edit B, then switch between them. Both stay in the app.</p>
             <div className="btn-row">
               <button type="button" className="btn small" onClick={() => { setSlotA(cloneProfile(profile)); notify("Stored current fitting as A"); }}>
@@ -1227,7 +1351,7 @@ function FittingView({
             </div>
           </Panel>
 
-          <Panel title="Apply & send to ears" meta="0x0004 stage + commit">
+          <Panel title="Apply & send to ears" subtitle={MICRO_SUBTITLES.applyFitting} meta="0x0004 stage + commit">
             <div className="btn-row">
               <button type="button" className="btn primary" onClick={() => void applyToFitting()}>
                 Apply to Fitting
@@ -1247,8 +1371,11 @@ function FittingView({
       </div>
 
       <Panel
+        id="section-nal-curves"
         className="lead"
         title="NAL-NL2 insertion gain curves"
+        subtitle={MICRO_SUBTITLES.nalNl2}
+        helpTerm="nal-nl2"
         meta="50 / 65 / 80 dB SPL, MPO at most 110 dB SPL"
         actions={
           <div className="seg" role="group" aria-label="Gain curve ear view">
@@ -1322,6 +1449,8 @@ function FittingView({
 
       <Panel
         title={"8-band NAL-NL2 targets, " + side}
+        subtitle={MICRO_SUBTITLES.insertionGain}
+        helpTerm="insertion-gain"
         actions={
           <div className="seg" role="group" aria-label="Ear">
             <button type="button" aria-pressed={side === "left"} onClick={() => setSide("left")}>
@@ -1537,11 +1666,11 @@ function WdrcView({
 
       <div className="daily-grid">
         <div className="stack">
-          <Panel className="lead" title={"Input-output, " + fmtHz(band.centre_hz) + " Hz"} meta={compareBand ? "dashed = A" : side}>
+          <Panel className="lead" title={"Input-output, " + fmtHz(band.centre_hz) + " Hz"} subtitle={MICRO_SUBTITLES.inputOutput} meta={compareBand ? "dashed = A" : side}>
             <IOCurve band={band} ceiling={current} compare={compareBand} />
           </Panel>
 
-          <Panel title={"Bands, " + side} meta="gain at 65 dB SPL shown">
+          <Panel title={"Bands, " + side} subtitle={MICRO_SUBTITLES.wdrc} helpTerm="wdrc" meta="gain at 65 dB SPL shown">
             <div className="bands" role="group" aria-label="Band">
               {fitting.bands.map((b, i) => (
                 <button key={b.centre_hz} type="button" aria-pressed={i === bandIdx} onClick={() => setBandIdx(i)}>
@@ -1587,7 +1716,7 @@ function WdrcView({
             </div>
           </Panel>
 
-          <Panel title="Band table" meta={fitting.audiogram}>
+          <Panel title="Band table" subtitle={MICRO_SUBTITLES.bandTable} meta={fitting.audiogram}>
             <div className="table-scroll">
               <table className="data">
                 <thead>
@@ -1620,7 +1749,7 @@ function WdrcView({
         </div>
 
         <div className="stack">
-          <Panel className="lead" title="MPO safety ceiling" meta="0x0003">
+          <Panel id="section-mpo-ceiling" className="lead" title="MPO safety ceiling" subtitle={MICRO_SUBTITLES.mpoCeiling} helpTerm="mpo" meta="0x0003">
             <div className="mpo-readout">
               <div className="mpo-big">
                 {value.toFixed(1)}
@@ -1849,7 +1978,7 @@ function DeviceView({
       </Panel>
 
       <div className="grid-2">
-        <Panel title="Calibration" meta="IEC 711">
+        <Panel id="section-calibration" title="Calibration" subtitle={MICRO_SUBTITLES.calibration} helpTerm="iec-711" meta="IEC 711">
           <div className="lockrow" style={{ marginTop: 0 }}>
             <span className={"chip" + (calValid ? "" : " warn")}>L {telemetry.ears.left?.status.flags.calibrationValid ? "valid" : "missing"}</span>
             <span className={"chip" + (telemetry.ears.right?.status.flags.calibrationValid ? "" : " warn")}>R {telemetry.ears.right?.status.flags.calibrationValid ? "valid" : "missing"}</span>
@@ -1892,7 +2021,7 @@ function DeviceView({
           )}
         </Panel>
 
-        <Panel title="Safety & eligibility" meta={safetyEligible ? "Eligible (18+)" : redFlagList.length > 0 ? "Medical review" : "Incomplete"}>
+        <Panel title="Safety & eligibility" subtitle={MICRO_SUBTITLES.safetyEligibility} meta={safetyEligible ? "Eligible (18+)" : redFlagList.length > 0 ? "Medical review" : "Incomplete"}>
           <div className="lockrow" style={{ marginTop: 0 }}>
             <span className={"chip" + (safety.age_18_confirmed ? "" : " warn")}>Age 18+ {safety.age_18_confirmed ? "confirmed" : "pending"}</span>
             <span className={"chip" + (redFlagList.length === 0 ? "" : " warn")}>FDA red flags: {redFlagList.length}/8</span>
@@ -1908,7 +2037,7 @@ function DeviceView({
           </div>
         </Panel>
 
-        <Panel title="Profile backup" meta="schema_version 2">
+        <Panel title="Profile backup" subtitle={MICRO_SUBTITLES.profileBackup} meta="schema_version 2">
           <p className="help" style={{ marginBottom: 12 }}>
             Export writes a local JSON profile. Import accepts schema_version 1 or 2, shows a review, and never sends the fitting to the ears automatically.
           </p>
@@ -1962,7 +2091,7 @@ function DeviceView({
           )}
         </Panel>
 
-        <Panel title="Solisona Control Service" meta="128-bit UUIDs">
+        <Panel title="Solisona Control Service" subtitle={MICRO_SUBTITLES.gattService} helpTerm="wav-logging-gatt" meta="128-bit UUIDs">
           <dl className="specs">
             <dt>Service</dt>
             <dd>{UUID.service}</dd>

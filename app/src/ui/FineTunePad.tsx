@@ -8,6 +8,7 @@ import {
   type FineTune2DState,
 } from "../dsp/acclimatisation";
 import { pyRound } from "../dsp/fitting";
+import { MICRO_SUBTITLES } from "../content/explainerCopy";
 import { Panel, Slider } from "./common";
 
 function snapHalf(v: number): number {
@@ -93,7 +94,10 @@ export function FineTunePad({
 
   return (
     <Panel
+      id="section-fine-tune"
       title="2D Gain × Brightness pad"
+      subtitle={MICRO_SUBTITLES.gainBrightness}
+      helpTerm="gain-brightness"
       meta={`Gain ${fmtSigned(value.gain_db)} dB · Tilt ${fmtSigned(value.brightness_db)} dB`}
       actions={
         <button

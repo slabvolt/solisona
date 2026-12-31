@@ -1,10 +1,36 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import type { GlossaryTermId } from "../content/explainerCopy";
+import { InfoPopover } from "./InfoPopover";
 
-export function Panel({ title, meta, children, actions, className }: { title: ReactNode; meta?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
+export function Panel({
+  title,
+  subtitle,
+  helpTerm,
+  meta,
+  children,
+  actions,
+  className,
+  id,
+}: {
+  title: ReactNode;
+  subtitle?: string;
+  helpTerm?: GlossaryTermId;
+  meta?: ReactNode;
+  children: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+  id?: string;
+}) {
   return (
-    <section className={"panel" + (className ? " " + className : "")}>
+    <section id={id} className={"panel" + (className ? " " + className : "")}>
       <header className="panel-head">
-        <h2>{title}</h2>
+        <div className="panel-title-group">
+          <div className="panel-title-row">
+            <h2>{title}</h2>
+            {helpTerm ? <InfoPopover termId={helpTerm} /> : null}
+          </div>
+          {subtitle ? <span className="panel-subtitle">{subtitle}</span> : null}
+        </div>
         {actions ?? (meta ? <span className="meta">{meta}</span> : null)}
       </header>
       <div className="panel-body">{children}</div>

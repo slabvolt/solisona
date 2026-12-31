@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AudioPreviewEngine, SAFE_START_MASTER_DB, type AuditionSource, type MaskerMode } from "../audio/previewEngine";
 import { appliedCeiling, MAX_MPO_DB_SPL } from "../dsp/mpo";
 import type { Profile } from "../dsp/profile";
+import { MICRO_SUBTITLES } from "../content/explainerCopy";
 import { Panel, Slider, Toggle } from "./common";
 
 const SOURCE_LABELS: Record<AuditionSource, string> = {
@@ -127,7 +128,9 @@ export function AudioPreviewPanel({
 
   return (
     <Panel
+      id="section-audio-preview"
       title="Headphone preview"
+      subtitle={MICRO_SUBTITLES.headphonePreview}
       meta={"Web Audio 8-band WDRC · MPO " + activeMpo.toFixed(1) + " dB SPL"}
       actions={
         <div className="btn-row">

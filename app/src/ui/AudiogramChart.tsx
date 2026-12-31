@@ -6,7 +6,7 @@ type Side = "left" | "right";
 
 const W = 680;
 const H = 500;
-const MN = { l: 36, r: 12, t: 18, b: 46 };
+const MN = { l: 56, r: 14, t: 18, b: 46 };
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 600px)").matches);
@@ -143,11 +143,11 @@ export function AudiogramChart({ audiogram, onChange, activeSide, onActiveSide }
         </g>
       ))}
       <rect x={M.l} y={M.t} width={PW} height={PH} fill="none" className="axis" />
-      <text x={M.l + PW / 2} y={H - 6} textAnchor="middle">
+      <text className="axis-title" x={M.l + PW / 2} y={H - 6} textAnchor="middle">
         FREQUENCY (HZ)
       </text>
       {!narrow && (
-        <text transform={"translate(14 " + (M.t + PH / 2) + ") rotate(-90)"} textAnchor="middle">
+        <text className="axis-title" transform={"translate(14 " + (M.t + PH / 2) + ") rotate(-90)"} textAnchor="middle">
           HEARING LEVEL (DB HL)
         </text>
       )}

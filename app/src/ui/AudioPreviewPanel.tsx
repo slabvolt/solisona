@@ -148,7 +148,7 @@ export function AudioPreviewPanel({
       <div className="preview-grid">
         <div className="stack">
           <div className="control-row">
-            <span className="k mono">Audition source</span>
+            <span className="k">Audition source</span>
             <div className="seg" role="group" aria-label="Audition source">
               {(["speech", "cafe", "music"] as AuditionSource[]).map((s) => (
                 <button key={s} type="button" aria-pressed={source === s} onClick={() => setSource(s)}>
@@ -178,7 +178,7 @@ export function AudioPreviewPanel({
               }}
             />
             {userFileName && (
-              <div className="mono" style={{ fontSize: 11.5, color: "var(--ink-2)", marginTop: 4 }}>
+              <div className="help" style={{ marginTop: 4 }}>
                 File: {userFileName}{" "}
                 <button type="button" className="btn small" style={{ marginLeft: 6 }} onClick={() => audioFileRef.current?.click()}>
                   Change
@@ -188,7 +188,7 @@ export function AudioPreviewPanel({
           </div>
 
           <div className="control-row">
-            <span className="k mono">A / B Processing</span>
+            <span className="k">A / B processing</span>
             <div className="seg" role="group" aria-label="A/B bypass">
               <button type="button" aria-pressed={bypass} onClick={() => setBypass(true)}>
                 Unaided (Bypass)
@@ -202,7 +202,7 @@ export function AudioPreviewPanel({
           <div className="control-row">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div>
-                <div className="k mono">Simulate audiogram hearing loss</div>
+                <div className="k">Simulate audiogram hearing loss</div>
                 <div style={{ fontSize: 12.5, color: "var(--ink-2)", marginTop: 2 }}>
                   Attenuates L/R bands before processing so normal-hearing listeners can compare Unaided vs Fitted.
                 </div>
@@ -240,7 +240,7 @@ export function AudioPreviewPanel({
           />
 
           <div className="control-row">
-            <span className="k mono">Tinnitus masker</span>
+            <span className="k">Tinnitus masker</span>
             <div className="seg" role="group" aria-label="Tinnitus masker mode">
               {([0, 1, 2] as MaskerMode[]).map((m) => (
                 <button key={m} type="button" aria-pressed={maskerMode === m} onClick={() => onUpdateMasker(m, maskerLevel)}>
@@ -263,16 +263,16 @@ export function AudioPreviewPanel({
             />
           )}
 
-          <div className="preview-meters mono" aria-label="Preview input and output levels">
+          <div className="preview-meters" aria-label="Preview input and output levels">
             <div className="pm-row">
               <span>IN</span>
               <div className="pm-bar"><i style={{ width: pct(levels.input) + "%" }} /></div>
-              <span>{playing ? levels.input.toFixed(0) : "—"} dBFS</span>
+              <span>{playing ? levels.input.toFixed(0) : "n/a"} dBFS</span>
             </div>
             <div className="pm-row">
               <span>OUT</span>
               <div className="pm-bar"><i className="out" style={{ width: pct(levels.output) + "%" }} /></div>
-              <span>{playing ? levels.output.toFixed(0) : "—"} dBFS</span>
+              <span>{playing ? levels.output.toFixed(0) : "n/a"} dBFS</span>
             </div>
           </div>
         </div>

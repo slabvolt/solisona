@@ -68,10 +68,10 @@ export function IOCurve({ band, ceiling, compare }: { band: BandFit; ceiling: nu
         KNEE {band.kneepoint_db_spl.toFixed(0)}
       </text>
       <rect x={M.l} y={M.t} width={PW} height={PH} fill="none" className="axis" />
-      <text x={M.l + PW / 2} y={H - 6} textAnchor="middle">
+      <text className="axis-title" x={M.l + PW / 2} y={H - 6} textAnchor="middle">
         INPUT (DB SPL)
       </text>
-      <text transform={"translate(13 " + (M.t + PH / 2) + ") rotate(-90)"} textAnchor="middle">
+      <text className="axis-title" transform={"translate(13 " + (M.t + PH / 2) + ") rotate(-90)"} textAnchor="middle">
         OUTPUT (DB SPL)
       </text>
     </svg>

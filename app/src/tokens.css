@@ -1,5 +1,5 @@
 /* Solisona Companion design tokens, from brand/tokens.css (commits 88a1d8a, 1d32e4f).
- * Dark flagship (primary, default): translucent smoky-teal polycarbonate on deep matte charcoal.
+ * Dark flagship (primary, default): matte charcoal ground with seafoam-teal actions.
  * Light companion: Cool Porcelain with deep seafoam teal.
  * Legacy aliases at the bottom keep the component stylesheet names mapped onto the brand tokens.
  */
@@ -11,11 +11,11 @@
   /* Surfaces */
   --sol-bg-canvas: #0B0F12;
   --sol-bg-surface: #11171B;
-  --sol-bg-glass: rgba(20, 38, 42, 0.55);
-  --sol-bg-glass-effective: #101C1F;
+  --sol-bg-glass: #11171B;
+  --sol-bg-glass-effective: #11171B;
   --sol-border-hairline: #233A3F;
-  --sol-border-glass: rgba(79, 209, 197, 0.28);
-  --sol-glow-ambient: rgba(42, 140, 140, 0.24);
+  --sol-border-glass: #233A3F;
+  --sol-glow-ambient: transparent;
 
   /* Ink */
   --sol-ink-primary: #EEF4F5;
@@ -41,7 +41,7 @@
   /* Radii & grid */
   --sol-radius-sm: 6px;
   --sol-radius-md: 10px;
-  --sol-radius-lg: 14px;
+  --sol-radius-lg: 10px;
   --sol-grid-step: 40px;
 }
 
@@ -51,11 +51,11 @@
   /* Surfaces */
   --sol-bg-canvas: #F5F8F8;
   --sol-bg-surface: #EAF0F0;
-  --sol-bg-glass: rgba(234, 240, 240, 0.82);
+  --sol-bg-glass: #EAF0F0;
   --sol-bg-glass-effective: #EAF0F0;
   --sol-border-hairline: #C9D8DA;
-  --sol-border-glass: rgba(14, 116, 112, 0.28);
-  --sol-glow-ambient: rgba(14, 116, 112, 0.10);
+  --sol-border-glass: #C9D8DA;
+  --sol-glow-ambient: transparent;
 
   /* Ink */
   --sol-ink-primary: #0E1619;
@@ -72,7 +72,7 @@
   --sol-ear-right: #C93030;
 }
 
-/* Legacy component aliases */
+/* Shared scale, motion, and interaction tokens */
 :root {
   --sol-border-grid: var(--sol-border-hairline);
   --sol-fg-primary: var(--sol-ink-primary);
@@ -83,4 +83,26 @@
   --sol-fg-on-accent: var(--sol-ink-on-accent);
   --sol-fg-on-accent-text: var(--sol-ink-on-accent);
   --sol-font-sans: var(--sol-font-body);
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  --hairline: var(--sol-border-hairline);
+  --hairline-strong: color-mix(in srgb, var(--sol-ink-muted) 55%, var(--sol-border-hairline));
+  --selected: color-mix(in srgb, var(--sol-accent) 14%, var(--sol-bg-surface));
+  --press: 0.98;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 120ms;
+  --dur-hover: 160ms;
+  --dur-state: 180ms;
+  --dur-view: 200ms;
+
+  --touch: 44px;
+  --header-h: 64px;
 }

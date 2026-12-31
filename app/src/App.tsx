@@ -55,7 +55,24 @@ import { Dialog, fmtHz, Panel, SafeMuteButton, signed, Slider, Toggle } from "./
 import { AudiogramChart } from "./ui/AudiogramChart";
 import { IOCurve } from "./ui/IOCurve";
 import { GainCurveChart, type GainEarMode } from "./ui/GainCurveChart";
+import {
+  activeRedFlags,
+  computeFullFitting,
+  createDefaultSafetyState,
+  DEFAULT_ACCLIMATISATION_STATE,
+  DEFAULT_FINE_TUNE_STATE,
+  isSafetyEligible,
+  parseAcclimatisationState,
+  parseFineTuneState,
+  parseSafetyState,
+  type AcclimatisationState,
+  type FineTune2DState,
+  type SafetyEligibilityState,
+} from "./dsp/acclimatisation";
 import { AudioPreviewPanel } from "./ui/AudioPreviewPanel";
+import { SafetyEligibilityDialog } from "./ui/SafetyEligibilityDialog";
+import { AcclimatisationPanel } from "./ui/AcclimatisationPanel";
+import { FineTunePad } from "./ui/FineTunePad";
 
 type View = "daily" | "fitting" | "wdrc" | "device";
 type Theme = "light" | "dark";
@@ -116,7 +133,15 @@ export default function App() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
-  const [profile, setProfile] = useState<Profile>(() => createProfile(cloneAudiogram(PRESETS["mild-sloping-hf"])));
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [profile, setProfile] = useState<Profile>(() => {
+    const p = createProfile(cloneAudiogram(PRESETS["mild-sloping-hf"]));
+    try {
+      const raw = localStorage.getItem("solisona.safetyState");
+      if (raw) p.safety = parseSafetyState(JSON.parse(raw));
+    } catch {}
+    return p;
+  });
   const [slotA, setSlotA] = useState<Profile | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -139,10 +164,20 @@ export default function App() {
   useEffect(() => {
     kvGet<Profile>("profile").then((p) => {
       if (p && p.schema === "solisona.profile") {
+        let localSafety = p.safety ? parseSafetyState(p.safety) : createDefaultSafetyState();
+        if (!p.safety) {
+          try {
+            const raw = localStorage.getItem("solisona.safetyState");
+            if (raw) localSafety = parseSafetyState(JSON.parse(raw));
+          } catch {}
+        }
         setProfile({
           ...p,
           stream_blend: { ...DEFAULT_STREAM_BLEND_PROFILE, ...(p.stream_blend ?? {}) },
           comfort: { ...DEFAULT_COMFORT_PROFILE, ...(p.comfort ?? {}) },
+          acclimatisation: parseAcclimatisationState(p.acclimatisation),
+          fine_tune: parseFineTuneState(p.fine_tune),
+          safety: localSafety,
         });
       }
       setLoaded(true);
@@ -211,11 +246,21 @@ export default function App() {
     } else void run((t) => t.setSafeMute(true));
   };
 
-  const ackSafety = () => {
+  const safetyState: SafetyEligibilityState = profile.safety ?? createDefaultSafetyState();
+  const saveSafety = (next: SafetyEligibilityState) => {
+    setProfile((prev) => ({ ...prev, safety: next }));
     setConsented(true);
+    setSafetyOpen(false);
     try {
       localStorage.setItem("solisona.safetyAck", "1");
+      localStorage.setItem("solisona.safetyState", JSON.stringify(next));
     } catch {}
+    const rfCount = activeRedFlags(next).length;
+    notify(
+      rfCount > 0
+        ? "Safety status saved — ENT / medical evaluation recommended before self-fitting"
+        : "Safety & eligibility check saved offline",
+    );
   };
 
   const linkLabel = kind === "demo" ? "Demo pair" : kind === "serial" ? "Teensy USB" : "BLE GATT";
@@ -264,7 +309,10 @@ export default function App() {
 
       <div className="safetystrip" role="note">
         <span className="tag">Ear safety</span>
-        <span>Research prototype, not a certified medical device. Keep receivers out of ears until the MPO ceiling is measured on an IEC 711 ear simulator.</span>
+        <span>Experimental open-source tool, not a cleared medical device. Verify MPO on an IEC 711 / 2 cm³ coupler before in-ear use.</span>
+        <button type="button" className="btn small safety-strip-btn" onClick={() => setSafetyOpen(true)}>
+          Safety check
+        </button>
       </div>
 
       {(telemetry.connection !== "connected" || telemetry.message) && (
@@ -355,6 +403,7 @@ export default function App() {
               notify={notify}
               profile={profile}
               setProfile={setProfile}
+              onOpenSafety={() => setSafetyOpen(true)}
             />
           )}
         </main>
@@ -374,20 +423,13 @@ export default function App() {
         ))}
       </nav>
 
-      {!consented && (
-        <Dialog title="Before you start">
-          <p>
-            <strong>Ear safety.</strong> Do not put a receiver in an ear until the hard output ceiling (MPO) has been measured with the receiver in an IEC 711 ear simulator and shown to stay
-            below the limit chosen for the fitting.
-          </p>
-          <p>Solisona is a research project, not a certified medical device. Fittings computed here are an open research approximation, not a prescription or a diagnosis.</p>
-          <p>The app works offline, keeps profiles on this device only, and sends no analytics.</p>
-          <div className="btn-row">
-            <button type="button" className="btn primary" onClick={ackSafety}>
-              I understand
-            </button>
-          </div>
-        </Dialog>
+      {(!consented || safetyOpen) && (
+        <SafetyEligibilityDialog
+          initialState={safetyState}
+          onSave={saveSafety}
+          onClose={() => setSafetyOpen(false)}
+          canDismiss={consented}
+        />
       )}
 
       {toast && (
@@ -932,16 +974,50 @@ function FittingView({
   const fileRef = useRef<HTMLInputElement>(null);
   const ag = profile.audiogram;
   const nalOpts: NalNl2Options = profile.fitting_options ?? DEFAULT_NAL_NL2_OPTIONS;
+  const acclim: AcclimatisationState = profile.acclimatisation ?? DEFAULT_ACCLIMATISATION_STATE;
+  const fineTune: FineTune2DState = profile.fine_tune ?? DEFAULT_FINE_TUNE_STATE;
+
+  const recomputeProfile = (
+    nextAg: Audiogram,
+    nextOpts: NalNl2Options,
+    nextAcclim: AcclimatisationState,
+    nextFineTune: FineTune2DState,
+  ): Profile => {
+    const fitting = computeFullFitting(nextAg, nextOpts, nextAcclim, nextFineTune);
+    const mpoLeft = {
+      ...profile.mpo.left,
+      applied_ceiling_db_spl: Math.min(profile.mpo.left.user_ceiling_db_spl, ...fitting.left.bands.map((b) => b.mpo_db_spl)),
+    };
+    const mpoRight = {
+      ...profile.mpo.right,
+      applied_ceiling_db_spl: Math.min(profile.mpo.right.user_ceiling_db_spl, ...fitting.right.bands.map((b) => b.mpo_db_spl)),
+    };
+    return {
+      ...profile,
+      audiogram: nextAg,
+      fitting,
+      mpo: { left: mpoLeft, right: mpoRight },
+      fitting_options: nextOpts,
+      acclimatisation: nextAcclim,
+      fine_tune: nextFineTune,
+    };
+  };
 
   const updateAudiogram = (next: Audiogram, opts: NalNl2Options = nalOpts) => {
-    const fitting = fitAudiogram(next, opts);
-    setProfile({ ...profile, audiogram: next, fitting, fitting_options: opts });
+    setProfile(recomputeProfile(next, opts, acclim, fineTune));
   };
 
   const updateNalOptions = (patch: Partial<NalNl2Options>) => {
     const nextOpts: NalNl2Options = { ...nalOpts, ...patch };
-    const fitting = fitAudiogram(ag, nextOpts);
-    setProfile({ ...profile, fitting, fitting_options: nextOpts });
+    setProfile(recomputeProfile(ag, nextOpts, acclim, fineTune));
+  };
+
+  const updateAcclim = (nextAcclim: AcclimatisationState) => {
+    setProfile(recomputeProfile(ag, nalOpts, nextAcclim, fineTune));
+  };
+
+  const updateFineTune = (nextFineTune: FineTune2DState) => {
+    setProfile(recomputeProfile(ag, nalOpts, acclim, nextFineTune));
   };
 
   const loadPreset = (key: string) => {
@@ -977,8 +1053,7 @@ function FittingView({
   };
 
   const applyToFitting = async () => {
-    const fitting = fitAudiogram(ag, nalOpts);
-    const nextProfile: Profile = { ...profile, fitting, fitting_options: nalOpts };
+    const nextProfile = recomputeProfile(ag, nalOpts, acclim, fineTune);
     setProfile(nextProfile);
     if (connected && caps?.fitting) {
       await pushBoth(false);
@@ -1164,6 +1239,11 @@ function FittingView({
             {!caps?.fitting && <p className="note">This link cannot receive fitting tables. Apply updates local state and Demo Mode; export profile JSON for sim/dsp.</p>}
           </Panel>
         </div>
+      </div>
+
+      <div className="grid-2">
+        <AcclimatisationPanel state={acclim} onChange={updateAcclim} />
+        <FineTunePad value={fineTune} onChange={updateFineTune} />
       </div>
 
       <Panel
@@ -1663,6 +1743,7 @@ function DeviceView({
   notify,
   profile,
   setProfile,
+  onOpenSafety,
 }: {
   kind: TransportKind;
   setKind: (k: TransportKind) => void;
@@ -1673,7 +1754,11 @@ function DeviceView({
   notify: (m: string) => void;
   profile: Profile;
   setProfile: (p: Profile) => void;
+  onOpenSafety: () => void;
 }) {
+  const safety = profile.safety ?? createDefaultSafetyState();
+  const redFlagList = activeRedFlags(safety);
+  const safetyEligible = isSafetyEligible(safety);
   const [line, setLine] = useState("");
   const connected = telemetry.connection === "connected";
   const serialOk = webSerialSupported();
@@ -1805,6 +1890,22 @@ function DeviceView({
               )}
             </form>
           )}
+        </Panel>
+
+        <Panel title="Safety & eligibility" meta={safetyEligible ? "Eligible (18+)" : redFlagList.length > 0 ? "Medical review" : "Incomplete"}>
+          <div className="lockrow" style={{ marginTop: 0 }}>
+            <span className={"chip" + (safety.age_18_confirmed ? "" : " warn")}>Age 18+ {safety.age_18_confirmed ? "confirmed" : "pending"}</span>
+            <span className={"chip" + (redFlagList.length === 0 ? "" : " warn")}>FDA red flags: {redFlagList.length}/8</span>
+            <span className={"chip" + (safety.experimental_ack ? "" : " warn")}>Experimental ack {safety.experimental_ack ? "yes" : "no"}</span>
+          </div>
+          <p className="note">
+            FDA 21 CFR 800.30(c) screening and experimental non-medical acknowledgement are stored offline in your v2 profile backup.
+          </p>
+          <div className="btn-row" style={{ marginTop: 12 }}>
+            <button type="button" className="btn primary" onClick={onOpenSafety}>
+              Review Safety &amp; Eligibility Check
+            </button>
+          </div>
         </Panel>
 
         <Panel title="Profile backup" meta="schema_version 2">

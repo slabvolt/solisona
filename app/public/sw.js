@@ -4,7 +4,7 @@
  * network, caching same-origin GET responses as they are used.
  * The app makes no other network requests.
  */
-const VERSION = "solisona-companion-v2";
+const VERSION = "solisona-companion-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

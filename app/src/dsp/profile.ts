@@ -1,11 +1,23 @@
 import { PROFILE_FLOAT_KEYS, pyJsonDumps } from "./pyjson";
 /**
- * Local profile format "solisona.profile" v1 (docs/companion-app.md section 4).
+ * Local profile format "solisona.profile" v2 (docs/companion-app.md section 4).
  * The audiogram object is exactly the sim/dsp preset format. A bare audiogram
  * file (sim/dsp/presets/*.json) and a bare fitting file (sim/dsp/output/fitting.json)
  * are also accepted on import.
  */
 import { audiogramToJson, parseAudiogramCsv, parseAudiogramObject, AudiogramFormatError, type Audiogram } from "./audiogram";
+import {
+  computeFullFitting,
+  createDefaultSafetyState,
+  DEFAULT_ACCLIMATISATION_STATE,
+  DEFAULT_FINE_TUNE_STATE,
+  parseAcclimatisationState,
+  parseFineTuneState,
+  parseSafetyState,
+  type AcclimatisationState,
+  type FineTune2DState,
+  type SafetyEligibilityState,
+} from "./acclimatisation";
 import { DEFAULT_NAL_NL2_OPTIONS, fitAudiogram, parseFitting, type Fitting, type NalNl2Options } from "./fitting";
 import { checkMpo, DEFAULT_MPO_DB_SPL } from "./mpo";
 
@@ -84,6 +96,9 @@ export interface Profile {
   stream_blend: StreamBlendProfile;
   comfort: ComfortProfile;
   fitting_options?: NalNl2Options;
+  acclimatisation?: AcclimatisationState;
+  fine_tune?: FineTune2DState;
+  safety?: SafetyEligibilityState;
   extra?: Record<string, unknown>;
 }
 
@@ -143,6 +158,9 @@ export function createProfile(audiogram: Audiogram, name = "daily"): Profile {
     stream_blend: { ...DEFAULT_STREAM_BLEND_PROFILE },
     comfort: { ...DEFAULT_COMFORT_PROFILE },
     fitting_options: { ...DEFAULT_NAL_NL2_OPTIONS },
+    acclimatisation: { ...DEFAULT_ACCLIMATISATION_STATE },
+    fine_tune: { ...DEFAULT_FINE_TUNE_STATE },
+    safety: createDefaultSafetyState(),
   };
 }
 
@@ -183,7 +201,7 @@ function parseStreamBlend(data: unknown): StreamBlendProfile {
     rule_calls: clampInt(o.rule_calls, DEFAULT_STREAM_BLEND_PROFILE.rule_calls, 0, 4, "stream_blend.rule_calls"),
     rule_media: clampInt(o.rule_media, DEFAULT_STREAM_BLEND_PROFILE.rule_media, 0, 4, "stream_blend.rule_media"),
     rule_notifications: clampInt(o.rule_notifications, DEFAULT_STREAM_BLEND_PROFILE.rule_notifications, 0, 4, "stream_blend.rule_notifications"),
-    short_sound_ms: clampInt(o.short_sound_ms, DEFAULT_STREAM_BLEND_PROFILE.short_sound_ms, 100, 10000, "stream_blend.short_sound_ms"),
+    short_sound_ms: clampInt(o.short_sound_ms, DEFAULT_STREAM_BLEND_PROFILE.short_sound_ms, 200, 5000, "stream_blend.short_sound_ms"),
   };
 }
 
@@ -193,10 +211,10 @@ function parseComfort(data: unknown): ComfortProfile {
   return {
     wind_mode: typeof o.wind_mode === "boolean" ? o.wind_mode : DEFAULT_COMFORT_PROFILE.wind_mode,
     own_voice: typeof o.own_voice === "boolean" ? o.own_voice : DEFAULT_COMFORT_PROFILE.own_voice,
-    masker_mode: clampInt(o.masker_mode, DEFAULT_COMFORT_PROFILE.masker_mode, 0, 2, "comfort.masker_mode"),
+    masker_mode: clampInt(o.masker_mode, DEFAULT_COMFORT_PROFILE.masker_mode, 0, 3, "comfort.masker_mode"),
     masker_level: clampInt(o.masker_level, DEFAULT_COMFORT_PROFILE.masker_level, 0, 100, "comfort.masker_level"),
-    tap_double: clampInt(o.tap_double, DEFAULT_COMFORT_PROFILE.tap_double, 0, 1, "comfort.tap_double"),
-    tap_triple: clampInt(o.tap_triple, DEFAULT_COMFORT_PROFILE.tap_triple, 0, 3, "comfort.tap_triple"),
+    tap_double: clampInt(o.tap_double, DEFAULT_COMFORT_PROFILE.tap_double, 0, 4, "comfort.tap_double"),
+    tap_triple: clampInt(o.tap_triple, DEFAULT_COMFORT_PROFILE.tap_triple, 0, 4, "comfort.tap_triple"),
   };
 }
 
@@ -224,18 +242,38 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
       throw new ProfileFormatError(e instanceof AudiogramFormatError ? e.message : String(e));
     }
     const fObj = (obj.fitting ?? {}) as Record<string, unknown>;
-    const computed = fitAudiogram(audiogram);
-    const left = fObj.left ? parseFitting(fObj.left, "left") : computed.left;
-    const right = fObj.right ? parseFitting(fObj.right, "right") : computed.right;
-    if (!fObj.left || !fObj.right) notes.push("Fitting was missing, so it was recomputed from the audiogram.");
-    const mpoObj = (obj.mpo ?? {}) as Record<string, unknown>;
-    const calObj = (obj.calibration ?? {}) as Record<string, unknown>;
-    const known = ["schema", "schema_version", "profile_name", "created", "audiogram", "fitting", "mpo", "presets", "calibration", "stream_blend", "comfort", "fitting_options"];
     const foRaw = (obj.fitting_options ?? {}) as Record<string, unknown>;
     const fitting_options: NalNl2Options = {
       bilateral: typeof foRaw.bilateral === "boolean" ? foRaw.bilateral : DEFAULT_NAL_NL2_OPTIONS.bilateral,
       experience: foRaw.experience === "new" ? "new" : "experienced",
     };
+    const acclimatisation = parseAcclimatisationState(obj.acclimatisation);
+    const fine_tune = parseFineTuneState(obj.fine_tune);
+    const safety = obj.safety ? parseSafetyState(obj.safety) : current?.safety ? parseSafetyState(current.safety) : createDefaultSafetyState();
+
+    const computed = computeFullFitting(audiogram, fitting_options, acclimatisation, fine_tune);
+    const left = fObj.left ? parseFitting(fObj.left, "left") : computed.left;
+    const right = fObj.right ? parseFitting(fObj.right, "right") : computed.right;
+    if (!fObj.left || !fObj.right) notes.push("Fitting was missing, so it was recomputed from the audiogram.");
+    const mpoObj = (obj.mpo ?? {}) as Record<string, unknown>;
+    const calObj = (obj.calibration ?? {}) as Record<string, unknown>;
+    const known = [
+      "schema",
+      "schema_version",
+      "profile_name",
+      "created",
+      "audiogram",
+      "fitting",
+      "mpo",
+      "presets",
+      "calibration",
+      "stream_blend",
+      "comfort",
+      "fitting_options",
+      "acclimatisation",
+      "fine_tune",
+      "safety",
+    ];
     const extra: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj)) if (!known.includes(k)) extra[k] = v;
     return {
@@ -254,6 +292,9 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
         stream_blend: parseStreamBlend(obj.stream_blend),
         comfort: parseComfort(obj.comfort),
         fitting_options,
+        acclimatisation,
+        fine_tune,
+        safety,
         extra: Object.keys(extra).length ? extra : undefined,
       },
     };
@@ -269,6 +310,11 @@ export function importJsonText(text: string, current?: Profile): ImportResult {
       p.presets = current.presets;
       p.stream_blend = current.stream_blend ?? { ...DEFAULT_STREAM_BLEND_PROFILE };
       p.comfort = current.comfort ?? { ...DEFAULT_COMFORT_PROFILE };
+      p.fitting_options = current.fitting_options ?? { ...DEFAULT_NAL_NL2_OPTIONS };
+      p.acclimatisation = current.acclimatisation ?? { ...DEFAULT_ACCLIMATISATION_STATE };
+      p.fine_tune = current.fine_tune ?? { ...DEFAULT_FINE_TUNE_STATE };
+      p.safety = current.safety ?? createDefaultSafetyState();
+      p.fitting = computeFullFitting(audiogram, p.fitting_options, p.acclimatisation, p.fine_tune);
     }
     notes.push("Imported a sim/dsp audiogram; the fitting was computed with the open research fitter.");
     return { kind: "audiogram", profile: p, notes };
@@ -301,6 +347,9 @@ export function profileToJson(p: Profile): Record<string, unknown> {
     stream_blend: p.stream_blend ?? DEFAULT_STREAM_BLEND_PROFILE,
     comfort: p.comfort ?? DEFAULT_COMFORT_PROFILE,
     ...(p.fitting_options ? { fitting_options: p.fitting_options } : {}),
+    ...(p.acclimatisation ? { acclimatisation: p.acclimatisation } : {}),
+    ...(p.fine_tune ? { fine_tune: p.fine_tune } : {}),
+    ...(p.safety ? { safety: p.safety } : {}),
   };
 }
 
@@ -312,15 +361,20 @@ export function importAudiogramOrProfileText(text: string, current?: Profile, fi
     try {
       const audiogram = parseAudiogramCsv(text, fileName);
       const opts = current?.fitting_options ?? DEFAULT_NAL_NL2_OPTIONS;
+      const acclim = current?.acclimatisation ?? DEFAULT_ACCLIMATISATION_STATE;
+      const fineTune = current?.fine_tune ?? DEFAULT_FINE_TUNE_STATE;
       const p = createProfile(audiogram, current?.profile_name ?? "daily");
-      p.fitting = fitAudiogram(audiogram, opts);
+      p.fitting = computeFullFitting(audiogram, opts, acclim, fineTune);
       p.fitting_options = { ...opts };
+      p.acclimatisation = { ...acclim };
+      p.fine_tune = { ...fineTune };
       if (current) {
         p.mpo = current.mpo;
         p.calibration = current.calibration;
         p.presets = current.presets;
         p.stream_blend = current.stream_blend ?? { ...DEFAULT_STREAM_BLEND_PROFILE };
         p.comfort = current.comfort ?? { ...DEFAULT_COMFORT_PROFILE };
+        p.safety = current.safety ?? createDefaultSafetyState();
       }
       return {
         kind: "audiogram",

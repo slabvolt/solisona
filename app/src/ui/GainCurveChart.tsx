@@ -67,7 +67,7 @@ export function GainCurveChart({
 
   return (
     <div>
-      <div className="gain-meta mono">
+      <div className="gain-meta">
         <span>
           MPO L/R: <strong>{effLeft.toFixed(1)}</strong> / <strong>{effRight.toFixed(1)}</strong> dB SPL (max {MAX_MPO_DB_SPL.toFixed(0)})
         </span>
@@ -106,17 +106,17 @@ export function GainCurveChart({
           </g>
         ))}
         <rect x={M.l} y={M.t} width={PW} height={PH} fill="none" className="axis" />
-        <text x={M.l + PW / 2} y={H - 6} textAnchor="middle">
+        <text className="axis-title" x={M.l + PW / 2} y={H - 6} textAnchor="middle">
           FREQUENCY (HZ)
         </text>
-        <text transform={"translate(14 " + (M.t + PH / 2) + ") rotate(-90)"} textAnchor="middle">
+        <text className="axis-title" transform={"translate(14 " + (M.t + PH / 2) + ") rotate(-90)"} textAnchor="middle">
           INSERTION GAIN (DB)
         </text>
 
         {(mode === "left" || mode === "both") && renderEar(left, "left", false)}
         {(mode === "right" || mode === "both") && renderEar(right, "right", mode === "both")}
       </svg>
-      <div className="legend mono" style={{ marginTop: 8 }}>
+      <div className="legend" style={{ marginTop: 8 }}>
         <span>
           <i className="g50" /> 50 dB SPL (Soft)
         </span>

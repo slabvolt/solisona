@@ -5,7 +5,7 @@ export function Panel({ title, meta, children, actions, className }: { title: Re
     <section className={"panel" + (className ? " " + className : "")}>
       <header className="panel-head">
         <h2>{title}</h2>
-        {actions ?? (meta ? <span className="mono meta">{meta}</span> : null)}
+        {actions ?? (meta ? <span className="meta">{meta}</span> : null)}
       </header>
       <div className="panel-body">{children}</div>
     </section>
@@ -72,15 +72,32 @@ export function Toggle({ pressed, onChange, label, disabled }: { pressed: boolea
 
 export function Dialog({ title, children, onClose, labelledBy = "dialog-title" }: { title: ReactNode; children: ReactNode; onClose?: () => void; labelledBy?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const lastFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    lastFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const el = ref.current;
     const focusable = el?.querySelector<HTMLElement>("button, [href], input, select");
     focusable?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && onClose) onClose();
+      if (e.key !== "Tab" || !el) return;
+      const nodes = [...el.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter((n) => !n.hasAttribute("disabled"));
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      lastFocus.current?.focus();
+    };
   }, [onClose]);
   return (
     <div className="overlay" role="presentation">
@@ -118,7 +135,7 @@ export function SafeMuteButton({ mode, onToggle, disabled, compact }: { muted?: 
         <span className="title">{title}</span>
         <span className="sub">{compact && mode === "user" ? "Both ears muted" : sub}</span>
       </span>
-      <span className="mono" aria-hidden="true">
+      <span className="tag" aria-hidden="true">
         {tag}
       </span>
     </button>

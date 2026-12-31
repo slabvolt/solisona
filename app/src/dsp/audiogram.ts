@@ -208,10 +208,10 @@ export function computePta4(thresholds: readonly number[]): number {
 /** WHO (2021) degree-of-hearing-loss classification from PTA-4. */
 export function whoHearingGrade(pta4: number): { grade: string; range: string } {
   if (pta4 < 20) return { grade: "Normal", range: "< 20 dB HL" };
-  if (pta4 < 35) return { grade: "Mild", range: "20–34 dB HL" };
-  if (pta4 < 50) return { grade: "Moderate", range: "35–49 dB HL" };
-  if (pta4 < 65) return { grade: "Moderately severe", range: "50–64 dB HL" };
-  if (pta4 < 80) return { grade: "Severe", range: "65–79 dB HL" };
+  if (pta4 < 35) return { grade: "Mild", range: "20 to 34 dB HL" };
+  if (pta4 < 50) return { grade: "Moderate", range: "35 to 49 dB HL" };
+  if (pta4 < 65) return { grade: "Moderately severe", range: "50 to 64 dB HL" };
+  if (pta4 < 80) return { grade: "Severe", range: "65 to 79 dB HL" };
   return { grade: "Profound", range: "≥ 80 dB HL" };
 }
 

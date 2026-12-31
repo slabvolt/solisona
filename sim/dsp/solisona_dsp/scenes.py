@@ -207,7 +207,10 @@ class _StreamingSOS:
         self.zi = np.zeros((self.sos.shape[0], 2))
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
-        return _sosfilt_df2t(self.sos, np.ascontiguousarray(x, dtype=float), self.zi)
+        if _njit is not None:
+            return _sosfilt_df2t(self.sos, np.ascontiguousarray(x, dtype=float), self.zi)
+        y, self.zi = signal.sosfilt(self.sos, np.ascontiguousarray(x, dtype=float), zi=self.zi)
+        return y
 
 
 class _StreamingFIR:
@@ -252,9 +255,13 @@ class _StreamingFilterbank:
 def simulate_feedback_loop(source: np.ndarray, fitting, method: str = "none",
                           forward_gain_db: float = 0.0, path_gain_db: float = -20.0,
                           fs: int = FS, block: int = 32, mpo_db_spl: float = 100.0,
-                          decorrelation_ms: float = 0.5, nfxlms_mu: float = 0.02,
+                          decorrelation_ms: float = 0.5, nfxlms_mu: float = 0.025,
                           bulk_delay_ms: float = 1.0,
-                          path_ir: np.ndarray | None = None) -> dict[str, np.ndarray]:
+                          path_ir: np.ndarray | None = None,
+                          ar_order: int = 4,
+                          tonal_guard: bool = True,
+                          freeze_adaptation: bool = False,
+                          taps: int = 96) -> dict[str, object]:
     """Closed-loop simulation of one ear with acoustic feedback.
 
     ``source`` is the sound arriving at the microphone. In each block the
@@ -278,8 +285,10 @@ def simulate_feedback_loop(source: np.ndarray, fitting, method: str = "none",
     from .pipeline import highpass_sos
     from .wdrc import LevelDetector, WDRC, gain_for_level
 
-    if method not in ("none", "notch", "nfxlms"):
-        raise ValueError("method must be none, notch or nfxlms")
+    if method not in ("none", "notch", "nfxlms", "pem_afc", "nlms"):
+        raise ValueError("method must be none, notch, nfxlms, pem_afc or nlms")
+    use_canc = method in ("nfxlms", "pem_afc", "nlms")
+    eff_ar = 0 if method == "nlms" else ar_order
     x = np.asarray(source, dtype=float)
     n = len(x)
     h = feedback_path_ir(fs) if path_ir is None else np.asarray(path_ir, dtype=float)
@@ -290,10 +299,21 @@ def simulate_feedback_loop(source: np.ndarray, fitting, method: str = "none",
     wdrc = WDRC(fitting, fs=fs)
     dets = [LevelDetector(fs, wdrc.attack_ms, wdrc.release_ms) for _ in fitting.bands]
     notch = FeedbackSuppressor(fs=fs, enabled=(method == "notch"))
-    canc = NFXLMSCanceller(fs=fs, mu=nfxlms_mu) if method == "nfxlms" else None
+    canc = (
+        NFXLMSCanceller(
+            fs=fs,
+            taps=taps,
+            mu=nfxlms_mu,
+            ar_order=eff_ar,
+            tonal_guard=tonal_guard,
+            freeze_adaptation=freeze_adaptation,
+        )
+        if use_canc
+        else None
+    )
     lim = MPOLimiter(mpo_db_spl)
     g = 10 ** (forward_gain_db / 20.0)
-    dec = int(round(decorrelation_ms * 1e-3 * fs)) if method == "nfxlms" else 0
+    dec = int(round(decorrelation_ms * 1e-3 * fs)) if use_canc else 0
     dec_buf = np.zeros(dec)
     bulk = int(round(bulk_delay_ms * 1e-3 * fs))
 
@@ -318,12 +338,9 @@ def simulate_feedback_loop(source: np.ndarray, fitting, method: str = "none",
         mic[s:e] = x[s:e] + fbs
         d = hp(mic[s:e])
         if canc is not None:
-            dc = np.empty(m)
-            for i in range(m):
-                idx = s + i
-                u_now = out[idx - 1 - bulk] if idx - 1 - bulk >= 0 else 0.0
-                dc[i] = canc.cancel(float(d[i]), float(u_now))
-            d = dc
+            idx = np.arange(s, e) - 1 - bulk
+            u_blk = np.where(idx >= 0, out[np.maximum(idx, 0)], 0.0)
+            d = canc.cancel_block(d, u_blk)
         bands = fb.split(d)
         y = np.zeros(m)
         for b, band in enumerate(fitting.bands):
@@ -338,4 +355,76 @@ def simulate_feedback_loop(source: np.ndarray, fitting, method: str = "none",
             y = yd[:m]
             dec_buf = yd[m:]
         out[s:e] = lim.process(y)
-    return {"mic": mic, "output": out}
+    return {"mic": mic, "output": out, "canceller": canc}
+
+def make_wind_noise(
+    seconds: float = 2.0,
+    fs: int = FS,
+    seed: int = 11,
+    level_db_spl: float = 78.0,
+    asymmetry_db: float = 6.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Generate uncorrelated turbulent wind noise (<1 kHz) for front and rear mics.
+
+    Rear mic is sheltered by asymmetry_db relative to the front mic.
+    """
+    rng = np.random.default_rng(seed)
+    n = int(round(seconds * fs))
+    sos = signal.butter(2, 450.0, btype="lowpass", fs=fs, output="sos")
+    f_w = signal.sosfilt(sos, rng.standard_normal(n))
+    r_w = signal.sosfilt(sos, rng.standard_normal(n))
+    # Slow wind-gust envelope
+    t = np.arange(n) / fs
+    gust = 0.65 + 0.35 * np.sin(2.0 * np.pi * 0.9 * t + 0.3) ** 2
+    f_w *= gust
+    r_w *= gust
+    rms_f = float(np.sqrt(np.mean(f_w ** 2))) + 1e-12
+    rms_r = float(np.sqrt(np.mean(r_w ** 2))) + 1e-12
+    target_rms = spl_to_peak(level_db_spl) / np.sqrt(2.0)
+    f_w = f_w * (target_rms / rms_f)
+    r_w = r_w * (target_rms * 10.0 ** (-asymmetry_db / 20.0) / rms_r)
+    return f_w, r_w
+
+
+def make_music_signal(
+    seconds: float = 3.0,
+    fs: int = FS,
+    seed: int = 19,
+    level_db_spl: float = 105.0,
+    style: str = "produced",
+) -> np.ndarray:
+    """Synthetic polyphonic music signal calibrated to level_db_spl RMS."""
+    rng = np.random.default_rng(seed)
+    n = int(round(seconds * fs))
+    t = np.arange(n) / fs
+    # Four-bar chord progression (C major -> A minor -> F major -> G major)
+    chords = [
+        (261.63, 329.63, 392.00, 523.25),
+        (220.00, 261.63, 329.63, 440.00),
+        (174.61, 220.00, 261.63, 349.23),
+        (196.00, 246.94, 293.66, 392.00),
+    ]
+    y = np.zeros(n, dtype=float)
+    seg_len = max(1, n // len(chords))
+    for idx, freqs in enumerate(chords):
+        s = idx * seg_len
+        e = n if idx == len(chords) - 1 else (idx + 1) * seg_len
+        ts = t[s:e] - t[s]
+        env = np.minimum(1.0, ts / 0.02) * np.exp(-ts / (1.8 if style == 'produced' else 0.45))
+        chord = np.zeros(e - s, dtype=float)
+        for f0 in freqs:
+            for h, amp in ((1, 1.0), (2, 0.45), (3, 0.22), (4, 0.10)):
+                chord += amp * np.sin(2.0 * np.pi * f0 * h * ts)
+        y[s:e] += chord * env
+    if style == 'live':
+        # Add sharper acoustic transient plucks (higher crest factor)
+        for beat in np.arange(0.15, seconds, 0.5):
+            b0 = int(beat * fs)
+            blen = min(int(0.12 * fs), n - b0)
+            if blen > 0:
+                tb = np.arange(blen) / fs
+                y[b0:b0 + blen] += 2.2 * np.exp(-tb / 0.025) * np.sin(2.0 * np.pi * 880.0 * tb)
+    y += 1e-4 * rng.standard_normal(n)
+    rms = float(np.sqrt(np.mean(y ** 2))) + 1e-12
+    target_rms = spl_to_peak(level_db_spl) / np.sqrt(2.0)
+    return y * (target_rms / rms)

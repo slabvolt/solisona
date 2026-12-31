@@ -213,3 +213,61 @@ def fit_audiogram(audiogram: Audiogram) -> dict[str, Fitting]:
         "left": fit_ear(audiogram.left, "left", audiogram.name),
         "right": fit_ear(audiogram.right, "right", audiogram.name),
     }
+
+def fitting_from_dict(data: dict) -> Fitting:
+    """Reconstruct a Fitting from a serialized fitting.json ear dictionary."""
+    bands = [BandFit(**b) for b in data['bands']]
+    return Fitting(
+        ear=str(data.get('ear', 'left')),
+        audiogram_name=str(data.get('audiogram', data.get('audiogram_name', 'custom'))),
+        bands=bands,
+        method=str(data.get('method', 'loaded')),
+    )
+
+
+def fit_for_music(fitting: Fitting, mode: str = 'music_produced') -> Fitting:
+    """Adapt a speech fitting for produced or live acoustic music.
+
+    Anchored to docs/clinical-dsp-pillars.md Section 4:
+    - music_produced: near-linear compression (1.0-1.3:1, capped at 1.2:1)
+      so studio-mastered music is not pumped.
+    - music_live: slow low-ratio WDRC (<= 1.5-1.7:1, capped at 1.6:1)
+      to preserve wide dynamic peaks in live acoustic/orchestral music.
+    Per-band MPO ceilings stay strictly <= 110 dB SPL.
+    """
+    if mode not in ('music_produced', 'music_live'):
+        raise ValueError("mode must be 'music_produced' or 'music_live'")
+    max_cr = 1.20 if mode == 'music_produced' else 1.60
+    # Slightly lower conversational gain by 2 dB in music mode to preserve
+    # headroom for high-crest-factor musical transients without hitting MPO.
+    gain_trim = 2.0 if mode == 'music_produced' else 1.5
+    music_bands: list[BandFit] = []
+    for b in fitting.bands:
+        cr = min(b.compression_ratio, max_cr)
+        slope = 1.0 - 1.0 / cr
+        g65 = max(0.0, b.gain_conv_db - gain_trim)
+        g50 = min(g65 + 15.0 * slope, 45.0)
+        g80 = max(g65 - 15.0 * slope, 0.0)
+        # Smooth WDRC RMS ceiling at 100 dB SPL leaves 10 dB crest-factor headroom
+        # below the 110 dB SPL broadband brick-wall safety limiter so 105-115 dB SPL
+        # music peaks stay clean with near-zero hard clipping.
+        mpo = 100.0
+        music_bands.append(
+            BandFit(
+                centre_hz=b.centre_hz,
+                threshold_db_hl=b.threshold_db_hl,
+                gain_soft_db=round(g50, 2),
+                gain_conv_db=round(g65, 2),
+                gain_loud_db=round(g80, 2),
+                compression_ratio=round(cr, 2),
+                kneepoint_db_spl=55.0,
+                expansion_threshold_db_spl=35.0,
+                mpo_db_spl=round(mpo, 1),
+            )
+        )
+    return Fitting(
+        ear=fitting.ear,
+        audiogram_name=fitting.audiogram_name,
+        bands=music_bands,
+        method=f'{fitting.method} [{mode}]',
+    )

@@ -108,3 +108,55 @@ There is no block buffering. The delay is the group delay of the causal filters:
 ## Sample rate note
 
 The simulator runs at 48 kHz, the Stage 2 target. The Teensy Audio library on the Stage 1 bench runs at 44.1 kHz, so bench comparisons should resample or account for the difference. Both the simulator and the Teensy firmware use a 3rd-order Lagrange fractional delay for the rear microphone.
+
+## Four-Pillar Clinical DSP & ADAU1787 Q1.23 Exporter
+
+The simulator implements the four clinical DSP pillars from `docs/clinical-dsp-pillars.md` and `docs/acclimatisation-and-adaptation.md`, plus a fixed-point exporter targeting the `ADAU1787` FastDSP / SigmaDSP:
+
+- **PEM-AFC with Tonal-Entrainment Freeze Guard (`nfxlms.py`):** `NFXLMSCanceller` / `PEMAFCCanceller` uses a Levinson-Durbin AR(2)–AR(4) whitening pre-filter (clamped reflection coefficients for guaranteed stability) and a spectral-flatness + narrowband peak-ratio monitor that freezes adaptation on stationary pure tones/music notes while staying active on broadband speech and runaway feedback.
+- **Front-Rear `<1 kHz` Coherence Wind-Noise Detector (`wind.py`):** `WindNoiseDetector` estimates exponentially smoothed magnitude-squared coherence (`gamma^2`) across `100–1000 Hz`. When `gamma^2 < 0.35` (with hysteresis release at `0.48` and `30 ms` / `250 ms` attack/release), it smoothly crossfades from the differential beamformer to the quieter sample-aligned omnidirectional microphone with a `250 Hz` 2nd-order Butterworth high-pass roll-off.
+- **Configurable Multichannel Low-Level Expansion (`wdrc.py`):** Per-band downward expansion below `35–40 dB SPL` (`expansion_ratio` `1.5–2.0`, `max_expansion_attenuation_db` `6–10 dB`, default `8 dB`) quiets mic hiss and ambient rustle while leaving `50–55 dB SPL` soft speech untouched. Set `expansion_enabled=False` for ANSI S3.22 / IEC 60118-0 Equivalent Input Noise (EIN) verification.
+- **Music Preset Headroom Mode (`audiogram.py`, `pipeline.py`):** `PipelineConfig.for_preset("music_produced" | "music_live")` models the `IM73A135V01` (`135 dB SPL AOP`) + `ADAU1787` ADC with `-9 dB` (`music_produced`) or `-12 dB` (`music_live`) analog PGA backoff, omnidirectional capture, frozen AFC, DNR off, and near-linear (`<= 1.2:1`) or slow low-ratio (`<= 1.6:1`) WDRC.
+- **ADAU1787 `Q1.23` / `5.23` Register Exporter (`adau1787_export.py`):** Exports any `fitting.json` to JSON (`output/adau1787_regs.json`) and a portable C11 header (`output/solisona_adau1787_regs.h`) usable by `firmware/nrf5340-wearable/`. SigmaDSP biquads follow the negated feedback sign convention (`a1_sigma = -a1`, `a2_sigma = -a2`).
+
+```bash
+# Export fitting.json to ADAU1787 Q1.23 / 5.23 JSON and C11 header
+python adau1787_export.py --fitting output/fitting.json \
+    --out-json output/adau1787_regs.json \
+    --out-header output/solisona_adau1787_regs.h
+```
+
+```python
+from solisona_dsp import PipelineConfig, SolisonaDSP
+
+ear_dsp = SolisonaDSP(PipelineConfig(
+    feedback_mode="pem_afc",
+    wind_enabled=True,
+    expansion_enabled=True,       # set False for EIN measurements
+    expansion_ratio=2.0,
+    max_expansion_attenuation_db=8.0,
+))
+music = SolisonaDSP(PipelineConfig.for_preset("music_produced"))
+```
+
+Run all tests, including Clarity scoring, from `sim/dsp` with
+`/workspace/solisona-clarity-venv/bin/pytest`. The default `solisona-venv` does
+not currently include `pyclarity`, so its Clarity comparisons are skipped.
+
+### Measured Benchmark Metrics (48 kHz, `mild-sloping-hf` left ear)
+
+| Metric | Measured Result |
+| --- | --- |
+| PEM-AFC Added Stable Gain (ASG, AR(4) + tonal guard vs uncompensated) | **+10 dB** (`0 dB` uncompensated -> `+10 dB` PEM-AFC at `-15 dB` path) |
+| PEM-AFC tonal freeze guard (sustained 1 kHz & 2 kHz music tones) | **100.0% frozen**, **+0.000 dB** entrainment error (`||w|| = 0.0000` vs bare NLMS `-2.43 dB` / `-1.07 dB`) |
+| `<1 kHz` wind coherence detector (78 dB SPL uncorrelated wind) | `mean gamma^2 = 0.039`, **98.8% active**, **29.29 dB** wind attenuation |
+| `<1 kHz` wind detector on frontal speech in quiet | `mean gamma^2 = 1.000`, **0.0%** false triggers |
+| Low-level expansion (28 dB SPL hiss vs 55 dB SPL soft speech tone) | **8.00 dB** hiss drop, **0.073 dB** delta on 55 dB SPL soft speech tone (`0.000 dB` in-band) (`expansion_enabled=False` flat for EIN) |
+| Music preset (`music_produced` @ 105 dB SPL, `-9 dB` PGA backoff) | **0** ADC clips, **0.004% THD**, Clarity **HAAQI = 0.7449** |
+| Music preset (`music_live` @ 110 dB SPL / 121 dB peak, `-12 dB` PGA backoff) | **0** ADC clips, **0.005% THD**, Clarity **HAAQI = 0.6848** |
+| Float64 vs `Q1.23`/`5.23` quantized WDRC + LR4 filterbank | RMS residual **-68.82 dB**, Clarity **HASPI v2 delta = 0.000172**, **HAAQI delta = 0.000067** (`< 0.01`) |
+Music presets use a 110 dB SPL broadband limiter, the simulator's research
+maximum, which is higher than the 100 dB SPL default for speech. In the earlier
+targeted sweep, AR(4) PEM-AFC measured +13 dB ASG. All benchmarks above use
+synthetic audio.
+

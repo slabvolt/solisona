@@ -79,6 +79,7 @@ module sled_liion_120mah_body(s = side) {
       union() {
         li_outer_envelope();
         li_dock_top_male();
+        j1_carrier_rib();
       }
 
       // Split off the removable +X outer service cap (X > 1.8 mm)
@@ -109,8 +110,8 @@ module sled_liion_120mah_body(s = side) {
       translate([0, 0, bot_z + 0.5])
         cylinder(d = li_magnet_d + tol, h = 1.1, center = true);
 
-      // J1 Option B wire / spring channel
-      j1_wipe_pocket(depth = j1_wipe_depth + 0.4);
+      // Wire slot from the J1 pocket floor into the cell / charger cavity
+      j1_wire_exit(z_to = -1.60);
 
       // Single M1.4 service screw pilot at lower center
       translate([-2.0, 0, bot_z + 3.2])

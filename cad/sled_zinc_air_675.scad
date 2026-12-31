@@ -69,6 +69,7 @@ module sled_zinc_air_675_body(s = side) {
       union() {
         z675_outer_envelope();
         z675_dock_top_male();
+        j1_carrier_rib();
       }
       // Clean open swing-out door bay on +X / lower front (clears front lip cleanly)
       translate([1.8, z675_cell_y + 1.8, z675_cell_z - 1.2])
@@ -83,8 +84,8 @@ module sled_zinc_air_675_body(s = side) {
         rotate([0, 90, 0])
           cylinder(d = 1.2 + tol, h = shell_w + 2, center = true);
 
-      // J1 Option B wire / spring channel
-      j1_wipe_pocket(depth = j1_wipe_depth + 0.4);
+      // Wire slot from the J1 pocket floor into the boost pocket
+      j1_wire_exit(z_to = -0.40);
     }
   }
 }

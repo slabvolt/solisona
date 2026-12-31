@@ -139,6 +139,7 @@ module functional_cutouts() {
     cube([2.8 + tol, 1.6, 1.3], center = true);
 
   // J1 Option B side-entry window onto B.Cu pads at Z=2.55
+  // TE 2336713-2 fingers on the sled carrier. See params.scad.
   j1_wipe_window();
 }
 

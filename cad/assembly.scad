@@ -36,12 +36,19 @@ module hardware_screws(s = side, dx = 0) {
 
 module hardware_pogo_pins(s = side, dz = 0) {
   apply_side(s) {
-    // Option B wiping fingers, reference only, pressing +X onto B.Cu pads
+    // 0.80 mm carrier on the 0.35 mm rib. Finger length runs along Z.
+    // Ramp faces -Z; contact dome, not body centre, sits on the pad at Z=2.55.
+    finger_zc = (j1_finger_z0 + j1_finger_z1) / 2;
+    color(col_pcb_dark)
+      translate([j1_rib_face_x + j1_carrier_thk/2, 0, finger_zc + dz])
+        cube([j1_carrier_thk, 4.40, 2.20], center = true);
     color(col_gold)
     for (i = [-1, 0, 1]) {
-      translate([j1_bcu_x - 1.1, i * pogo_pitch, j1_pad_z + dz])
-        rotate([0, 90, 0])
-          cylinder(d = 0.45, h = 1.1 + j1_wipe_preload, center = true);
+      translate([j1_rib_face_x + j1_carrier_thk, i * pogo_pitch, finger_zc + dz])
+        cube([j1_spring_work_h, j1_spring_w, j1_spring_len], center = true);
+      // Contact dome on the B.Cu pad
+      translate([j1_bcu_x - 0.08, i * pogo_pitch, j1_pad_z + dz])
+        sphere(d = 0.45);
     }
   }
 }

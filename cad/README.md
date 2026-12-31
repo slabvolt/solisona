@@ -45,7 +45,7 @@ All parts are parameterized in [`params.scad`](params.scad) in millimeters (mm) 
   - **Tactile multi-function rocker (`SW1`, Omron `B3U-1000P`):** present on the Rev A.2 rocker-shell baseline, with 3 tactile grip micro-ridges for blind thumb location. The Rev A.3 sealed shell removes this opening.
   - **Status LED light-pipe (`D1` / `Q2`):** `Ø1.0 mm` pinhole with `Ø1.6 mm` chamfered bezel on the upper-rear spine.
   - **Detachable RIC exit (`J2`, Knowles `RAB-32257-000`):** Upper-front nose socket angled `-32°` over the pinna with keyed `3.0 × 3.8 mm` boot relief.
-  - **Modular bottom dock (`J1`, `VBAT_IN/VBUS`, `SLED_ID`, `GND`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and an Option B side-entry wiping-spring pocket. CAD targets Hearing-locked PCB pads at KiCad `(100.95, 105.70)` rotated 90 degrees, CAD `Y=+1.27/0/-1.27 mm`, `Z=2.55 mm` on `B.Cu`. Catalog side-entry headers Mill-Max `854-22-003-40-001101` (HSMT) and `854-22-003-20-001101` (right-angle TH) were checked against the datasheet: housing `4.04 mm` along the plunger, plunger projection `1.91 mm`, mid-stroke `0.70 mm`, so mid-stroke needs `5.25 mm` behind `B.Cu`. The measured `B.Cu`-to-wall gap is `3.53 mm`, so those housings cannot reach working compression without breaking the `1.6 mm` +X keepout or `0.60 mm` skin. The printed dock therefore uses a side-entry wiping pocket (`4.49 × 2.40 × 1.80 mm`, `0.40 mm` preload, at least `0.80 mm` walls) on those CAD pad coordinates. The PCB on `main` still places `J1` at KiCad `(104.8, 109.5)`.
+  - **Modular bottom dock (`J1`, `VBAT_IN/VBUS`, `SLED_ID`, `GND`):** Asymmetric keyed dovetail rail (offset `+1.3 mm` keyway prevents reverse insertion), positive rear snap-latch detent, and an Option B side-entry wiping-spring pocket. CAD targets Hearing-locked PCB pads at KiCad `(100.95, 105.70)` rotated 90 degrees, CAD `Y=+1.27/0/-1.27 mm`, `Z=2.55 mm` on `B.Cu`. Catalog side-entry headers Mill-Max `854-22-003-40-001101` (HSMT) and `854-22-003-20-001101` (right-angle TH) were checked against the datasheet: housing `4.04 mm` along the plunger, plunger projection `1.91 mm`, mid-stroke `0.70 mm`, so mid-stroke needs `5.25 mm` behind `B.Cu`. The measured `B.Cu`-to-wall gap is `3.53 mm`, so those housings cannot reach working compression without breaking the `1.6 mm` +X keepout or `0.60 mm` skin. The printed dock uses a side-entry pocket for 3× TE Connectivity `2336713-2` SMT spring fingers on a `0.80 mm` carrier PCB. Each finger is `1.70 mm` long, `1.10 mm` wide, `1.45 mm` free height, working range `0.80–1.15 mm`, `1.5 A`, `0.25 µm` gold, on `1.27 mm` pitch at CAD `Y=+1.27/0/−1.27 mm`. The finished pocket is `4.70 × 3.00 × 2.20 mm` behind `B.Cu`. A `0.35 mm` printed rib plus the `0.80 mm` carrier leaves `1.05 mm` compressed finger height and `0.40 mm` nominal preload. A wire slot runs from the pocket floor into each sled cavity and leaves a `0.60 mm` back wall. Pocket height is `3.00 mm` rather than `2.60 mm`: TE drawing `C-2336713` puts the contact dome `0.35 mm` from the hook tip, so aligning the dome to `Z=2.55 mm` places the finger at `Z=1.20–2.90 mm`, and a `2.60 mm` pocket centred on the pad would clip the ramp. Assembly: orient each ramp toward the PCB bottom edge (`−Z`) so the board edge rides up the ramp; align the contact dome, not the finger body centre, to `Z=2.55 mm`. The sled itself docks by sliding rear-to-front along `+Y`.
 
 ---
 
@@ -96,15 +96,15 @@ The folder contains **18** exported STLs: 11 from the Rev A.2 rocker-shell basel
 | STL File | Watertight | Bodies | Facets | Volume (mm³) | Bounding Box (X × Y × Z mm) |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | `solisona_shell_outer_R.stl` | Pass | 1 | 3,620 | 714.2 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_inner_R.stl` | Pass | 1 | 3,170 | 723.4 | `4.83 × 13.45 × 26.98` |
+| `solisona_shell_inner_R.stl` | Pass | 1 | 3,128 | 712.8 | `4.83 × 13.45 × 26.98` |
 | `solisona_shell_outer_L.stl` | Pass | 1 | 3,404 | 714.7 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_inner_L.stl` | Pass | 1 | 3,170 | 723.4 | `4.83 × 13.45 × 26.98` |
+| `solisona_shell_inner_L.stl` | Pass | 1 | 3,128 | 712.8 | `4.83 × 13.45 × 26.98` |
 | `solisona_rocker_button.stl` | Pass | 1 | 664 | 100.6 | `4.40 × 4.73 × 8.20` |
-| `sled_zinc_air_13_body.stl` | Pass | 1 | 1,120 | 348.1 | `8.33 × 11.40 × 13.95` |
+| `sled_zinc_air_13_body.stl` | Pass | 1 | 1,192 | 354.0 | `8.33 × 11.40 × 14.25` |
 | `sled_zinc_air_13_door.stl` | Pass | 1 | 1,562 | 150.5 | `6.45 × 9.68 × 8.95` |
-| `sled_zinc_air_675_body.stl` | Pass | 1 | 1,194 | 452.0 | `8.33 × 14.01 × 17.79` |
+| `sled_zinc_air_675_body.stl` | Pass | 1 | 1,266 | 457.9 | `8.33 × 14.01 × 18.09` |
 | `sled_zinc_air_675_door.stl` | Pass | 1 | 1,762 | 242.3 | `6.45 × 12.45 × 12.45` |
-| `sled_liion_120mah_body.stl` | Pass | 1 | 1,568 | 707.4 | `8.33 × 12.90 × 24.95` |
+| `sled_liion_120mah_body.stl` | Pass | 1 | 1,640 | 708.7 | `8.33 × 12.90 × 25.25` |
 | `sled_liion_120mah_cap.stl` | Pass | 1 | 944 | 522.2 | `2.25 × 12.90 × 19.90` |
 
 
@@ -118,7 +118,7 @@ Sweat and humidity items that CAD can carry, without claiming an assembled ingre
 
 - Keep the `Ø2.6 × 0.55 mm` recessed mic seats and make the hydrophobic ePTFE membranes easy for the user to replace.
 - The sealed shell already includes a silicone perimeter gasket channel on the split seam.
-- Specify heavy hard-gold plating on the 3-pin `J1` sled contacts.
+- Specify `0.25 µm` gold on the 3× TE Connectivity `2336713-2` `J1` sled contacts.
 - Keep the status LED light-pipe sealed; it is the visible recording indicator.
 
 No assembled Solisona ingress rating is claimed. Any rating has to be tested on the finished shell.
@@ -163,9 +163,9 @@ Print notes: base open side up (electronics bay opens downward), lid outer face 
 | STL File | Watertight | Bodies | Facets | Volume (mm³) | Bounding Box (X × Y × Z mm) |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | `solisona_shell_sealed_revA3_outer_R.stl` | Pass | 1 | 3,752 | 724.6 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_sealed_revA3_inner_R.stl` | Pass | 1 | 3,068 | 746.8 | `4.68 × 13.45 × 26.98` |
+| `solisona_shell_sealed_revA3_inner_R.stl` | Pass | 1 | 3,026 | 736.2 | `4.68 × 13.45 × 26.98` |
 | `solisona_shell_sealed_revA3_outer_L.stl` | Pass | 1 | 3,536 | 725.2 | `4.20 × 13.45 × 26.99` |
-| `solisona_shell_sealed_revA3_inner_L.stl` | Pass | 1 | 3,068 | 746.8 | `4.68 × 13.45 × 26.98` |
+| `solisona_shell_sealed_revA3_inner_L.stl` | Pass | 1 | 3,026 | 736.2 | `4.68 × 13.45 × 26.98` |
 | `dry_dock_base.stl` | Pass | 1 | 4,750 | 38,405.5 | `88.00 × 58.00 × 27.60` |
 | `dry_dock_lid.stl` | Pass | 1 | 2,698 | 19,515.2 | `88.00 × 58.00 × 9.20` |
 | `dry_dock_silica_cartridge.stl` | Pass | 1 | 852 | 2,835.3 | `24.00 × 36.00 × 13.60` |

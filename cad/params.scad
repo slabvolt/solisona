@@ -117,25 +117,48 @@ pogo_pitch     = 1.27;           // 3 contacts at Y = +1.27, 0, −1.27 (Hearing
 pogo_bore_d    = 0.90;           // Legacy discrete-bore diameter; unused after Option B pocket
 latch_y        = -5.2;           // Rear snap-latch detent position
 
-/* [J1 Option B — side-entry wiping contacts onto B.Cu ENIG pads]
+/* [J1 Option B — TE 2336713-2 wiping contacts onto B.Cu ENIG pads]
    Hearing pad lock: KiCad J1 (100.95, 105.70) rotated 90°
      → Right-ear CAD Y = +1.27, 0.00, −1.27 mm, Z = 2.55 mm, contact plane = B.Cu.
-   Evaluated catalog side-entry headers (Mill-Max drawings PR661 / 854 RA & HSMT):
-     854-22-003-40-001101  HSMT, 3-pin, 1.27 mm, housing 4.04 mm along plunger,
-                           plunger projection 1.91 mm, mid-stroke 0.70 mm, max stroke 1.40 mm
-     854-22-003-20-001101  right-angle TH, same plunger geometry
-   Mid-stroke stack from B.Cu: 1.21 mm remaining plunger + 4.04 mm housing = 5.25 mm.
-   Measured B.Cu-to-inner-wall gap at Z=2.55 is 3.53 mm. The catalog housing cannot
-   reach mid-stroke without breaking the 1.6 mm +X keepout or the 0.60 mm skin.
-   Option B therefore uses a printable side-entry wiping-spring pocket on the same
-   pad coordinates, 1.27 mm pitch, 0.40 mm nominal preload, ≥0.80 mm pocket walls. */
-j1_pad_z         = 2.55;         // B.Cu pad centre height
-j1_wipe_len      = 4.49;         // Pocket length along Y (3 × 1.27 + end lands)
-j1_wipe_h        = 2.40;         // Pocket height along Z
-j1_wipe_depth    = 1.80;         // Pocket depth along −X from B.Cu; keeps ≥0.80 mm skin
-j1_wipe_preload  = 0.40;         // Nominal finger preload against B.Cu
-j1_wipe_wall     = 0.80;         // Minimum printed wall around the pocket
+   Catalog side-entry headers Mill-Max 854 RA / HSMT need 5.25 mm behind B.Cu.
+   Measured B.Cu-to-skin gap is 3.53 mm, so the dock uses three discrete fingers.
+
+   Contact: 3× TE Connectivity 2336713-2 on a 0.80 mm carrier PCB.
+     length 1.70 mm along Z, width 1.10 mm along Y, free height 1.45 mm,
+     working range 0.80–1.15 mm, 1.5 A, 0.25 µm gold, 1.27 mm pitch.
+   TE drawing C-2336713: contact dome is 0.35 mm from the hook tip, not the
+   body centre. Ramp faces −Z, toward the PCB bottom edge at Z = 1.60.
+   Dome at Z = 2.55 → finger spans Z = 1.20 … 2.90.
+
+   Finished pocket depth behind B.Cu is 2.20 mm (floor at X = −2.80):
+     0.35 mm printed rib + 0.80 mm carrier + 1.05 mm compressed finger = 2.20 mm.
+     Preload = 1.45 − 1.05 = 0.40 mm.
+   Pocket height 2.60 mm centred on the pad spans Z = 1.25 … 3.85 and would
+   clip the ramp at Z = 1.20. Height is 3.00 mm (Z = 1.05 … 4.05) so the
+   dome-aligned finger keeps 0.15 mm end clearance.
+   Back wall behind the floor is 0.60 mm. The wire slot leaves that wall intact
+   and drops into each sled cavity. */
+j1_pad_z         = 2.55;         // B.Cu pad centre; contact dome, not finger body centre
+j1_wipe_len      = 4.70;         // Pocket length along Y; 4.40 mm carrier + 0.15 mm/side
+j1_wipe_h        = 3.00;         // Pocket height along Z; clears dome-aligned 1.70 mm finger
+j1_wipe_depth    = 2.20;         // Finished pocket depth from B.Cu to floor
+j1_rib_h         = 0.35;         // Printed carrier seat on the pocket floor
+j1_carrier_thk   = 0.80;         // Carrier PCB thickness
+j1_spring_free_h = 1.45;         // TE 2336713-2 uncompressed height
+j1_spring_work_h = 1.05;         // Compressed height at B.Cu
+j1_spring_len    = 1.70;         // Finger length along Z
+j1_spring_w      = 1.10;         // Finger width along Y
+j1_dome_from_tip = 0.35;         // Dome offset from the hook tip (TE C-2336713)
+j1_wipe_preload  = 0.40;         // 1.45 − 1.05 mm nominal preload against B.Cu
+j1_back_wall     = 0.60;         // Printed wall behind the pocket floor
+j1_window_clear  = 0.12;         // Shell clearance outside the contact tower
+j1_wipe_wall     = 0.60;         // Minimum printed wall around the pocket
 j1_bcu_x         = pcb_x_center - pcb_thk/2; // −0.60 mm B.Cu plane
+j1_floor_x       = j1_bcu_x - j1_wipe_depth;          // −2.80
+j1_rib_face_x    = j1_floor_x + j1_rib_h;             // −2.45 carrier seat
+j1_tower_back_x  = j1_floor_x - j1_back_wall;         // −3.40
+j1_finger_z0     = j1_pad_z + j1_dome_from_tip - j1_spring_len; // 1.20 ramp start
+j1_finger_z1     = j1_pad_z + j1_dome_from_tip;                 // 2.90 hook tip
 
 /* [Battery Cell Real-World Dimensions] */
 // 1. Size 13 Zinc-Air (PR48)
@@ -204,22 +227,45 @@ module pcb_pin_placed(h2 = false, h = 1) {
 }
 
 /* [Helper: J1 Option B side-entry wiping pocket]
-   Opens toward +X / B.Cu. Used in the sled dock and as a shell clearance window. */
+   Opens toward +X / B.Cu. Finished depth is j1_wipe_depth (2.20 mm). */
 module j1_wipe_pocket(depth = j1_wipe_depth, extra = 0) {
   translate([j1_bcu_x - depth/2, 0, j1_pad_z])
     cube([depth + extra, j1_wipe_len + 2*extra, j1_wipe_h + 2*extra], center = true);
 }
 
 module j1_wipe_window() {
-  // Shell clearance for the sled contact tower, 0.15 mm per side
-  translate([j1_bcu_x - j1_wipe_depth/2 - 0.40, 0, j1_pad_z])
-    cube([j1_wipe_depth + 1.10, j1_wipe_len + 1.90, j1_wipe_h + 1.90], center = true);
+  // Shell clearance around the sled contact tower, down through the dock plane
+  x_front = j1_bcu_x + 0.20;
+  x_back  = j1_tower_back_x - j1_window_clear;
+  z_top = j1_pad_z + (j1_wipe_h + 1.90)/2;
+  z_bot = -0.05;
+  translate([(x_front + x_back)/2, 0, (z_top + z_bot)/2])
+    cube([x_front - x_back, j1_wipe_len + 1.90, z_top - z_bot], center = true);
 }
 
 module sled_j1_contact_tower() {
-  // Raises a -X land so the wiping pocket can sit at the B.Cu pad height
-  translate([j1_bcu_x - j1_wipe_depth/2 - 0.40, 0, j1_pad_z])
-    cube([j1_wipe_depth + 0.80, j1_wipe_len + 1.60, j1_wipe_h + 1.60], center = true);
+  // −X land so the wiping pocket, rib, and 0.60 mm back wall sit at pad height
+  translate([(j1_bcu_x + j1_tower_back_x)/2, 0, j1_pad_z])
+    cube([j1_bcu_x - j1_tower_back_x, j1_wipe_len + 1.60, j1_wipe_h + 1.60], center = true);
+  // Skirt keeps the wire slot inside printed material down to the sled cavity
+  translate([(j1_bcu_x + j1_tower_back_x)/2, 0, -0.20])
+    cube([j1_bcu_x - j1_tower_back_x, j1_wipe_len + 1.60, 1.20], center = true);
+}
+
+module j1_carrier_rib() {
+  // 0.35 mm seat on the pocket floor. 0.80 mm carrier bonds to this face.
+  translate([j1_floor_x + j1_rib_h/2, 0, j1_pad_z])
+    cube([j1_rib_h + eps, j1_wipe_len - 0.20, j1_wipe_h - 0.20], center = true);
+}
+
+module j1_wire_exit(z_to = -0.40) {
+  // Slot from the pocket floor down into the sled cavity.
+  // Opens at the floor and stays 0.60 mm clear of the tower back wall.
+  x_min = j1_floor_x;
+  x_max = -1.00;
+  z_top = j1_pad_z - j1_wipe_h/2 + 0.40;
+  translate([(x_min + x_max)/2, 0, (z_top + z_to)/2])
+    cube([x_max - x_min, 3.60, z_top - z_to], center = true);
 }
 
 /* [Helper: Solisona Concentric 64-deg Cardioid Resonance Mark (128x128 SVG scaled to size_mm)] */

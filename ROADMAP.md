@@ -77,6 +77,15 @@ Software items below are implemented in Stage 1 Teensy 4.1 firmware and the comp
 - Zero-cloud JSON profile backup and restore (`schema_version: 2`). Offline JSON export/import in the companion app PWA including audiogram, fitting, MPO, calibration, blend, and comfort rules, with v1 import.
 - Diagnostic recording of the signal delivered to the receiver (`0x0006`), implemented in Stage 1 Teensy and PWA. Lock-free 3-channel microSD WAV logging (`[Raw Front | Raw Rear | Exact Post-MPO Speaker Feed]`) and PWA recording source switcher. Wearable recording remains unverified. See [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md).
 
+## Proposed self-fitting and acclimatisation
+
+These are engineering design proposals, not clinically validated settings. Test them in [sim/dsp/](sim/dsp/README.md) and on the bench before any user study. See [docs/acclimatisation-and-adaptation.md](docs/acclimatisation-and-adaptation.md) for the evidence and the mapping to the fitting code, GATT characteristics, ADAU1787 and nRF5340.
+
+- Acclimatisation manager: start new users below the full target gain and increase gain according to logged wear hours, with Pause and Step back controls.
+- Multichannel low-level expansion below about 35 to 40 dB SPL, to reduce microphone hiss and quiet ambient noise while preserving soft speech.
+- LDL-capped MPO check during onboarding: set the MPO no higher than the measured loudness discomfort level where available and no higher than the existing locked ceiling. Keep the MPO independent of the gain ramp and verify it on an IEC 711 ear simulator.
+- Open-fit latency: aim for about 5 ms or less from microphone to receiver, and measure the full path. In open fittings, direct sound mixes with delayed processed sound and causes comb-filtering.
+
 ## Future options and investigation avenues
 
 - **AirTag / Find My-style BLE locator (any build, zero extra hardware).** Firmware-only locator on `nRF5340` using low-power rotating encrypted BLE advertising (open Google Find My Device Network spec plus community Find My-compatible key rotation), paired with last-known disconnect GPS and live RSSI proximity finding in the Companion App. Optional safe locating chirp through the receiver only when the IMU confirms the aid is stationary and off the ear (hard-clamped under MPO).

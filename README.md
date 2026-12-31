@@ -76,6 +76,7 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 - [firmware/nrf5340-wearable/README.md](firmware/nrf5340-wearable/README.md): Stage 2 nRF5340 Zephyr / NCS 2.7+ control-firmware scaffold.
 - [docs/open-source-benchmark-deep-dive.md](docs/open-source-benchmark-deep-dive.md): review of open-source hearing-aid hardware, DSP, speech enhancement, benchmarks and LE Audio firmware, with prioritised upgrades for the bench, Rev A.3 and Rev B.
 - [docs/datasheets-index.md](docs/datasheets-index.md): public hardware datasheet index, verified package, pin, receiver, battery and FET figures, and the download script [scripts/fetch-datasheets.sh](scripts/fetch-datasheets.sh).
+- [docs/acclimatisation-and-adaptation.md](docs/acclimatisation-and-adaptation.md): primary-source research on first-time hearing aid discomfort, auditory adaptation, and commercial adaptation managers, with a proposed acclimatisation DSP design.
 - [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md): how to record the signal delivered to the in-ear speaker, comparing the digital post-MPO loopback, receiver-terminal sensing, an acoustic probe, and a synchronized multichannel capture, with transport, storage, power, and privacy notes.
 
 ## Licence

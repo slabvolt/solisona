@@ -42,6 +42,8 @@ flowchart TD
 
 The chain runs once per ear on every audio frame. The latency target from microphone to receiver is under 6 to 8 ms, inside the roughly 10 ms limit for open and RIC fittings.
 
+In open and vented fittings, direct sound mixes with the delayed processed sound and causes comb-filtering. Stone et al. (2008) found that listeners rated the disturbance "just acceptable" at delays of about 5 ms when their loss started at 2 kHz, and about 6 ms when it started at 1 kHz. A proposed tighter target for open fittings is therefore about 5 ms or less. See [acclimatisation-and-adaptation.md](acclimatisation-and-adaptation.md#2-peripheral-and-psychoacoustic-mechanisms).
+
 ```mermaid
 flowchart LR
   M["2x MEMS mics<br/>Front and rear"] --> HP["High-pass<br/>~100 Hz"]

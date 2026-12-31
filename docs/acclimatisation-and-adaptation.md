@@ -12,6 +12,8 @@ A primary-source research report for Solisona: why new hearing aid users feel di
 - [5. DSP and self-fitting evidence for reducing early irritation](#5-dsp-and-self-fitting-evidence-for-reducing-early-irritation)
 - [6. Long-term and prolonged-use effects (months to years)](#6-long-term-and-prolonged-use-effects-months-to-years)
 - [7. Engineering blueprint for Solisona](#7-engineering-blueprint-for-solisona)
+- [8. How sound moves into the ear, and where a BTE/RIC hearing aid intervenes](#8-how-sound-moves-into-the-ear-and-where-a-bteric-hearing-aid-intervenes)
+- [9. Tinnitus: mechanisms, hearing aid evidence, and DSP design for Solisona](#9-tinnitus-mechanisms-hearing-aid-evidence-and-dsp-design-for-solisona)
 - [Evidence gaps](#evidence-gaps)
 - [Corrections to earlier notes](#corrections-to-earlier-notes)
 - [References](#references)
@@ -246,6 +248,126 @@ The changes in this subsection are also **engineering design proposals, not clin
 
 See [ble-gatt-spec.md](ble-gatt-spec.md), [architecture.md](architecture.md) and the [roadmap](../ROADMAP.md). Neither `0x0004` nor `0x0008` currently carries wear hours, ramp state, Pause, Step back or LDL values. Adding those controls would need a protocol extension or local storage in the companion app profile ([profile.ts](../app/src/dsp/profile.ts)); this document does not assign new fields. Output-dose logging could use the post-MPO signal described in [in-ear-signal-recording.md](in-ear-signal-recording.md).
 
+## 8. How sound moves into the ear, and where a BTE/RIC hearing aid intervenes
+
+A behind-the-ear (BTE) or receiver-in-canal (RIC) aid does not simply add volume. It intercepts sound at the microphone, changes what the pinna and ear canal would normally do to it, and delivers a processed copy into a canal that may also still receive unprocessed sound through a vent. This section follows the signal from free field to cortex and marks where the aid changes it.
+
+```mermaid
+flowchart TD
+  ff(["Free-field sound<br/>Speech, noise, own voice"])
+  pinna["Pinna and concha<br/>Direction-dependent filtering: front-back and elevation cues"]
+  canal["Ear canal<br/>Quarter-wave resonance adds gain around 2 to 3 kHz (REUG)"]
+  tm["Eardrum<br/>Where direct vent sound and processed receiver sound mix"]
+  me["Middle ear<br/>Impedance matching: eardrum-to-footplate area ratio and ossicular lever; stapedius reflex"]
+  coch["Cochlea<br/>Tonotopic travelling wave; OHC amplifier; IHC transduction; ribbon synapses"]
+  an["Auditory nerve<br/>Spike timing and rate coding"]
+  cn["Cochlear nucleus<br/>First central stage; dorsal cochlear nucleus implicated in tinnitus"]
+  soc["Superior olivary complex<br/>First binaural comparison: ITD and ILD"]
+  ic["Inferior colliculus<br/>Midbrain integration of binaural and spectral cues"]
+  mgb["Medial geniculate body<br/>Thalamic relay"]
+  ac(["Auditory cortex<br/>Perception, object formation, adaptation over weeks to months"])
+  subgraph aid["BTE/RIC hearing aid"]
+    mic["Aid intervention: BTE microphones<br/>Sit behind the pinna, so pinna cues are reduced"]
+    dsp["Aid intervention: DSP chain<br/>Beamformer, filterbank, WDRC, feedback control, noise reduction; adds delay"]
+    rx["Aid intervention: receiver, dome or earmould<br/>Changes canal resonance, vent path, occlusion and insertion loss"]
+    mpo["Aid intervention: MPO limiter<br/>Caps output before the receiver"]
+    pair["Aid intervention: left-right pairing<br/>Latency and gain differences between ears alter binaural cues"]
+  end
+  ff --> pinna
+  pinna --> canal
+  canal --> tm
+  tm --> me
+  me --> coch
+  coch --> an
+  an --> cn
+  cn --> soc
+  soc --> ic
+  ic --> mgb
+  mgb --> ac
+  mic -->|captured sound| dsp
+  dsp --> mpo
+  mpo --> rx
+  rx -. processed sound .-> tm
+  mic -. bypasses pinna .-> pinna
+  pair -. interaural cues .-> soc
+```
+
+Schematic of the acoustic-to-neural chain (top to bottom) with the hearing aid's intervention points shown as dashed inputs. The aid picks sound up at its microphones, processes it, limits it, and re-injects it at the eardrum through the receiver.
+
+**Outer ear.** The pinna and concha filter incoming sound differently depending on direction, which supplies spectral cues for front-back and elevation judgements. Shaw (1974) and Shaw & Vaillancourt (1985) tabulated the average transformation of sound pressure from the free field to the eardrum. The ear canal acts approximately as a quarter-wave resonator; the real-ear unaided gain (REUG) reflects this resonance, which adds gain at frequencies around 2 to 3 kHz (Winkler et al. 2016).
+
+**What a BTE microphone changes.** A microphone behind the pinna does not receive the pinna's direction-dependent filtering in the same way as the open ear canal entrance. Greif et al. (2026) note that hearing aid users, especially with behind-the-ear microphone placement, show diminished front-back localisation and degraded externalisation when the head is still, and that head movements helped front-back confusions more than externalisation. Kara et al. (2024) compared a microphone placed in the ear with a standard RIC microphone in 10 new users: the in-ear microphone gave better speech-in-noise scores, better localisation and higher satisfaction. Babel et al. (2026) found that wearing open-coupling aids increased localisation response times, with processing delays adjustable from 0.5 to 8 ms.
+
+**What a dome or earmould changes.** Inserting a coupling alters the canal acoustics and reduces the natural resonance. With the aid in place but switched off, the real-ear occluded gain (REOG) reflects sound passing directly through the vent. Vent transmission depends on the Helmholtz resonance set by residual canal volume and vent diameter and length; above that resonance, sound through the vent is increasingly attenuated (Winkler et al. 2016). At the eardrum, the listener therefore receives a mix of the direct vent path and the delayed processed receiver path, which is the physical basis of the comb-filtering discussed in [section 2](#2-peripheral-and-psychoacoustic-mechanisms). The real-ear-to-coupler difference (RECD) links coupler measurements to ear-canal levels; Chung (2026) notes that output limits specified in a 2 cc coupler translate to eardrum levels that include the RECD, which matters for output safety.
+
+**Middle ear.** The middle ear matches the low impedance of air to the much higher impedance of cochlear fluid. The classic textbook account combines the area ratio (eardrum pars tensa area divided by stapes footplate area) with the ossicular lever ratio. Mason (2016) explains these ideal-transformer models but shows that their predictions often disagree with measurements, and Ugarteburu et al. (2022) conclude that an impedance-matching mechanism that reduces reflection, rather than a simple gain-providing transformer, best explains the experimental findings. The stapedius muscle contracts to loud sound (the acoustic reflex), stiffening the ossicular chain. For fitting, the practical point is that middle-ear status changes how much sound reaches the cochlea, which is why conductive components are checked before prescribing gain.
+
+**Cochlea.** The stapes drives a travelling wave along the basilar membrane, which is tuned by place: high frequencies peak near the base and low frequencies toward the apex. Outer hair cells (OHCs) provide an active, level-dependent boost, the cochlear amplifier, which is compressive: it amplifies soft sounds strongly and loud sounds much less (Sharma et al. 2026 describe the nonlinear cochlear amplifier driven by OHCs). This explains recruitment physically. When OHCs are lost, soft sounds lose their boost and thresholds rise, but loud sounds, which received little amplification anyway, are barely affected. Loudness therefore grows from "inaudible" to "loud" over a smaller range of input levels, which is why restored soft sounds can feel suddenly intrusive. Inner hair cells (IHCs) convert basilar-membrane motion into neurotransmitter release at ribbon synapses onto auditory nerve fibres. Synapse loss can occur while thresholds remain normal, although a 2027 meta-analysis found that detecting this in humans remains unresolved (Aryal et al. 2027). The medial olivocochlear reflex is an efferent feedback pathway that modulates cochlear gain (Sendesen & Karakuluk 2026).
+
+**Ascending pathway and binaural cues.** Auditory nerve fibres project to the cochlear nucleus, then to the superior olivary complex, where inputs from both ears are first compared. Interaural time differences (ITD) and interaural level differences (ILD) are the main cues for locating sounds horizontally. The pathway continues through the inferior colliculus and medial geniculate body to auditory cortex. Because binaural cues depend on comparing the two ears, the two aids in a pair should preserve interaural differences. Derleth et al. (2021) review binaural processing and the data exchange between left and right aids. Processing that changes gain or delay differently in the two ears, or adds different delays, can distort these cues; Babel et al. (2026) and Zhou et al. (2024) show that delay also alters spatial and temporal cues through comb-filtering. For Solisona this supports matching latency and gain rules across ears and keeping the binaural link synchronised.
+
+### Stage-by-stage mapping to Solisona
+
+> **Engineering design proposals, not clinically validated settings.** The design implications and Solisona mapping in this section are engineering proposals.
+
+| Stage | Natural function | BTE/RIC intervention | Design implication for Solisona |
+| --- | --- | --- | --- |
+| Pinna and concha | Direction-dependent spectral cues | BTE microphones sit behind the pinna | Expect reduced front-back and elevation cues; avoid processing that further removes high-frequency spectral detail |
+| Ear canal | Resonance adds gain around 2 to 3 kHz | Dome or earmould changes resonance and adds a vent path | Account for coupling when mapping prescribed gain to output |
+| Eardrum | Receives canal sound | Mix of direct vent sound and delayed processed sound | Keep latency low in open fits ([section 2](#2-peripheral-and-psychoacoustic-mechanisms)) |
+| Middle ear | Impedance matching; stapedius reflex | None directly | Screen for conductive components before fitting |
+| Cochlea | OHC compression, IHC transduction | WDRC compensates partly for lost compression | Compression cannot fully restore normal loudness growth; manage output and expansion |
+| Brainstem binaural stage | ITD and ILD comparison | Two independent processors | Match latency and gain behaviour across ears |
+
+In Solisona, the two MEMS microphones feed the ADAU1787, which runs the audio DSP and the final hard MPO limiter before driving the Knowles RAB receiver in the ear dome. Each ear's nRF5340 handles Bluetooth and control and synchronises with the other ear over CSIP. See [architecture.md](architecture.md).
+
+## 9. Tinnitus: mechanisms, hearing aid evidence, and DSP design for Solisona
+
+**Mechanisms.** Tinnitus is usually linked to reduced auditory input. In animal models of noise-induced and salicylate-induced tinnitus, fusiform cells of the dorsal cochlear nucleus show increased spontaneous firing, increased synchrony and altered plasticity (Martel et al. 2019). Schilling, Krauss and colleagues (2023) propose that intrinsic neural noise is increased along the auditory pathway as a compensatory response to reduced input, through adaptive stochastic resonance, and that this noise can be misinterpreted as sound; they combine this with predictive coding, where perception reflects both sensory evidence and prior expectations. They also note that tinnitus is usually accompanied by hearing loss, including hidden loss, but not everyone with hearing loss has tinnitus. Distress is partly separate from the percept: reviews link bothersome tinnitus with auditory-limbic network changes and with sleep disturbance (Sun et al. 2026).
+
+**Hearing aid evidence.** The evidence supports hearing aids as helpful for many people with tinnitus, but not that any one sound option is clearly superior.
+
+| Study | Design | Main finding |
+| --- | --- | --- |
+| Sereda et al. 2018 (Cochrane) | 8 RCTs, 590 participants; hearing aids, sound generators, combination aids | No data for device versus waiting list, placebo or education alone. Combination aids versus hearing aids: pooled SMD −0.15 (95% CI −0.52 to 0.22; 3 studies, 114 participants), no difference; low-quality evidence |
+| Henry et al. 2017 | RCT, 55 adults; conventional RIC aids vs combination aids vs extended-wear aids, about 4 months | Mean TFI improvement 21, 33 and 31 points; no statistically significant difference between devices; all appeared to offer some improvement |
+| Tutaj, Hoare & Sereda 2018 | Scoping review of combination amplification and sound generation | Evidence heterogeneous; further efficacy studies needed |
+| Jacquemin et al. 2022 | Scoping review, 28 studies since 2011 | Positive results in 68% of studies; 14% showed no change in tinnitus distress; variable quality |
+| Waechter & Jönsson 2022 | Meta-analysis, 27 studies, 1,400 participants | Verified amplification associated with greater reduction in tinnitus loudness than unverified amplification; distress reduction also greater after excluding an outlier |
+| Waechter et al. 2026 | RCT, 108 adults; conventional vs notch vs pitch-boosted gain | Tinnitus distress fell in all groups; conventional verified amplification matched or beat the modified schemes and gave better speech benefit |
+
+**What amplification may do.** Proposed mechanisms include partially masking tinnitus with restored external sound, reducing listening strain, and reducing the contrast between tinnitus and silence. These mechanisms are plausible but not separated by the trials above. The most consistent practical finding is that amplification fitted and verified to the hearing loss is associated with benefit.
+
+**First-time wearers.** This review did not find a controlled study measuring tinnitus becoming louder after removing hearing aids. The contrast explanation is plausible but unverified, so counselling should present it as such. Harsh early gain is a separate risk: loudness discomfort and decreased sound tolerance overlap with tinnitus, so early fittings for people with tinnitus or sound sensitivity should follow the same cautious starting gain and MPO checks described in [section 5](#5-dsp-and-self-fitting-evidence-for-reducing-early-irritation) and [section 7](#7-engineering-blueprint-for-solisona). Villatte et al. (2025) interviewed 29 first-time sound-generator users and found mixed perceived benefit, influenced by initial noise hypersensitivity, hearing loss and noise appreciation.
+
+**Notched approaches.** Two recent randomised trials found no advantage for notched amplification over standard amplification. Santacruz et al. (2025), in 18 experienced users, found notched or boosted amplification did not differ significantly from standard settings on the TFI. Quemar et al. (2026), in 26 participants, found standard amplification reduced THI more than notch-induced lateral inhibition (−11.45 vs 0.00). Tailor-made notched music has been studied, but the hearing aid evidence does not support making notching a default.
+
+**DSP options for Solisona.** Solisona's comfort features already include a pre-MPO pink/brown tinnitus masker. The design proposals below follow from the evidence; they are not validated clinical settings.
+
+> **Engineering design proposals, not clinically validated settings.** All DSP options for Solisona below are engineering design proposals.
+
+| Option | Proposal | Evidence basis |
+| --- | --- | --- |
+| Amplification first | Fit and verify gain to the hearing loss before adding any sound generator | Waechter & Jönsson 2022; Waechter et al. 2026 |
+| Optional sound generator | Offer low-level pink or brown noise or gentle ambient sound as an opt-in feature | Cochrane 2018: no clear difference between combination and hearing aids; Henry 2017: no significant difference |
+| Mixing level | Keep generator level below the level of conversational speech and adjustable by the user | Design proposal; individual preference varies (Villatte et al. 2025) |
+| Notching | Do not apply notches by default; allow experimentation only as an opt-in | Santacruz 2025; Quemar 2026; Waechter 2026 |
+| Safety and headroom | Route generator audio through the same hard MPO limiter as microphone audio; include it in output-dose logging | Solisona safety design; Johnson 2017 on safe output |
+| Sound sensitivity | Use cautious starting gain and LDL-informed MPO for users reporting sound intolerance | [Section 5](#5-dsp-and-self-fitting-evidence-for-reducing-early-irritation) and [section 7](#7-engineering-blueprint-for-solisona) |
+
+### Mapping tinnitus options to Solisona
+
+These design options are **engineering design proposals, not clinically validated settings**.
+
+| Option | Existing component | Proposed use |
+| --- | --- | --- |
+| Amplification first | [app/src/dsp/fitting.ts](../app/src/dsp/fitting.ts) calculates the fitting, which is sent as the GATT `0x0004` 8-Band WDRC Fitting Table. [sim/dsp/](../sim/dsp/README.md) models the same signal chain. | Fit and verify conventional gain before enabling a sound generator. For new users with tinnitus or sound sensitivity, use the cautious starting gain and LDL-informed MPO in [section 7](#7-engineering-blueprint-for-solisona). |
+| Optional sound generator | GATT `0x0008` Comfort Features: `masker_mode` is `0` off, `1` pink noise, or `2` brown noise. The companion app default is off. | Keep the masker off unless the user opts in. Standard amplification remains the default; do not apply tinnitus notches by default. |
+| Mixing level | `0x0008` `masker_level` is a relative level from 0 to 100, adjustable by the user. | During bench testing, calibrate the relative level against the receiver output so the generator can be kept below conversational speech. The current field is relative and does not itself specify a level in dB SPL. |
+| Safety and headroom | The masker is specified to run in the ADAU1787 and is mixed before the same hard MPO limiter as microphone audio. The separate GATT `0x0003` characteristic sets the MPO safety ceiling. | Keep the generator before the final limiter. Include generator output in the proposed output-dose log, using the post-MPO signal described in [in-ear-signal-recording.md](in-ear-signal-recording.md). |
+
+The masker is implemented in the Stage 1 Teensy 4.1 firmware and the companion PWA; generation inside the ADAU1787 is still pending. The current `0x0008` protocol supports only off, pink noise and brown noise, so gentle ambient sound would need a protocol change. See [ble-gatt-spec.md](ble-gatt-spec.md#310-0x0008-comfort-features-12-bytes).
+
 ## Evidence gaps
 
 - Widex and ReSound adaptation-manager parameters were not verified from a primary manufacturer document in this review. No published experience ramp was found for adult DSL v5.0a, and the Phonak and Oticon guides reviewed did not state their step size or gating.
@@ -253,6 +375,8 @@ See [ble-gatt-spec.md](ble-gatt-spec.md), [architecture.md](architecture.md) and
 - Independent comparative evidence for transient-sound control was not reviewed. Evidence for ramping compression ratios was not verified. The evidence supporting unaided LDLs for selecting maximum real-ear output is limited and low-level (Mueller & Bentler 2005).
 - No longitudinal adult study showing threshold deterioration from normally prescribed aids was verified. Evidence specific to BTE retroauricular pressure sores was not found, and the Cochrane review found evidence on pain very uncertain.
 - The Karawani et al. (2022) abstract and introduction report different sample descriptions (see [section 3](#3-neurobiology-and-time-course-day-1-to-month-24)).
+- No controlled study was found measuring tinnitus becoming louder after removing hearing aids. The contrast explanation is plausible but unverified (see [section 9](#9-tinnitus-mechanisms-hearing-aid-evidence-and-dsp-design-for-solisona)).
+- Attenuation by the stapedius reflex is described only qualitatively in this review; no quantitative attenuation values are given (see [section 8](#8-how-sound-moves-into-the-ear-and-where-a-bteric-hearing-aid-intervenes)).
 
 ## Corrections to earlier notes
 
@@ -326,3 +450,26 @@ All links were checked against Europe PMC records or the publisher page during t
 - Alhussaini MA, et al. Microbiome in the external auditory canal of hearing aided patients with pruritis. Indian J Otolaryngol Head Neck Surg. 2024;76:5521-5525. <https://pubmed.ncbi.nlm.nih.gov/39559000/>
 - Sood A, Taylor JS. Allergic contact dermatitis from hearing aid materials. Dermatitis. 2004;15:48-50. <https://pubmed.ncbi.nlm.nih.gov/15573649/>
 - Waechter S, et al. Conventional hearing aid amplification, notch therapy, or increased gain at tinnitus pitch. Int J Audiol. 2026;65:22-45. <https://pubmed.ncbi.nlm.nih.gov/40844813/>
+- Shaw EA. Transformation of sound pressure level from the free field to the eardrum in the horizontal plane. J Acoust Soc Am. 1974;56:1848-1861. <https://pubmed.ncbi.nlm.nih.gov/4443484/>
+- Shaw EA, Vaillancourt MM. Transformation of sound-pressure level from the free field to the eardrum presented in numerical form. J Acoust Soc Am. 1985;78:1120-1123. <https://pubmed.ncbi.nlm.nih.gov/4031257/>
+- Greif T, Best V, Baumgartner R. The effect of head movements on front-back discrimination and sound externalization with hearing aids. Trends Hear. 2026;30. <https://pubmed.ncbi.nlm.nih.gov/42658734/>
+- Kara E, et al. Improving speech intelligibility in noise and spatial perception: the critical role of hearing aid microphone position. Front Neurosci. 2024;18:1475122. <https://pmc.ncbi.nlm.nih.gov/articles/PMC11543641/>
+- Babel T, et al. Influence of wearing hearing aids and their processing delay on spatial hearing. Trends Hear. 2026;30. <https://pubmed.ncbi.nlm.nih.gov/43196475/>
+- Chung K. Extremely high fitting range and dangerous levels permitted by the current FDA guidelines for OTC hearing aids and the need to consider RECDs. Audiol Res. 2026;16:124. <https://pubmed.ncbi.nlm.nih.gov/42776766/>
+- Mason MJ. Structure and function of the mammalian middle ear. II: Inferring function from structure. J Anat. 2016;228:300-312. <https://pubmed.ncbi.nlm.nih.gov/26100915/>
+- Ugarteburu M, Withnell RH, Cardoso L, Carriero A, Richter CP. Mammalian middle ear mechanics: a review. Front Bioeng Biotechnol. 2022;10:983510. <https://pmc.ncbi.nlm.nih.gov/articles/PMC9589510/>
+- Sharma Y, et al. Gain-delay decoupling in human stimulus frequency otoacoustic emissions reveals constraints on cochlear nonlinear amplification. J Assoc Res Otolaryngol. 2026;27:915-927. <https://pubmed.ncbi.nlm.nih.gov/42680913/>
+- Aryal S, Patro C, Mishra SK. Hidden hearing loss still hides in humans. Clin Transl Med. 2027;17:e70976. <https://pubmed.ncbi.nlm.nih.gov/43251516/>
+- Sendesen İ, Karakuluk İ. Temporal modulation enhances medial olivocochlear reflex efficacy. Brain Behav. 2026;16:e71665. <https://pubmed.ncbi.nlm.nih.gov/42581692/>
+- Derleth P, et al. Binaural signal processing in hearing aids. Semin Hear. 2021;42:206-223. <https://pmc.ncbi.nlm.nih.gov/articles/PMC8463127/>
+- Martel DT, Pardo-Garcia TR, Shore SE. Dorsal cochlear nucleus fusiform-cell plasticity is altered in salicylate-induced tinnitus. Neuroscience. 2019;407:170-181. <https://pubmed.ncbi.nlm.nih.gov/30217755/>
+- Schilling A, et al. Predictive coding and stochastic resonance as fundamental principles of auditory phantom perception. Brain. 2023;146:4809-4825. <https://pmc.ncbi.nlm.nih.gov/articles/PMC10690027/>
+- Sun J, et al. Vicious cycle: the bidirectional relationship and pathophysiological mechanisms of tinnitus and sleep disturbance. Front Neurol. 2026;17:1837549. <https://pubmed.ncbi.nlm.nih.gov/42638957/>
+- Sereda M, Xia J, El Refaie A, Hall DA, Hoare DJ. Sound therapy (using amplification devices and/or sound generators) for tinnitus. Cochrane Database Syst Rev. 2018;12:CD013094. <https://pmc.ncbi.nlm.nih.gov/articles/PMC6517157/>
+- Henry JA, et al. Tinnitus management: randomized controlled trial comparing extended-wear hearing aids, conventional hearing aids, and combination instruments. J Am Acad Audiol. 2017;28:546-561. <https://pubmed.ncbi.nlm.nih.gov/28590898/>
+- Tutaj L, Hoare DJ, Sereda M. Combined amplification and sound generation for tinnitus: a scoping review. Ear Hear. 2018;39:412-422. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7664457/>
+- Jacquemin L, Gilles A, Shekhawat GS. Hearing more to hear less: a scoping review of hearing aids for tinnitus relief. Int J Audiol. 2022;61:887-895. <https://pubmed.ncbi.nlm.nih.gov/34865589/>
+- Waechter S, Jönsson A. Hearing aids mitigate tinnitus, but does it matter if the patient receives amplification in accordance with their hearing impairment or not? A meta-analysis. Am J Audiol. 2022;31:789-818. <https://pubmed.ncbi.nlm.nih.gov/35973434/>
+- Villatte B, et al. Patients with tinnitus: their perspective on sound generators. Noise Health. 2025;27:233-245. <https://pubmed.ncbi.nlm.nih.gov/40574294/>
+- Santacruz JL, de Kleine E, van Dijk P. Hearing aid amplification schemes adjusted to tinnitus pitch: a randomized controlled trial. Audiol Res. 2025;15:143. <https://pubmed.ncbi.nlm.nih.gov/41283486/>
+- Quemar A, et al. Notch-induced lateral inhibition compared to standard amplification lateral inhibition therapy for the treatment of chronic tinnitus: a randomised controlled trial. Eur Arch Otorhinolaryngol. 2026;283:2939-2948. <https://pubmed.ncbi.nlm.nih.gov/41699251/>

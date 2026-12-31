@@ -85,6 +85,7 @@ These are engineering design proposals, not clinically validated settings. Test 
 - Multichannel low-level expansion below about 35 to 40 dB SPL, to reduce microphone hiss and quiet ambient noise while preserving soft speech.
 - LDL-capped MPO check during onboarding: set the MPO no higher than the measured loudness discomfort level where available and no higher than the existing locked ceiling. Keep the MPO independent of the gain ramp and verify it on an IEC 711 ear simulator.
 - Open-fit latency: aim for about 5 ms or less from microphone to receiver, and measure the full path. In open fittings, direct sound mixes with delayed processed sound and causes comb-filtering.
+- Amplification-first tinnitus support: fit and verify conventional gain before offering the optional pre-MPO `0x0008` ADAU1787 masker, which remains off by default; see [tinnitus research](docs/acclimatisation-and-adaptation.md#9-tinnitus-mechanisms-hearing-aid-evidence-and-dsp-design-for-solisona).
 
 ## Future options and investigation avenues
 

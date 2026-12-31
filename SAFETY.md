@@ -10,6 +10,8 @@ The MPO (maximum power output) is the hard ceiling on what the receiver plays in
 
 The [parts list](docs/bom-sa.md) includes an IEC 711 / 318-4 occluded ear simulator clone, a Behringer UMC22 USB audio interface to record the coupler microphone into a PC, and Room EQ Wizard (REW) for measuring frequency response and level. The clone is not a calibrated reference. Check its readings against a known source, or compare them with an audiologist's test box, before trusting the ceiling it shows. A 3.5 mm to 6.35 mm adapter may be needed for the UMC22 input.
 
+Before trusting the 110.0 dB SPL hard ceiling, calibrate the IEC 60318-4 (711) coupler with a 94/114 dB 1 kHz acoustic calibrator. Published adult RECD values for the HA-1 2 cm³ coupler are +6.3 to +13.7 dB from 1 to 6 kHz, so a reading in a 2 cm³ coupler underestimates the SPL at the eardrum. See [coupler physics](docs/bench-ble-biocompatibility.md#2-coupler-physics-iec-60318-5-vs-iec-60318-4), the [calibrated IEC 711 bench procedure](docs/bench-ble-biocompatibility.md#3-maker-bench-rig-and-acoustic-test-procedures), and the [pre-ear safety checklist](docs/bench-ble-biocompatibility.md#4-pre-ear-safety-gate-checklist).
+
 The same coupler check should answer whether the SGTL5000 headphone output on the Audio Shield drives the 48 ohm Knowles RAB-32257-000 receivers cleanly at the levels needed. That is still an open question in [docs/architecture.md](docs/architecture.md).
 
 Repeat the measurement after any change to gain, the limiter, the codec volume, the receiver, or the output wiring.
@@ -40,6 +42,10 @@ The INMP441 bench microphones have a listed frequency response of 60 Hz to 15 kH
 - Zinc-air voltage falls from about 1.45 V toward 0.9 V, and the cell's internal resistance causes voltage sag during radio bursts. The boost converter has to keep the rails regulated across that range and under load steps.
 - Li-ion sleds need a charger, cell protection, and a low-battery cutoff that leads into SafeMute.
 - The intermediate bus that both battery options feed is reverse-polarity protected.
+
+## Skin-contact materials
+
+For daily wear, use ISO 10993 tested SLA resins processed according to the manufacturer's instructions for use (Formlabs BioMed, DETAX Freeprint, Dreve FotoTec), or vapour-smoothed biocompatible-grade PA12 SLS. Prolonged contact with intact skin requires at minimum ISO 10993-5 (cytotoxicity), ISO 10993-10 (skin sensitisation), and ISO 10993-23 (skin irritation). Follow the manufacturer's washing and post-curing instructions exactly, and check each material's certification. Restrict uncoated hobby PLA/PETG and consumer SLA prints to bench fit-checks and mechanical mockups of less than 15 minutes. See [biocompatible shell materials](docs/bench-ble-biocompatibility.md#8-biocompatible-3d-printed-shells-and-coatings-iso-10993).
 
 ## Recordings
 

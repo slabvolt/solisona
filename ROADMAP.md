@@ -107,6 +107,12 @@ The [verification checklist](docs/standards-power-reliability.md#7-engineering-p
 - [ ] Cap BLE transmit power at 0 dBm and recommend the Varta CP1254 A4 Li-ion sled for continuous LE Audio streaming.
 - [ ] Qualify a field-replaceable, PFAS-free IP68 microphone membrane ahead of future restrictions on ePTFE. See [protection layers](docs/standards-power-reliability.md#62-protection-layers).
 
+## Proposed bench, wireless and accessory work for Rev A.4
+
+- [ ] Target open Bluetooth SIG HAP v1.0.1 / HAS / TMAP with LC3 10 ms frames for native streaming on Android 15/16 and Windows 11 24H2+. iOS through 27.2.1 has no documented native LE Audio, HAP or Auracast; use standard BLE GATT for fitting and control there. See [platform support](docs/bench-ble-biocompatibility.md#5-bluetooth-hearing-protocols-and-platform-support-in-2026).
+- [ ] Measure nRF5340 LC3 CIS unicast and BIS broadcast current draw with Nordic PPK2 during Rev A.4 bring-up, across 16 and 48 kHz, DCDC configurations, and TX power settings (capped at 0 dBm for zinc-air). See [open bring-up gaps](docs/bench-ble-biocompatibility.md#10-open-bring-up-gaps).
+- [ ] Verify the bare Knowles RAB-32257-000 port OD against the Knowles mechanical outline, then design a nozzle adapter for a standard wax guard and a dome that passes a > 5 N pull test. See [domes, wax guards and RIC hardware](docs/bench-ble-biocompatibility.md#9-domes-wax-guards-and-repairable-ric-hardware).
+
 ## Future options and investigation avenues
 
 - **AirTag / Find My-style BLE locator (any build, zero extra hardware).** Firmware-only locator on `nRF5340` using low-power rotating encrypted BLE advertising (open Google Find My Device Network spec plus community Find My-compatible key rotation), paired with last-known disconnect GPS and live RSSI proximity finding in the Companion App. Optional safe locating chirp through the receiver only when the IMU confirms the aid is stationary and off the ear (hard-clamped under MPO).

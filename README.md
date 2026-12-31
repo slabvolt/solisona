@@ -79,6 +79,7 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 - [docs/acclimatisation-and-adaptation.md](docs/acclimatisation-and-adaptation.md): primary-source research on first-time hearing aid discomfort, auditory adaptation, and commercial adaptation managers, with a proposed acclimatisation DSP design.
 - [docs/clinical-dsp-pillars.md](docs/clinical-dsp-pillars.md): clinical and DSP research on self-fitting, speech in noise, feedback and wind noise, and music headroom, with proposed Rev A parameters and verification checklists.
 - [docs/standards-power-reliability.md](docs/standards-power-reliability.md): electroacoustic and safety standards, regulatory boundaries for open-source hardware, Rev A.4 power budget and batteries, and repairable sealing against moisture and cerumen.
+- [docs/bench-ble-biocompatibility.md](docs/bench-ble-biocompatibility.md): acoustic bench verification on IEC 711 and 2 cm³ couplers, 2026 BLE LE Audio / HAP platform support, and biocompatible shells with on-ear fitting checks.
 - [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md): how to record the signal delivered to the in-ear speaker, comparing the digital post-MPO loopback, receiver-terminal sensing, an acoustic probe, and a synchronized multichannel capture, with transport, storage, power, and privacy notes.
 
 ## Licence

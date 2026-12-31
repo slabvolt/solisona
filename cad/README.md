@@ -61,6 +61,8 @@ Select the tolerance preset in `params.scad` before exporting:
 | **SLA Biocompatible** (wear testing) | Formlabs BioMed Clear / BioMed Black (ISO 10993) | `0.05 mm` | Same `30-45°` orientation; full UV post-cure + IPA wash per manufacturer IFU. |
 | **SLS / MJF** (durable daily shell) | PA12 Nylon (bead-blasted or vapor-smoothed, dyed matte black or natural silver-grey) | `0.10 mm` | Self-supporting powder bed; blow out `Ø1.0-1.2 mm` mic/LED/pogo bores thoroughly during depowdering. |
 
+For daily wear, print in ISO 10993 tested SLA resin (Formlabs BioMed, DETAX Freeprint, Dreve FotoTec) following the manufacturer's IFU, or use vapour-smoothed biocompatible-grade PA12 SLS. Raw SLS PA12 is porous and must be vapour-smoothed or sealed. ISO 10993-5 (cytotoxicity), -10 (skin sensitisation) and -23 (skin irritation) are the minimum requirements for prolonged skin contact; check the certification listed for the chosen material. Uncoated hobby prints are only for bench fit-checks and mechanical mockups of less than 15 minutes. See [biocompatible shell materials](../docs/bench-ble-biocompatibility.md#8-biocompatible-3d-printed-shells-and-coatings-iso-10993).
+
 ---
 
 ## Mechanical Hardware BOM (Per Ear)
@@ -107,6 +109,11 @@ The folder contains **18** exported STLs: 11 from the Rev A.2 rocker-shell basel
 | `sled_liion_120mah_body.stl` | Pass | 1 | 1,640 | 708.7 | `8.33 × 12.90 × 25.25` |
 | `sled_liion_120mah_cap.stl` | Pass | 1 | 944 | 522.2 | `2.25 × 12.90 × 19.90` |
 
+---
+
+## On-ear alignment and eyeglasses clearance check
+
+The dual end-fire `IM73A135V01` microphones are spaced 11.00 mm apart at 52° along the upper spine. With the shell seated behind the pinna, confirm that the line between MK1 and MK2 is within ±15° of horizontal, so the beamformer's null points rearward. Check the superior nose thickness (≤ 6.5–7.5 mm) against 4–6 mm eyeglass temples by wearing skin-safe fit-check shells with both thin wire and thick acetate frames for 2 hours or more. See [BTE/RIC ergonomics](../docs/bench-ble-biocompatibility.md#7-pinna-anthropometry-and-bteric-ergonomics).
 
 ---
 

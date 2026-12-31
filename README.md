@@ -78,6 +78,7 @@ For wireless, [ADR-003](docs/decisions/0003-binaural-le-audio-and-raw-recording.
 - [docs/datasheets-index.md](docs/datasheets-index.md): public hardware datasheet index, verified package, pin, receiver, battery and FET figures, and the download script [scripts/fetch-datasheets.sh](scripts/fetch-datasheets.sh).
 - [docs/acclimatisation-and-adaptation.md](docs/acclimatisation-and-adaptation.md): primary-source research on first-time hearing aid discomfort, auditory adaptation, and commercial adaptation managers, with a proposed acclimatisation DSP design.
 - [docs/clinical-dsp-pillars.md](docs/clinical-dsp-pillars.md): clinical and DSP research on self-fitting, speech in noise, feedback and wind noise, and music headroom, with proposed Rev A parameters and verification checklists.
+- [docs/standards-power-reliability.md](docs/standards-power-reliability.md): electroacoustic and safety standards, regulatory boundaries for open-source hardware, Rev A.4 power budget and batteries, and repairable sealing against moisture and cerumen.
 - [docs/in-ear-signal-recording.md](docs/in-ear-signal-recording.md): how to record the signal delivered to the in-ear speaker, comparing the digital post-MPO loopback, receiver-terminal sensing, an acoustic probe, and a synchronized multichannel capture, with transport, storage, power, and privacy notes.
 
 ## Licence

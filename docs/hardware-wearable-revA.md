@@ -77,6 +77,8 @@ Consistent with [ADR-002](decisions/0002-modular-repairable-power-and-shell.md) 
 - **Varta CP1254 A4 Li-ion** (70 mAh nominal / 77 mAh typical @ 3.7 V, 4.30 V charge, 85% usable = 220.2 mWh nominal / 242.2 mWh typical) @ 11.74 mW avg: **~18.8 hours nominal (~20.6 hours typical)**
 - **120 mAh Li-ion pouch** (120 mAh @ 3.7 V, 85% usable = 377.4 mWh) @ 11.74 mW avg: **~32.2 hours**
 
+See [Rev A.4 component-level power budget](standards-power-reliability.md#4-rev-a4-component-level-power-budget) for consumption and runtime in each operating mode, and [battery chemistry and BLE pulse sag](standards-power-reliability.md#5-battery-chemistry-trade-offs-and-ble-pulse-sag) for the proposed 100-220 µF bulk holdup capacitance and 0 dBm transmit limit.
+
 ---
 
 ## 4. Verified Interface & Pin-Allocation Table
@@ -374,6 +376,8 @@ Commercial "IP68" ratings are tested in clean fresh water, not in salty sweat, s
 | Thin silicone perimeter gasket on the M1.4 Torx split seam | Rev A.3 shell | Keeps the shell screw-serviceable: open it, wipe with isopropyl alcohol, dry it, and close it again. |
 
 No assembled Solisona ingress rating is claimed. Any rating has to be tested on the finished shell.
+
+[Field failure modes and repairable sealing](standards-power-reliability.md#6-field-failure-modes-and-repairable-moisture-and-cerumen-sealing) describes the four sealing zones: the ear-canal RIC, microphone ports, main shell and PCB, and power sled.
 
 ### 11.2 Sealed shell and IMU tap control (Rev A.3 / Rev B)
 

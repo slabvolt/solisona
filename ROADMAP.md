@@ -98,6 +98,15 @@ These are engineering design proposals, not clinically validated settings. Test 
 
 Complete the [verification checklist](docs/clinical-dsp-pillars.md#6-evidence-gaps-and-bench-verification-checklist): profile the combined chain in SigmaStudio against the 50 MIPS limit, measure end-to-end group delay, and measure ADC THD up to 125 dB SPL. IEC 711 coupler verification of MPO and RETSPL is mandatory before any in-ear use.
 
+## Proposed safety, power and sealing work for Rev A.4
+
+The [verification checklist](docs/standards-power-reliability.md#7-engineering-proposals-and-bench-tests) lists all proposed acoustic, power and mechanical tests.
+
+- [ ] Add the eight FDA 21 CFR 800.30(c) red-flag prompts, an age >= 18 gate, and an experimental-tool disclaimer to app.solisona.com, with acknowledgement required before fitting controls unlock. See [proposed screening](docs/standards-power-reliability.md#35-proposed-screening-in-appsolisonacom).
+- [ ] Add 100-220 µF low-ESR bulk capacitance on VBAT_RAW/VBUS_INT and size it with an oscilloscope test during BLE transmit bursts at 1.1 V zinc-air end of life. See [pulse sag](docs/standards-power-reliability.md#5-battery-chemistry-trade-offs-and-ble-pulse-sag).
+- [ ] Cap BLE transmit power at 0 dBm and recommend the Varta CP1254 A4 Li-ion sled for continuous LE Audio streaming.
+- [ ] Qualify a field-replaceable, PFAS-free IP68 microphone membrane ahead of future restrictions on ePTFE. See [protection layers](docs/standards-power-reliability.md#62-protection-layers).
+
 ## Future options and investigation avenues
 
 - **AirTag / Find My-style BLE locator (any build, zero extra hardware).** Firmware-only locator on `nRF5340` using low-power rotating encrypted BLE advertising (open Google Find My Device Network spec plus community Find My-compatible key rotation), paired with last-known disconnect GPS and live RSSI proximity finding in the Companion App. Optional safe locating chirp through the receiver only when the IMU confirms the aid is stationary and off the ear (hard-clamped under MPO).

@@ -22,6 +22,8 @@ On the Stage 1 Teensy 4.1 firmware, the limiter is a calibrated MPO ceiling in d
 
 The same coupler check still has to happen on the physical IEC 711 ear simulator before any in-ear use. A firmware default is not a measured ceiling.
 
+The Knowles RAB-32257-000 is rated to 118 dB SPL maximum at 10% THD. FDA 21 CFR 800.30 caps OTC output at 111 dB SPL, or 117 dB SPL with active input-controlled compression. The wearable must have a non-bypassable MPO hard limiter in the ADAU1787 output stage. Verify OSPL90 on an IEC 60318-4 (711) or 2 cm³ coupler before any human ear testing. See [acoustic safety limits](docs/standards-power-reliability.md#1-electroacoustic-and-performance-standards).
+
 On the wearable, the planned SafeMute state silences the receiver output. It is entered if the limiter or output monitoring detects a fault, or if the battery falls below the cutoff voltage, where a regulator dropout could otherwise produce uncontrolled output.
 
 ## Feedback and gain on the bench
@@ -46,3 +48,5 @@ Raw recordings of conversations are personal data. The consent and storage rules
 ## Not a medical device
 
 Solisona is a research and open-hardware project. It is not a certified medical device, and nothing in this repository is a diagnosis, a prescription, or a substitute for an audiologist. The individual MPO setting and the NAL-NL2 gain table both depend on an audiogram, which is listed as an open question.
+
+The proposed screening for self-fitting asks the eight FDA 21 CFR 800.30(c) red-flag questions and refers the user to an ENT or audiologist when any applies. It also requires the user to be at least 18. See [proposed screening prompts](docs/standards-power-reliability.md#35-proposed-screening-in-appsolisonacom).

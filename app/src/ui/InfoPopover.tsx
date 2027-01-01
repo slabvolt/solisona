@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { getGlossaryTerm, type GlossaryTermId } from "../content/explainerCopy";
+import { createPortal } from "react-dom";
 import { useHelp } from "./HelpContext";
+import { getBottomLimit, getStickyTop, placePopover } from "./tourLayout";
 
 export function InfoPopover({
   termId,
@@ -14,7 +16,7 @@ export function InfoPopover({
   const term = getGlossaryTerm(termId);
   const { openGlossary } = useHelp();
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; origin: string }>({
+  const [pos, setPos] = useState<{ top: number; left: number; origin: string; maxHeight?: number }>({
     top: 0,
     left: 12,
     origin: "top center",
@@ -30,19 +32,40 @@ export function InfoPopover({
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const popW = Math.min(312, vw - 24);
-    const popH = popoverRef.current?.offsetHeight ?? 168;
+    const el = popoverRef.current;
+    let popH = 168;
+    if (el) {
+      const style = getComputedStyle(el);
+      const children = Array.from(el.children) as HTMLElement[];
+      const body = el.querySelector<HTMLElement>(".info-pop-body");
+      popH = children.reduce((sum, child) => {
+        if (child === body) return sum + body.scrollHeight;
+        return sum + child.getBoundingClientRect().height;
+      }, 0);
+      popH += parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+        + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
+        + (parseFloat(style.rowGap) || 0) * Math.max(0, children.length - 1);
+      popH = Math.ceil(popH);
+    }
 
     const idealLeft = rect.left + rect.width / 2 - popW / 2;
     const left = Math.max(12, Math.min(idealLeft, vw - popW - 12));
 
-    const spaceBelow = vh - rect.bottom - 12;
-    const placeAbove = spaceBelow < popH + 8 && rect.top > popH + 20;
-    const top = placeAbove ? Math.max(12, rect.top - popH - 8) : Math.min(vh - popH - 12, rect.bottom + 8);
+    const upper = getStickyTop() + 8;
+    const bottomLimit = getBottomLimit();
+    const lower = bottomLimit - (bottomLimit < vh ? 8 : 12);
+    const { top, maxHeight, placeAbove } = placePopover({
+      triggerTop: rect.top,
+      triggerBottom: rect.bottom,
+      upper,
+      lower,
+      height: popH,
+    });
 
     const originX = Math.max(16, Math.min(popW - 16, rect.left + rect.width / 2 - left));
     const origin = placeAbove ? `${Math.round(originX)}px bottom` : `${Math.round(originX)}px top`;
 
-    setPos({ top, left, origin });
+    setPos({ top, left, origin, maxHeight });
   }, []);
 
   useLayoutEffect(() => {
@@ -55,8 +78,9 @@ export function InfoPopover({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
+        e.preventDefault();
         setOpen(false);
-        triggerRef.current?.focus();
+        triggerRef.current?.focus({ preventScroll: true });
       }
     };
     const onPointerDown = (e: PointerEvent) => {
@@ -71,11 +95,13 @@ export function InfoPopover({
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("resize", onReposition);
     window.addEventListener("scroll", onReposition, true);
+    window.visualViewport?.addEventListener("resize", onReposition);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("resize", onReposition);
       window.removeEventListener("scroll", onReposition, true);
+    window.visualViewport?.removeEventListener("resize", onReposition);
     };
   }, [open, updatePosition]);
 
@@ -103,7 +129,7 @@ export function InfoPopover({
       </button>
 
       {open && (
-        <div
+        createPortal(<div
           ref={popoverRef}
           id={popoverId}
           role="region"
@@ -113,6 +139,7 @@ export function InfoPopover({
             top: pos.top,
             left: pos.left,
             transformOrigin: pos.origin,
+            maxHeight: pos.maxHeight,
           }}
         >
           <div className="info-pop-head">
@@ -138,8 +165,7 @@ export function InfoPopover({
               Open in Glossary
             </button>
           </div>
-        </div>
-      )}
+        </div>, document.body))}
     </span>
   );
 }

@@ -2,7 +2,7 @@
  * Offline-first app shell: precache the built assets listed in ./precache.json
  * (generated at build time), then serve cached files first and fall back to the
  * network, caching same-origin GET responses as they are used.
- * The app makes no other network requests.
+ * Vercel Web Analytics requests go directly to the network.
  */
 const VERSION = "solisona-companion-v4";
 
@@ -36,6 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/_vercel/insights/")) return;
 
   event.respondWith(
     (async () => {

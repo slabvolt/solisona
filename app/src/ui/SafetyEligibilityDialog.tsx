@@ -56,7 +56,7 @@ export function SafetyEligibilityDialog({
           <p>
             Solisona is an open-source research prototype (AGPL-3.0), <strong>not a cleared or certified medical device</strong>.
             Never place a receiver in an ear until the hard output ceiling (MPO) has been verified on an{" "}
-            <span className="mono">IEC 711</span> or <span className="mono">2 cm³</span> coupler. All data stays offline on this device.
+            <span className="mono">IEC 711</span> or <span className="mono">2 cm³</span> coupler. Your hearing data, audio, and safety answers stay on this device. Vercel Web Analytics counts page visits when you are online.
           </p>
         </div>
 

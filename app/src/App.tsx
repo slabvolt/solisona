@@ -636,7 +636,7 @@ export default function App() {
       </div>
 
       <footer className="footer">
-        <span>Solisona companion. Offline-first. No account. No telemetry.</span>
+        <span>Solisona companion. Offline-first. No account. Vercel Web Analytics counts page visits.</span>
         <span className="mono">github.com/slabvolt/solisona</span>
       </footer>
       {(tourActive || jumpRequest?.focus) && <div ref={spacerRef} className="demo-tour-spacer" aria-hidden="true" />}

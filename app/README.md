@@ -83,7 +83,7 @@ Imports are validated (frequency list, ranges, schema version, no ceiling above 
 
 ## PWA
 
-`public/manifest.webmanifest`, icons from `brand/png/`, and `public/sw.js`. The build writes `dist/precache.json`, and the service worker precaches the app shell so the app loads offline after the first visit. Fonts (Jost, JetBrains Mono) are bundled, so nothing is fetched from the network at runtime. `app/vercel.json` sets cache headers for `/sw.js`, `/manifest.webmanifest`, and `/precache.json` so a hosted build revalidates those files.
+`public/manifest.webmanifest`, icons from `brand/png/`, and `public/sw.js`. The build writes `dist/precache.json`, and the service worker precaches the app shell so the app loads offline after the first visit. Fonts (Jost, JetBrains Mono) are bundled. When the app is online, Vercel Web Analytics counts page visits. Hearing data, audio, and safety answers stay on the device. `app/vercel.json` sets cache headers for `/sw.js`, `/manifest.webmanifest`, and `/precache.json` so a hosted build revalidates those files.
 
 ## Brand
 

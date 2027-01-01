@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getAlignedScroll, getDocumentTop, getStickyTop } from "./ui/tourLayout";
 import { DemoTransport } from "./transport/demo";
 import { SerialTransport, webSerialSupported } from "./transport/serial";
 import { BluetoothTransport, webBluetoothSupported } from "./transport/bluetooth";
@@ -153,6 +154,7 @@ export default function App() {
   const helpReturnFocusRef = useRef<HTMLElement | null>(null);
 
   const openGlossary = useCallback((termId?: GlossaryTermId, trigger?: HTMLElement | null) => {
+    skipHelpFocusRef.current = false;
     helpReturnFocusRef.current =
       trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setHelpTermId(termId ?? null);
@@ -163,28 +165,125 @@ export default function App() {
     setHelpOpen(false);
     const target = helpReturnFocusRef.current;
     helpReturnFocusRef.current = null;
-    window.requestAnimationFrame(() => target?.focus());
-  }, []);
-
-  const jumpToTarget = useCallback((screen: AppScreenId, targetId: string) => {
-    setView(screen);
     window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        const el = document.getElementById(targetId);
-        if (!el) return;
-        const prefersReduced =
-          typeof window.matchMedia === "function" &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "start" });
-        el.classList.remove("tour-highlight");
-        void el.offsetWidth;
-        el.classList.add("tour-highlight");
-        window.setTimeout(() => el.classList.remove("tour-highlight"), 1800);
-      });
+      if (skipHelpFocusRef.current) {
+        skipHelpFocusRef.current = false;
+        return;
+      }
+      target?.focus({ preventScroll: true });
     });
   }, []);
 
+  const tourActiveRef = useRef(false);
+  const jumpRequestRef = useRef<{ screen: AppScreenId; targetId: string; seq: number } | null>(null);
+  const [jumpRequest, setJumpRequest] = useState<{ screen: AppScreenId; targetId: string; seq: number } | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+  const jumpFramesRef = useRef<number[]>([]);
+  const spacerRef = useRef<HTMLDivElement>(null);
+  const skipHelpFocusRef = useRef(false);
+  const focusHelpOnExitRef = useRef(false);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  const clearHighlight = useCallback(() => {
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+    document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
+  }, []);
+
+  const cancelJumpFrames = useCallback(() => {
+    jumpFramesRef.current.forEach((id) => window.cancelAnimationFrame(id));
+    jumpFramesRef.current = [];
+  }, []);
+
+  const alignTarget = useCallback((behavior: ScrollBehavior, mark: boolean) => {
+    const request = jumpRequestRef.current;
+    if (!request || viewRef.current !== request.screen) return;
+    const el = document.getElementById(request.targetId);
+    if (!el) return;
+
+    const top = getAlignedScroll(getDocumentTop(el), getStickyTop());
+    const spacer = spacerRef.current;
+    if (spacer) {
+      const spacerHeight = spacer.getBoundingClientRect().height;
+      const documentHeight = document.documentElement.scrollHeight;
+      const maxWithoutSpacer = Math.max(0, documentHeight - spacerHeight - window.innerHeight);
+      const needed = Math.max(0, Math.ceil(top - maxWithoutSpacer));
+      spacer.style.height = needed + "px";
+    }
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: reduced ? "instant" : behavior });
+
+    if (mark) {
+      clearHighlight();
+      el.classList.add("tour-highlight");
+      if (!tourActiveRef.current) {
+        highlightTimerRef.current = window.setTimeout(() => {
+          el.classList.remove("tour-highlight");
+          highlightTimerRef.current = null;
+        }, 1800);
+      }
+    } else if (tourActiveRef.current) {
+      el.classList.add("tour-highlight");
+    }
+  }, [clearHighlight]);
+
+  const scheduleAlign = useCallback((behavior: ScrollBehavior, mark: boolean) => {
+    cancelJumpFrames();
+    const first = window.requestAnimationFrame(() => {
+      const second = window.requestAnimationFrame(() => {
+        jumpFramesRef.current = [];
+        alignTarget(behavior, mark);
+      });
+      jumpFramesRef.current = [second];
+    });
+    jumpFramesRef.current = [first];
+  }, [alignTarget, cancelJumpFrames]);
+
+  const jumpToTarget = useCallback((screen: AppScreenId, targetId: string) => {
+    skipHelpFocusRef.current = true;
+    const request = {
+      screen,
+      targetId,
+      seq: (jumpRequestRef.current?.seq ?? 0) + 1,
+    };
+    jumpRequestRef.current = request;
+    clearHighlight();
+    setView(screen);
+    setJumpRequest(request);
+  }, [clearHighlight]);
+
+  useLayoutEffect(() => {
+    if (jumpRequest) scheduleAlign("smooth", true);
+  }, [jumpRequest, scheduleAlign]);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (jumpRequestRef.current && (tourActiveRef.current || highlightTimerRef.current !== null)) {
+        scheduleAlign("instant", false);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+    };
+  }, [scheduleAlign]);
+
+  useEffect(() => () => {
+    cancelJumpFrames();
+    clearHighlight();
+  }, [cancelJumpFrames, clearHighlight]);
+
   const startTour = useCallback(() => {
+    tourActiveRef.current = true;
+    skipHelpFocusRef.current = true;
     setTourStep(0);
     setTourActive(true);
     jumpToTarget("daily", "section-daily-head");
@@ -193,13 +292,38 @@ export default function App() {
   const skipTourWelcome = useCallback(() => {
     setTourDismissed(true);
     writeTourDismissed(true);
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(".topbar-help-btn")?.focus({ preventScroll: true });
+    });
   }, []);
 
   const closeTour = useCallback(() => {
+    tourActiveRef.current = false;
+    cancelJumpFrames();
+    clearHighlight();
+    jumpRequestRef.current = null;
+    setJumpRequest(null);
+    focusHelpOnExitRef.current = true;
+    // Keep the current content from disappearing when the tour releases its extra space.
+    const maxScroll = Math.max(
+      0,
+      document.documentElement.scrollHeight -
+        (spacerRef.current?.getBoundingClientRect().height ?? 0) -
+        window.innerHeight,
+    );
+    if (window.scrollY > maxScroll) window.scrollTo({ top: maxScroll, behavior: "instant" });
     setTourActive(false);
     setTourDismissed(true);
     writeTourDismissed(true);
-  }, []);
+  }, [cancelJumpFrames, clearHighlight]);
+
+  useLayoutEffect(() => {
+    if (!tourActive && focusHelpOnExitRef.current) {
+      focusHelpOnExitRef.current = false;
+      document.querySelector<HTMLElement>(".topbar-help-btn")?.focus({ preventScroll: true });
+    }
+  }, [tourActive]);
+
   const [profile, setProfile] = useState<Profile>(() => {
     const p = createProfile(cloneAudiogram(PRESETS["mild-sloping-hf"]));
     try {
@@ -503,6 +627,7 @@ export default function App() {
         <span>Solisona companion. Offline-first. No account. No telemetry.</span>
         <span className="mono">github.com/slabvolt/solisona</span>
       </footer>
+      {tourActive && <div ref={spacerRef} className="demo-tour-spacer" aria-hidden="true" />}
 
       <nav className="mobile-nav" aria-label="Screens">
         {VIEWS.map((v) => (
@@ -1288,7 +1413,7 @@ function FittingView({
 
         <div className="stack">
           <Panel title="Thresholds" subtitle={MICRO_SUBTITLES.thresholds} meta="-10 to 120 dB HL">
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Hearing thresholds table" tabIndex={0}>
               <table className="data">
                 <thead>
                   <tr>
@@ -1512,7 +1637,7 @@ type ImportResultState = ReturnType<typeof importJsonText> & { fileName: string 
 
 function FittingTable({ fitting }: { fitting: Fitting }) {
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" aria-label="Fitting results table" tabIndex={0}>
       <table className="data">
         <thead>
           <tr>
@@ -1717,7 +1842,7 @@ function WdrcView({
           </Panel>
 
           <Panel title="Band table" subtitle={MICRO_SUBTITLES.bandTable} meta={fitting.audiogram}>
-            <div className="table-scroll">
+            <div className="table-scroll" role="region" aria-label="Frequency bands table" tabIndex={0}>
               <table className="data">
                 <thead>
                   <tr>

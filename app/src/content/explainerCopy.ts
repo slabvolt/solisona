@@ -37,6 +37,12 @@ export interface GlossaryTerm {
   detail: string;
 }
 
+export interface TourLink {
+  label: string;
+  screen: AppScreenId;
+  targetId: string;
+}
+
 export interface TourStep {
   id: string;
   step: number;
@@ -45,6 +51,7 @@ export interface TourStep {
   title: string;
   summary: string;
   actionLabel: string;
+  secondary?: TourLink;
 }
 
 export interface DemoChecklistItem {
@@ -95,50 +102,53 @@ export const MICRO_SUBTITLES = {
 
 export const DEMO_WELCOME = {
   badge: "Demo Mode",
-  headline: "You are controlling a simulated pair of Solisona hearing aids right in your browser, with no hardware needed.",
-  body: "Pre-bench research only. Physical hardware must pass an IEC 711 ear-simulator volume check before going near an ear.",
+  headline: "Try simulated hearing aids",
+  body: "Pre-bench research only. Verify maximum volume (MPO) on a physical IEC 711 coupler before in-ear use.",
   startLabel: "Start 60-second tour",
   skipLabel: "Skip",
 } as const;
 
 export const TOUR_STEPS: readonly TourStep[] = [
   {
-    "id": "demo-mode",
-    "step": 1,
-    "screen": "daily",
-    "targetId": "section-daily-head",
-    "title": "Simulated aids, no hardware needed",
-    "summary": "Demo Mode runs a virtual pair of Solisona hearing aids inside your browser. Nothing here connects to real hardware, so move any slider freely to see how the system responds.",
-    "actionLabel": "Show Daily screen"
+    id: "demo-mode",
+    step: 1,
+    screen: "daily",
+    targetId: "section-daily-head",
+    title: "Simulated hearing aids",
+    summary: "These hearing aids are simulated in your browser. Move a slider to try them without hardware.",
+    actionLabel: "Show Daily",
   },
   {
-    "id": "daily-control",
-    "step": 2,
-    "screen": "daily",
-    "targetId": "section-stream-blend",
-    "title": "Shape everyday sound in Daily Control",
-    "summary": "Use Mic and Stream Blend to balance people in the room against phone calls or music. Open Comfort to soften wind noise, reduce the echo of your own voice, or turn on gentle background relief noise.",
-    "actionLabel": "Jump to Blend & Comfort"
+    id: "daily-control",
+    step: 2,
+    screen: "daily",
+    targetId: "section-stream-blend",
+    title: "Everyday sound",
+    summary: "Mix room sound with calls or music. Use Comfort to soften wind noise and your own voice.",
+    actionLabel: "Show Blend",
+    secondary: { label: "Comfort", screen: "daily", targetId: "section-comfort" },
   },
   {
-    "id": "audiogram-fitting",
-    "step": 3,
-    "screen": "fitting",
-    "targetId": "section-audiogram",
-    "title": "Map hearing and tune by feel",
-    "summary": "On the Audiogram, blue X marks your left ear and red O marks your right ear, from low tones on the left to crisp consonants on the right. Solisona turns that map into a starting NAL-NL2 prescription, eases you in with Acclimatisation, and lets you adjust warmth and sharpness on the 2D Gain and Brightness pad.",
-    "actionLabel": "Open Fitting studio"
+    id: "audiogram-fitting",
+    step: 3,
+    screen: "fitting",
+    targetId: "section-audiogram",
+    title: "Read your audiogram",
+    summary: "Blue X is your left ear and red O is your right ear. Low pitches are on the left, high pitches on the right.",
+    actionLabel: "Show audiogram",
+    secondary: { label: "2D pad", screen: "fitting", targetId: "section-fine-tune" },
   },
   {
-    "id": "hear-it-live",
-    "step": 4,
-    "screen": "wdrc",
-    "targetId": "section-mpo-ceiling",
-    "title": "Hear the difference safely",
-    "summary": "Put on headphones and switch between Unaided and Fitted in Headphone Preview to hear how the settings change speech. Every audio path ends at a hard MPO volume ceiling, and real hardware requires a physical IEC 711 coupler check before any in-ear use.",
-    "actionLabel": "Inspect MPO safety"
-  }
-] as const;
+    id: "hear-it-live",
+    step: 4,
+    screen: "fitting",
+    targetId: "section-audio-preview",
+    title: "Preview with headphones",
+    summary: "Compare Unaided and Fitted sound. MPO caps volume. Pre-bench research only: test physical hardware on an IEC 711 coupler before in-ear use.",
+    actionLabel: "Show preview",
+    secondary: { label: "MPO safety", screen: "wdrc", targetId: "section-mpo-ceiling" },
+  },
+];
 
 export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   {

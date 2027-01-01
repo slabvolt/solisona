@@ -541,6 +541,70 @@ int solisona_decode_comfort_write(const uint8_t *in, size_t len, struct solisona
 	return decode_comfort_common(in, len, out, true);
 }
 
+/* ------------------------------------------------------------ 0x0009 */
+
+static void put_u32(uint8_t *p, uint32_t v)
+{
+	p[0] = (uint8_t)(v & 0xFFu);
+	p[1] = (uint8_t)((v >> 8) & 0xFFu);
+	p[2] = (uint8_t)((v >> 16) & 0xFFu);
+	p[3] = (uint8_t)((v >> 24) & 0xFFu);
+}
+
+static uint32_t get_u32(const uint8_t *p)
+{
+	return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
+	       ((uint32_t)p[3] << 24);
+}
+
+int solisona_encode_dsp_state(const struct solisona_dsp_state *s, uint8_t *out, size_t cap)
+{
+	if (s == NULL || out == NULL || cap < SOLISONA_DSP_STATE_LEN) {
+		return -1;
+	}
+	out[0] = s->protocol_version;
+	out[1] = s->active_preset;
+	put_u16(&out[2], s->reg_map_version);
+	put_u32(&out[4], s->bank_crc32);
+	put_u16(&out[8], solisona_mpo_lock(s->mpo_applied_dspl));
+	out[10] = (uint8_t)(s->flags & 0x0Fu);
+	out[11] = (uint8_t)s->fine_tune_gain_db_x2;
+	out[12] = (uint8_t)s->fine_tune_brightness_db_x2;
+	out[13] = 0u;
+	solisona_append_crc16_le(out, SOLISONA_DSP_STATE_LEN - 2u);
+	return (int)SOLISONA_DSP_STATE_LEN;
+}
+
+int solisona_decode_dsp_state(const uint8_t *in, size_t len, struct solisona_dsp_state *out)
+{
+	uint8_t err = check_frame(in, len, SOLISONA_DSP_STATE_LEN);
+
+	if (err != SOLISONA_OK) {
+		return err;
+	}
+	if (in[0] != SOLISONA_PROTOCOL_VERSION) {
+		return SOLISONA_ERR_BAD_PACKET;
+	}
+	out->protocol_version = in[0];
+	out->active_preset = in[1];
+	out->reg_map_version = get_u16(&in[2]);
+	out->bank_crc32 = get_u32(&in[4]);
+	out->mpo_applied_dspl = get_u16(&in[8]);
+	out->flags = (uint8_t)(in[10] & 0x0Fu);
+	out->fine_tune_gain_db_x2 = (int8_t)in[11];
+	out->fine_tune_brightness_db_x2 = (int8_t)in[12];
+	if (out->active_preset > 3u ||
+	    out->mpo_applied_dspl < SOLISONA_MIN_MPO_DSPL ||
+	    out->mpo_applied_dspl > SOLISONA_MAX_MPO_DSPL ||
+	    out->fine_tune_gain_db_x2 < SOLISONA_MIN_FINE_TUNE_X2 ||
+	    out->fine_tune_gain_db_x2 > SOLISONA_MAX_FINE_TUNE_X2 ||
+	    out->fine_tune_brightness_db_x2 < SOLISONA_MIN_FINE_TUNE_X2 ||
+	    out->fine_tune_brightness_db_x2 > SOLISONA_MAX_FINE_TUNE_X2) {
+		return SOLISONA_ERR_OUT_OF_RANGE;
+	}
+	return SOLISONA_OK;
+}
+
 /* ============================================================ device state */
 
 /* Default mild-sloping-hf fitting, identical to make_default_fitting() in
@@ -666,6 +730,22 @@ void solisona_device_build_mpo_read(const struct solisona_device *d, struct soli
 	r->confirm_token = d->confirm_token;
 }
 
+void solisona_device_build_dsp_state(const struct solisona_device *d, struct solisona_dsp_state *s)
+{
+	memset(s, 0, sizeof(*s));
+	s->protocol_version = SOLISONA_PROTOCOL_VERSION;
+	s->active_preset = d->active_preset;
+	s->reg_map_version = d->dsp_reg_map_version;
+	s->bank_crc32 = d->dsp_bank_crc32;
+	s->mpo_applied_dspl = solisona_device_mpo_applied(d);
+	s->flags = (uint8_t)((d->calibration_valid ? SOLISONA_DSP_FLAG_CAL_VALID : 0u) |
+			     (solisona_device_output_allowed(d) ? SOLISONA_DSP_FLAG_OUTPUT_ALLOWED : 0u) |
+			     (d->dsp_synced ? SOLISONA_DSP_FLAG_SYNCED : 0u) |
+			     (d->dsp_mpo_clamped ? SOLISONA_DSP_FLAG_MPO_CLAMPED : 0u));
+	s->fine_tune_gain_db_x2 = d->fine_tune_gain_db_x2;
+	s->fine_tune_brightness_db_x2 = d->fine_tune_brightness_db_x2;
+}
+
 static void bump_sync(struct solisona_device *d, uint8_t origin)
 {
 	d->sync_seq = (uint16_t)(d->sync_seq + 1u);
@@ -763,18 +843,21 @@ uint8_t solisona_apply_control(struct solisona_device *d, const uint8_t *in, siz
 			return SOLISONA_ERR_OUT_OF_RANGE;
 		}
 		d->active_preset = c.arg0;
+		d->dsp_reload_fitting = true;
 		break;
 	case SOLISONA_OP_BEAMFORMER:
 		if (c.arg0 > 1u) {
 			return SOLISONA_ERR_OUT_OF_RANGE;
 		}
 		d->beam_cardioid = c.arg0 == 1u;
+		d->dsp_reload_fitting = true;
 		break;
 	case SOLISONA_OP_FEEDBACK:
 		if (c.arg0 > 1u) {
 			return SOLISONA_ERR_OUT_OF_RANGE;
 		}
 		d->feedback_on = c.arg0 == 1u;
+		d->dsp_reload_fitting = true;
 		break;
 	case SOLISONA_OP_BT_BLEND:
 		if (c.arg0 > 100u) {
@@ -793,6 +876,7 @@ uint8_t solisona_apply_control(struct solisona_device *d, const uint8_t *in, siz
 			return SOLISONA_ERR_OUT_OF_RANGE;
 		}
 		d->volume_trim_db = v;
+		d->dsp_reload_fitting = true;
 		break;
 	}
 	case SOLISONA_OP_TONE_TILT: {
@@ -808,6 +892,20 @@ uint8_t solisona_apply_control(struct solisona_device *d, const uint8_t *in, siz
 		d->tone_db[0] = bass;
 		d->tone_db[1] = speech;
 		d->tone_db[2] = treble;
+		d->dsp_reload_fitting = true;
+		break;
+	}
+	case SOLISONA_OP_FINE_TUNE_2D: {
+		int8_t gain_x2 = (int8_t)c.arg0;
+		int8_t bright_x2 = c.arg1;
+
+		if (gain_x2 < SOLISONA_MIN_FINE_TUNE_X2 || gain_x2 > SOLISONA_MAX_FINE_TUNE_X2 ||
+		    bright_x2 < SOLISONA_MIN_FINE_TUNE_X2 || bright_x2 > SOLISONA_MAX_FINE_TUNE_X2) {
+			return SOLISONA_ERR_OUT_OF_RANGE;
+		}
+		d->fine_tune_gain_db_x2 = gain_x2;
+		d->fine_tune_brightness_db_x2 = bright_x2;
+		d->dsp_reload_fitting = true;
 		break;
 	}
 	default:

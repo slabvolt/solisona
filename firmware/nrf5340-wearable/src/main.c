@@ -188,12 +188,30 @@ static int last_allowed = -1;
 static void output_gate_update(void)
 {
 	struct solisona_device *d = solisona_gatt_device();
+	struct solisona_device snap;
+	struct adau1787_dsp_bank bank;
 	bool allowed;
 	bool fault;
+	int sync_rc;
 
 	solisona_gatt_lock();
+
+	snap = *d;
 	allowed = solisona_device_output_allowed(d);
 	fault = d->fault_active;
+	solisona_gatt_unlock();
+
+	/* Run ADAU1787 Q1.23 safeload strictly on system workqueue, outside dev_lock. */
+	sync_rc = solisona_dsp_sync_work(&snap, &adau_bus, &bank);
+	solisona_gatt_lock();
+	d->dsp_reg_map_version = snap.dsp_reg_map_version;
+	d->dsp_bank_crc32 = snap.dsp_bank_crc32;
+	d->dsp_mpo_clamped = snap.dsp_mpo_clamped;
+	d->dsp_synced = snap.dsp_synced;
+	if (sync_rc == ADAU1787_OK) {
+		d->dsp_reload_fitting = false;
+		d->dsp_update_mpo = false;
+	}
 	solisona_gatt_unlock();
 
 	if (fault) {
@@ -205,7 +223,7 @@ static void output_gate_update(void)
 	last_allowed = (int)allowed;
 
 	if (allowed) {
-		(void)adau1787_unmute_ramp_up(&adau_bus, 2u);
+		(void)adau1787_unmute_gated(&adau_bus, &snap, 2u);
 	} else {
 		(void)adau1787_safemute_ramp_down(&adau_bus, 2u);
 	}
@@ -242,7 +260,15 @@ int main(void)
 			d->fault_active = true;
 		} else {
 			(void)adau1787_hard_mute(&adau_bus);
-			LOG_INF("ADAU1787 image loaded (%u records), DAC muted", st.records);
+			err = adau1787_load_filterbank_safeload(&adau_bus);
+			if (err != ADAU1787_OK) {
+				LOG_ERR("ADAU1787 Q5.23 filterbank safeload failed (%d)", err);
+				d->dsp_fault_flags |= 0x0004u;
+				d->fault_active = true;
+			} else {
+				LOG_INF("ADAU1787 image (%u records) + Q5.23 filterbank loaded, DAC muted",
+					st.records);
+			}
 		}
 	}
 	if (d->fault_active) {

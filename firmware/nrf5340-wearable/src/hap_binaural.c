@@ -57,6 +57,7 @@ static int preset_select_cb(uint8_t index, bool sync)
 	}
 	solisona_gatt_lock();
 	d->active_preset = (uint8_t)(index - 1u);
+	d->dsp_reload_fitting = true;
 	d->sync_seq = (uint16_t)(d->sync_seq + 1u);
 	d->sync.sync_seq = d->sync_seq;
 	d->sync.origin = 4u; /* phone OS (HAS/VCS) */

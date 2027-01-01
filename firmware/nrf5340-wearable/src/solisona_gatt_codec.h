@@ -37,6 +37,7 @@ extern "C" {
 #define SOLISONA_RAW_LEN 16u       /* 0x0006 */
 #define SOLISONA_BLEND_LEN 20u     /* 0x0007 */
 #define SOLISONA_COMFORT_LEN 12u   /* 0x0008 */
+#define SOLISONA_DSP_STATE_LEN 16u /* 0x0009 DSP Q1.23 bank version + CRC32 + IEC 711 lock */
 
 /* Safety constants (SAFETY.md, sim/dsp/solisona_dsp/mpo.py), 0.1 dB SPL units. */
 #define SOLISONA_MIN_MPO_DSPL 600u
@@ -47,6 +48,9 @@ extern "C" {
 #define SOLISONA_MAX_VOLUME_DB 10
 #define SOLISONA_MIN_TONE_DB (-6)
 #define SOLISONA_MAX_TONE_DB 6
+/* 2D Gain x Brightness pad (-6.0..+6.0 dB in 0.5 dB steps -> -12..+12). */
+#define SOLISONA_MIN_FINE_TUNE_X2 (-12)
+#define SOLISONA_MAX_FINE_TUNE_X2 12
 #define SOLISONA_MIN_CAL_OFFSET_DDB (-300)
 #define SOLISONA_MAX_CAL_OFFSET_DDB 300
 
@@ -86,6 +90,7 @@ enum solisona_opcode {
 	SOLISONA_OP_BT_BLEND = 0x07,
 	SOLISONA_OP_VOLUME_TRIM = 0x08,
 	SOLISONA_OP_TONE_TILT = 0x09,
+	SOLISONA_OP_FINE_TUNE_2D = 0x0A, /* arg0: gain_db_x2 (-12..12), arg1: brightness_db_x2 (-12..12) */
 };
 
 enum solisona_fitting_op {
@@ -236,6 +241,24 @@ struct solisona_comfort {
 	uint8_t status; /* telemetry bits, Write: 0 */
 };
 
+/* ------------------------------------------------ 0x0009 DSP Bank State */
+
+#define SOLISONA_DSP_FLAG_CAL_VALID (1u << 0)
+#define SOLISONA_DSP_FLAG_OUTPUT_ALLOWED (1u << 1)
+#define SOLISONA_DSP_FLAG_SYNCED (1u << 2)
+#define SOLISONA_DSP_FLAG_MPO_CLAMPED (1u << 3)
+
+struct solisona_dsp_state {
+	uint8_t protocol_version;
+	uint8_t active_preset;
+	uint16_t reg_map_version;
+	uint32_t bank_crc32;
+	uint16_t mpo_applied_dspl;
+	uint8_t flags;
+	int8_t fine_tune_gain_db_x2;
+	int8_t fine_tune_brightness_db_x2;
+};
+
 /* ------------------------------------------------ encode / decode */
 
 int solisona_encode_status(const struct solisona_status *s, uint8_t *out, size_t cap);
@@ -273,6 +296,9 @@ int solisona_decode_comfort(const uint8_t *in, size_t len, struct solisona_comfo
 /* Decode for writes: masks status byte 7 to 0. */
 int solisona_decode_comfort_write(const uint8_t *in, size_t len, struct solisona_comfort *out);
 
+int solisona_encode_dsp_state(const struct solisona_dsp_state *s, uint8_t *out, size_t cap);
+int solisona_decode_dsp_state(const uint8_t *in, size_t len, struct solisona_dsp_state *out);
+
 /* Hard MPO ceiling lock: returns v clamped to <= 1100 (and >= 600). */
 uint16_t solisona_mpo_lock(uint16_t v_dspl);
 
@@ -294,6 +320,12 @@ struct solisona_device {
 	uint16_t dsp_fault_flags;
 	int8_t volume_trim_db;
 	int8_t tone_db[3];
+	int8_t fine_tune_gain_db_x2;
+	int8_t fine_tune_brightness_db_x2;
+	uint16_t dsp_reg_map_version;
+	uint32_t dsp_bank_crc32;
+	bool dsp_synced;
+	bool dsp_mpo_clamped;
 	uint16_t sync_seq;
 
 	uint16_t mpo_requested_dspl;
@@ -336,6 +368,7 @@ bool solisona_device_output_allowed(const struct solisona_device *d);
 
 void solisona_device_build_status(const struct solisona_device *d, struct solisona_status *s);
 void solisona_device_build_mpo_read(const struct solisona_device *d, struct solisona_mpo_read *r);
+void solisona_device_build_dsp_state(const struct solisona_device *d, struct solisona_dsp_state *s);
 
 /* Apply a GATT write. Return SOLISONA_OK or an ATT application error. A rejected
  * write leaves the previous state unchanged. */

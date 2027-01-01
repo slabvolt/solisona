@@ -970,6 +970,266 @@ static void test_long_write_and_imu_regs(void)
 	CHECK(BMI270_PWR_CONF_ADV_PS == 0x01u);
 }
 
+
+/* ------------------------------------ Q1.23 Safeload, IEC 711 & GATT Sync */
+
+struct sl_txn {
+	uint16_t reg;
+	size_t len;
+	uint8_t data[24];
+};
+
+struct mock_sl_bus {
+	struct sl_txn txns[128];
+	size_t count;
+	uint32_t delay_ms_total;
+	uint8_t dac_ctrl2;
+	bool fail_next;
+};
+
+static int mock_sl_write(void *ctx, uint16_t reg, const uint8_t *data, size_t len)
+{
+	struct mock_sl_bus *m = (struct mock_sl_bus *)ctx;
+
+	if (m->fail_next) {
+		m->fail_next = false;
+		return -1;
+	}
+	if (reg == ADAU1787_REG_DAC_CTRL2 && len >= 1u) {
+		m->dac_ctrl2 = data[0];
+	}
+	if (m->count < 128u) {
+		struct sl_txn *t = &m->txns[m->count++];
+		size_t copy = len < sizeof(t->data) ? len : sizeof(t->data);
+		t->reg = reg;
+		t->len = len;
+		if (copy > 0u) {
+			memcpy(t->data, data, copy);
+		}
+	}
+	return 0;
+}
+
+static int mock_sl_read(void *ctx, uint16_t reg, uint8_t *data, size_t len)
+{
+	struct mock_sl_bus *m = (struct mock_sl_bus *)ctx;
+
+	if (reg == ADAU1787_REG_DAC_CTRL2 && len >= 1u) {
+		data[0] = m->dac_ctrl2;
+		return 0;
+	}
+	memset(data, 0, len);
+	return 0;
+}
+
+static void mock_sl_delay(void *ctx, uint32_t ms)
+{
+	struct mock_sl_bus *m = (struct mock_sl_bus *)ctx;
+
+	m->delay_ms_total += ms;
+}
+
+static void test_q123_safeload_and_gatt_sync(void)
+{
+	struct mock_sl_bus m;
+	struct adau1787_bus bus = {mock_sl_write, mock_sl_read, mock_sl_delay, &m};
+	struct solisona_device dev;
+	struct adau1787_dsp_bank bank;
+	struct adau1787_dsp_bank bank2;
+	uint8_t be[4];
+
+	printf("ADAU1787 Q1.23/5.23 packing, Safeload, IEC 711 gate, 2D pad & GATT sync\n");
+
+	/* 1. Q1.23 / Q5.23 saturation clamping & big-endian packing/unpacking. */
+	CHECK(adau1787_clamp_q1_23(99999999LL) == SOLISONA_ADAU1787_Q1_23_MAX);
+	CHECK(adau1787_clamp_q1_23(-99999999LL) == SOLISONA_ADAU1787_Q1_23_MIN);
+	CHECK(adau1787_clamp_q1_23(0LL) == 0);
+	CHECK(adau1787_clamp_q5_23(999999999LL) == SOLISONA_ADAU1787_Q5_23_MAX);
+	CHECK(adau1787_clamp_q5_23(-999999999LL) == SOLISONA_ADAU1787_Q5_23_MIN);
+
+	adau1787_pack_q23_be(0x007FFFFF, be);
+	CHECK(be[0] == 0x00u && be[1] == 0x7Fu && be[2] == 0xFFu && be[3] == 0xFFu);
+	CHECK(adau1787_unpack_q23_be(be) == 0x007FFFFF);
+
+	adau1787_pack_q23_be(-16622642, be); /* HPF b1 from solisona_adau1787_regs.h */
+	CHECK(adau1787_unpack_q23_be(be) == -16622642);
+	CHECK(be[0] == 0xFFu); /* sign-extended 32-bit big-endian two's complement */
+
+	/* 2. Pure-integer conversions match sim/dsp Q1.23 / 5.23 bit-for-bit. */
+	CHECK(adau1787_cdb_to_gain_norm_q1_23(0) == 0);
+	CHECK(adau1787_cdb_to_gain_norm_q1_23(-500) == 0); /* clamped >= 0 dB */
+	CHECK(adau1787_cdb_to_gain_norm_q1_23(2145) == 2811494); /* 21.45 / 64 * 2^23 */
+	CHECK(adau1787_cdb_to_gain_norm_q1_23(9000) ==
+	      adau1787_cdb_to_gain_norm_q1_23(4500)); /* clamped <= 45 dB */
+	CHECK(adau1787_dspl_to_level_norm_q1_23(500u) == 3276800); /* 50 / 128 * 2^23 */
+	CHECK(adau1787_cpct_to_q5_23(200u) == 16777216); /* 2.0 * 2^23 */
+	CHECK(adau1787_mpo_dspl_to_linear_q1_23(1100u) == SOLISONA_ADAU1787_MPO_MAX_LINEAR_Q1_23);
+	CHECK(adau1787_mpo_dspl_to_linear_q1_23(1250u) ==
+	      SOLISONA_ADAU1787_MPO_MAX_LINEAR_Q1_23); /* hard-clamped <= 110 dB SPL */
+	CHECK(adau1787_mpo_dspl_to_linear_q1_23(1000u) <
+	      adau1787_mpo_dspl_to_linear_q1_23(1100u));
+
+	/* 3. All 4 presets match sim/dsp exported bank_crc32 bit-for-bit. */
+	for (uint8_t p = 0u; p < SOLISONA_ADAU1787_NUM_PRESETS; ++p) {
+		CHECK(adau1787_build_dsp_bank_from_preset(p, &bank) == ADAU1787_OK);
+		CHECK(bank.crc32 == solisona_adau1787_presets[p].bank_crc32);
+		CHECK(bank.mpo_applied_dspl <= SOLISONA_ADAU1787_MPO_MAX_DSPL);
+		CHECK(bank.mpo_linear_peak_q1_23 <= SOLISONA_ADAU1787_MPO_MAX_LINEAR_Q1_23);
+	}
+	CHECK(adau1787_build_dsp_bank_from_preset(0u, &bank) == ADAU1787_OK);
+	CHECK(bank.crc32 == SOLISONA_ADAU1787_DEFAULT_BANK_CRC32);
+	/* Music preset (index 2) carries -9.0 dB PGA backoff & expansion disabled. */
+	CHECK(adau1787_build_dsp_bank_from_preset(2u, &bank) == ADAU1787_OK);
+	CHECK(bank.adc_pga_backoff_db_x10 == -90);
+	CHECK((bank.flags & SOLISONA_PRESET_FLAG_MUSIC_HEADROOM) != 0u);
+	CHECK((bank.flags & SOLISONA_PRESET_FLAG_EXPANSION) == 0u);
+	CHECK(adau1787_build_dsp_bank_from_preset(4u, &bank) == ADAU1787_ERR_ARG);
+
+	/* 4. SigmaDSP Software Safeload transaction sequence (Table 18, ADAU1787 Rev. A p. 45). */
+	memset(&m, 0, sizeof(m));
+	{
+		const int32_t words[2] = {0x00112233, -0x00445566};
+		CHECK(adau1787_sdsp_safeload_write(&bus, 0x0010u, words, 2u) == ADAU1787_OK);
+		CHECK(m.count == 3u);
+		/* Write 0: 0x0001..0x0002 data slots (8 bytes big-endian). */
+		CHECK(m.txns[0].reg == ADAU1787_SDSP_SL_DATA0 && m.txns[0].len == 8u);
+		CHECK(adau1787_unpack_q23_be(&m.txns[0].data[0]) == 0x00112233);
+		CHECK(adau1787_unpack_q23_be(&m.txns[0].data[4]) == -0x00445566);
+		/* Write 1: 0x0006 target address with offset of -1 -> 0x000F. */
+		CHECK(m.txns[1].reg == ADAU1787_SDSP_SL_TARGET && m.txns[1].len == 4u);
+		CHECK(adau1787_unpack_q23_be(m.txns[1].data) == 0x000F);
+		/* Write 2: 0x0007 num words = 2 triggers atomic next-frame swap. */
+		CHECK(m.txns[2].reg == ADAU1787_SDSP_SL_NUM_WORDS && m.txns[2].len == 4u);
+		CHECK(adau1787_unpack_q23_be(m.txns[2].data) == 2);
+		CHECK(m.delay_ms_total >= 1u);
+		/* Reject protected safeload slot addresses (< 0x0008) and bad counts. */
+		CHECK(adau1787_sdsp_safeload_write(&bus, 0x0007u, words, 1u) == ADAU1787_ERR_ARG);
+		CHECK(adau1787_sdsp_safeload_write(&bus, 0x0010u, words, 0u) == ADAU1787_ERR_ARG);
+		CHECK(adau1787_sdsp_safeload_write(&bus, 0x0010u, words, 6u) == ADAU1787_ERR_ARG);
+	}
+
+	/* 5. FastDSP Hardware Safeload biquad sequence (0xC06A, 0xC06B..0xC07E, 0xC07F=1). */
+	memset(&m, 0, sizeof(m));
+	CHECK(adau1787_fdsp_safeload_biquad(&bus, 3u, &solisona_adau1787_hpf_100hz[0]) == ADAU1787_OK);
+	CHECK(m.count == 3u);
+	CHECK(m.txns[0].reg == ADAU1787_FDSP_SL_ADDR && m.txns[0].len == 1u && m.txns[0].data[0] == 3u);
+	CHECK(m.txns[1].reg == ADAU1787_FDSP_SL_P0_3 && m.txns[1].len == 20u);
+	CHECK(adau1787_unpack_q23_be(&m.txns[1].data[0]) == solisona_adau1787_hpf_100hz[0].b0);
+	CHECK(adau1787_unpack_q23_be(&m.txns[1].data[12]) == solisona_adau1787_hpf_100hz[0].a1_sigma);
+	CHECK(adau1787_unpack_q23_be(&m.txns[1].data[16]) == solisona_adau1787_hpf_100hz[0].a2_sigma);
+	CHECK(m.txns[2].reg == ADAU1787_FDSP_SL_UPDATE && m.txns[2].len == 1u && m.txns[2].data[0] == 1u);
+	CHECK(adau1787_fdsp_safeload_biquad(&bus, 64u, &solisona_adau1787_hpf_100hz[0]) == ADAU1787_ERR_ARG);
+
+	/* 6. Static filterbank safeload writes 1 HPF + 28 LR4 biquads = 29 * 3 = 87 I2C txns. */
+	memset(&m, 0, sizeof(m));
+	CHECK(adau1787_load_filterbank_safeload(&bus) == ADAU1787_OK);
+	CHECK(m.count == 87u);
+	CHECK(adau1787_unpack_q23_be(m.txns[1].data) == (int32_t)(SOLISONA_ADAU1787_PARAM_HPF_BASE - 1u));
+
+	/* 7. IEC 711 uncalibrated mute lock & <= 110 dB SPL MPO hard-cap enforcement. */
+	solisona_device_init(&dev, SOLISONA_EAR_LEFT);
+	CHECK(!dev.calibration_valid);
+	CHECK(adau1787_build_dsp_bank(&dev, &bank) == ADAU1787_OK);
+	memset(&m, 0, sizeof(m));
+	m.dac_ctrl2 = 0x04u; /* pretend DAC unmuted */
+	CHECK(adau1787_apply_dsp_bank(&bus, &dev, &bank) == ADAU1787_ERR_UNCALIBRATED);
+	CHECK((m.dac_ctrl2 & ADAU1787_DAC0_MUTE_BIT) != 0u); /* forced hard mute */
+	CHECK(adau1787_unmute_gated(&bus, &dev, 1u) == ADAU1787_ERR_UNCALIBRATED);
+
+	/* Forged bank with MPO > 110.0 dB SPL is refused even when calibrated. */
+	dev.calibration_valid = true;
+	bank2 = bank;
+	bank2.mpo_applied_dspl = 1105u;
+	memset(&m, 0, sizeof(m));
+	CHECK(adau1787_apply_dsp_bank(&bus, &dev, &bank2) == ADAU1787_ERR_MPO_EXCEEDED);
+	CHECK((m.dac_ctrl2 & ADAU1787_DAC0_MUTE_BIT) != 0u);
+
+	bank2 = bank;
+	bank2.mpo_linear_peak_q1_23 = SOLISONA_ADAU1787_MPO_MAX_LINEAR_Q1_23 + 1;
+	CHECK(adau1787_apply_dsp_bank(&bus, &dev, &bank2) == ADAU1787_ERR_MPO_EXCEEDED);
+
+	/* 8. 2D Gain x Brightness (-6..+6 dB) Q1.23 scaling without clipping or UB. */
+	CHECK(adau1787_fine_tune_band_delta_cdb(0u, 0, 0) == 0);
+	CHECK(adau1787_fine_tune_band_delta_cdb(7u, 0, 0) == 0);
+	/* +6 dB brightness tilts -6 dB at 250 Hz (band 0) to +6 dB at 8 kHz (band 7). */
+	CHECK(adau1787_fine_tune_band_delta_cdb(0u, 0, 12) == -600);
+	CHECK(adau1787_fine_tune_band_delta_cdb(7u, 0, 12) == 600);
+	CHECK(adau1787_fine_tune_band_delta_cdb(0u, 12, 12) == 0);
+	CHECK(adau1787_fine_tune_band_delta_cdb(7u, 12, 12) == 1200);
+	/* Out-of-range control write for SOLISONA_OP_FINE_TUNE_2D rejected. */
+	{
+		uint8_t cmd[SOLISONA_CONTROL_LEN];
+		struct solisona_control c = {SOLISONA_OP_FINE_TUNE_2D, (uint8_t)(int8_t)13, 0, 0, 1u};
+		CHECK(solisona_encode_control(&c, cmd, sizeof(cmd)) == (int)sizeof(cmd));
+		CHECK(solisona_apply_control(&dev, cmd, sizeof(cmd)) == SOLISONA_ERR_OUT_OF_RANGE);
+	}
+
+	/* 9. Full GATT write -> workqueue dispatch -> ADAU1787 Q1.23 safeload -> NVS -> CRC32 notify. */
+	{
+		uint8_t cmd[SOLISONA_CONTROL_LEN];
+		uint8_t dsp_pkt[SOLISONA_DSP_STATE_LEN];
+		struct solisona_control c;
+		struct solisona_dsp_state st_in, st_out;
+		uint32_t crc_before;
+
+		solisona_device_init(&dev, SOLISONA_EAR_LEFT);
+		/* Store IEC 711 coupler offset via 0x0003 MPO write (sets calibration_valid = true). */
+		{
+			struct solisona_mpo_write mw = {1000u, -15, 0u, false, true};
+			uint8_t mpkt[SOLISONA_MPO_WRITE_LEN];
+			CHECK(solisona_encode_mpo_write(&mw, mpkt, sizeof(mpkt)) == (int)sizeof(mpkt));
+			CHECK(solisona_apply_mpo_write(&dev, mpkt, sizeof(mpkt)) == SOLISONA_OK);
+			CHECK(dev.calibration_valid && dev.dsp_update_mpo && dev.persist_settings);
+		}
+		memset(&m, 0, sizeof(m));
+		CHECK(solisona_dsp_sync_work(&dev, &bus, &bank) == ADAU1787_OK);
+		CHECK(dev.dsp_synced && !dev.dsp_update_mpo && !dev.dsp_reload_fitting);
+		/* 8 bands * 3 safeloads + 1 tail safeload = 25 safeloads * 3 I2C writes = 75 txns. */
+		CHECK(m.count == 75u);
+		crc_before = dev.dsp_bank_crc32;
+		CHECK(crc_before != 0u);
+
+		/* Apply 2D Gain x Brightness (+3.0 dB gain, +4.0 dB brightness) via GATT 0x0002. */
+		c = (struct solisona_control){SOLISONA_OP_FINE_TUNE_2D, (uint8_t)(int8_t)6, 8, 0, 2u};
+		CHECK(solisona_encode_control(&c, cmd, sizeof(cmd)) == (int)sizeof(cmd));
+		CHECK(solisona_apply_control(&dev, cmd, sizeof(cmd)) == SOLISONA_OK);
+		CHECK(dev.dsp_reload_fitting && dev.persist_settings);
+
+		/* Workqueue pushes updated Q1.23 bank and updates CRC32. */
+		memset(&m, 0, sizeof(m));
+		CHECK(solisona_dsp_sync_work(&dev, &bus, &bank2) == ADAU1787_OK);
+		CHECK(dev.dsp_synced && !dev.dsp_reload_fitting);
+		CHECK(dev.dsp_bank_crc32 != crc_before);
+		/* Band 7 (8 kHz) gain increased relative to neutral bank without overflow. */
+		CHECK(bank2.bands[7].gain_conv_db_norm_q1_23 > bank.bands[7].gain_conv_db_norm_q1_23);
+		CHECK(bank2.bands[7].gain_conv_db_norm_q1_23 <= SOLISONA_ADAU1787_Q1_23_MAX);
+
+		/* Switch to Music preset (2) via GATT 0x0002 and verify CRC32 & ballistics update. */
+		c = (struct solisona_control){SOLISONA_OP_SET_PRESET, 2u, 0, 0, 3u};
+		CHECK(solisona_encode_control(&c, cmd, sizeof(cmd)) == (int)sizeof(cmd));
+		CHECK(solisona_apply_control(&dev, cmd, sizeof(cmd)) == SOLISONA_OK);
+		CHECK(solisona_dsp_sync_work(&dev, &bus, &bank2) == ADAU1787_OK);
+		CHECK(bank2.active_preset == 2u);
+		CHECK((bank2.flags & SOLISONA_PRESET_FLAG_MUSIC_HEADROOM) != 0u);
+		CHECK(bank2.bands[0].alpha_attack_q1_23 == solisona_adau1787_presets[2].alpha_attack_q1_23);
+
+		/* Encode & decode 0x0009 DSP State & CRC32 notify packet. */
+		solisona_device_build_dsp_state(&dev, &st_in);
+		CHECK(solisona_encode_dsp_state(&st_in, dsp_pkt, sizeof(dsp_pkt)) == (int)sizeof(dsp_pkt));
+		CHECK(solisona_decode_dsp_state(dsp_pkt, sizeof(dsp_pkt), &st_out) == SOLISONA_OK);
+		CHECK(st_out.active_preset == 2u);
+		CHECK(st_out.reg_map_version == SOLISONA_ADAU1787_REG_MAP_VERSION);
+		CHECK(st_out.bank_crc32 == dev.dsp_bank_crc32);
+		CHECK(st_out.mpo_applied_dspl <= SOLISONA_MAX_MPO_DSPL);
+		CHECK((st_out.flags & SOLISONA_DSP_FLAG_CAL_VALID) != 0u);
+		CHECK((st_out.flags & SOLISONA_DSP_FLAG_SYNCED) != 0u);
+		CHECK(st_out.fine_tune_gain_db_x2 == 6 && st_out.fine_tune_brightness_db_x2 == 8);
+		/* Flip a bit -> CRC-16 check rejects corrupt 0x0009 packet. */
+		dsp_pkt[5] ^= 0x01u;
+		CHECK(solisona_decode_dsp_state(dsp_pkt, sizeof(dsp_pkt), &st_out) == SOLISONA_ERR_CRC);
+	}
+}
+
 int main(void)
 {
 	test_crc();
@@ -984,6 +1244,7 @@ int main(void)
 	test_adau();
 	test_taps();
 	test_long_write_and_imu_regs();
+	test_q123_safeload_and_gatt_sync();
 	printf("\n%d/%d checks passed\n", tests_run - tests_failed, tests_run);
 	return tests_failed == 0 ? 0 : 1;
 }

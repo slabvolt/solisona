@@ -103,6 +103,70 @@ enum adau1787_diag_layout {
  * plus raw mic taps, for diagnostic recording. Reads DAC_ROUTE0 first. */
 int adau1787_route_post_mpo_tap(const struct adau1787_bus *bus, enum adau1787_diag_layout layout);
 
+
+/* ---------------------------------------- Q1.23 / 5.23 Safeload & DSP Bridge */
+
+#include "solisona_adau1787_regs.h"
+#include "solisona_gatt_codec.h"
+
+#define ADAU1787_OK 0
+#define ADAU1787_ERR_ARG (-1)
+#define ADAU1787_ERR_BUS (-2)
+#define ADAU1787_ERR_MPO_EXCEEDED (-3)
+#define ADAU1787_ERR_UNCALIBRATED (-4)
+#define ADAU1787_ERR_FAULT (-5)
+
+/* Fixed-point Q1.23 / Q5.23 saturation & 4-byte big-endian wire packing. */
+int32_t adau1787_clamp_q1_23(int64_t val);
+int32_t adau1787_clamp_q5_23(int64_t val);
+void adau1787_pack_q23_be(int32_t q, uint8_t out[4]);
+int32_t adau1787_unpack_q23_be(const uint8_t in[4]);
+
+/* Pure-integer fixed-point conversions (zero floats, zero UB). */
+int32_t adau1787_cdb_to_gain_norm_q1_23(int32_t gain_cdb);
+int32_t adau1787_dspl_to_level_norm_q1_23(uint16_t level_dspl);
+int32_t adau1787_cpct_to_q5_23(uint16_t ratio_cpct);
+int32_t adau1787_mpo_dspl_to_linear_q1_23(uint16_t mpo_dspl);
+int32_t adau1787_fine_tune_band_delta_cdb(size_t band_idx, int8_t gain_db_x2,
+					  int8_t brightness_db_x2);
+
+/* IEEE 802.3 CRC32 matching Python zlib.crc32 over canonical BE register stream. */
+uint32_t adau1787_crc32_ieee(const uint8_t *data, size_t len);
+
+/* Datasheet-verified Safeload primitives (ADAU1787 Rev. A p. 42, 45, 169-174). */
+int adau1787_sdsp_safeload_write(const struct adau1787_bus *bus, uint16_t param_addr,
+				 const int32_t *words, size_t count);
+int adau1787_fdsp_safeload_biquad(const struct adau1787_bus *bus, uint8_t instr_idx,
+				  const struct solisona_adau1787_biquad_q5_23 *bq);
+int adau1787_load_filterbank_safeload(const struct adau1787_bus *bus);
+
+/* Materialized active Q1.23 DSP bank for ADAU1787 parameter RAM. */
+struct adau1787_dsp_bank {
+	uint16_t reg_map_version;
+	uint8_t active_preset;
+	uint8_t flags;
+	int16_t adc_pga_backoff_db_x10;
+	uint16_t mpo_applied_dspl;
+	int32_t mpo_linear_peak_q1_23;
+	bool mpo_clamped;
+	struct solisona_adau1787_wdrc_band_q23 bands[SOLISONA_ADAU1787_NUM_BANDS];
+	uint32_t crc32;
+};
+
+/* Build bank directly from a canonical preset (0..3) — CRC32 matches sim/dsp bit-for-bit. */
+int adau1787_build_dsp_bank_from_preset(uint8_t preset_id, struct adau1787_dsp_bank *bank);
+/* Build runtime Q1.23 bank from live solisona_device state (preset + fitting + 2D pad + MPO). */
+int adau1787_build_dsp_bank(const struct solisona_device *dev, struct adau1787_dsp_bank *bank);
+/* Write active Q1.23 bank via SigmaDSP safeload. Enforces IEC 711 gate & <=110 dB SPL MPO. */
+int adau1787_apply_dsp_bank(const struct adau1787_bus *bus, const struct solisona_device *dev,
+			    const struct adau1787_dsp_bank *bank);
+/* IEC 711 & MPO gated unmute ramp; hard-mutes and returns error if output is not allowed. */
+int adau1787_unmute_gated(const struct adau1787_bus *bus, const struct solisona_device *dev,
+			  uint32_t step_delay_ms);
+/* Portable workqueue sync step: builds bank, pushes safeload if calibrated, updates device CRC32. */
+int solisona_dsp_sync_work(struct solisona_device *dev, const struct adau1787_bus *bus,
+			   struct adau1787_dsp_bank *out_bank);
+
 #ifdef __cplusplus
 }
 #endif

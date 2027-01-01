@@ -42,6 +42,7 @@ static struct bt_uuid_128 uuid_sync = BT_UUID_INIT_128(SOLISONA_UUID(0x0005));
 static struct bt_uuid_128 uuid_raw = BT_UUID_INIT_128(SOLISONA_UUID(0x0006));
 static struct bt_uuid_128 uuid_blend = BT_UUID_INIT_128(SOLISONA_UUID(0x0007));
 static struct bt_uuid_128 uuid_comfort = BT_UUID_INIT_128(SOLISONA_UUID(0x0008));
+static struct bt_uuid_128 uuid_dsp_state = BT_UUID_INIT_128(SOLISONA_UUID(0x0009));
 
 static struct solisona_device dev;
 static struct k_mutex dev_lock;
@@ -81,6 +82,9 @@ struct persist_blob {
 	uint16_t mpo_requested_dspl;
 	int16_t coupler_offset_ddb;
 	uint8_t calibration_valid;
+	uint8_t active_preset;
+	int8_t fine_tune_gain_db_x2;
+	int8_t fine_tune_brightness_db_x2;
 	uint8_t blend[SOLISONA_BLEND_LEN];
 	uint8_t comfort[SOLISONA_COMFORT_LEN];
 };
@@ -110,6 +114,18 @@ static int solisona_settings_set(const char *name, size_t len, settings_read_cb 
 		}
 		dev.coupler_offset_ddb = b.coupler_offset_ddb;
 		dev.calibration_valid = b.calibration_valid != 0u;
+		if (b.active_preset <= 3u) {
+			dev.active_preset = b.active_preset;
+		}
+		if (b.fine_tune_gain_db_x2 >= SOLISONA_MIN_FINE_TUNE_X2 &&
+		    b.fine_tune_gain_db_x2 <= SOLISONA_MAX_FINE_TUNE_X2) {
+			dev.fine_tune_gain_db_x2 = b.fine_tune_gain_db_x2;
+		}
+		if (b.fine_tune_brightness_db_x2 >= SOLISONA_MIN_FINE_TUNE_X2 &&
+		    b.fine_tune_brightness_db_x2 <= SOLISONA_MAX_FINE_TUNE_X2) {
+			dev.fine_tune_brightness_db_x2 = b.fine_tune_brightness_db_x2;
+		}
+		dev.dsp_reload_fitting = true;
 		(void)solisona_apply_blend_write(&dev, b.blend, sizeof(b.blend));
 		(void)solisona_apply_comfort_write(&dev, b.comfort, sizeof(b.comfort));
 		return 0;
@@ -196,6 +212,9 @@ static void post_write_work_handler(struct k_work *work)
 		cfg_blob.mpo_requested_dspl = dev.mpo_requested_dspl;
 		cfg_blob.coupler_offset_ddb = dev.coupler_offset_ddb;
 		cfg_blob.calibration_valid = dev.calibration_valid ? 1u : 0u;
+		cfg_blob.active_preset = dev.active_preset;
+		cfg_blob.fine_tune_gain_db_x2 = dev.fine_tune_gain_db_x2;
+		cfg_blob.fine_tune_brightness_db_x2 = dev.fine_tune_brightness_db_x2;
 		(void)solisona_encode_blend_write(&bl, cfg_blob.blend, sizeof(cfg_blob.blend));
 		(void)solisona_encode_comfort_write(&cf, cfg_blob.comfort, sizeof(cfg_blob.comfort));
 		dev.persist_settings = false;
@@ -374,6 +393,19 @@ static ssize_t read_comfort(struct bt_conn *conn, const struct bt_gatt_attr *att
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, out, sizeof(out));
 }
 
+static ssize_t read_dsp_state(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
+			      uint16_t len, uint16_t offset)
+{
+	uint8_t out[SOLISONA_DSP_STATE_LEN];
+	struct solisona_dsp_state s;
+
+	solisona_gatt_lock();
+	solisona_device_build_dsp_state(&dev, &s);
+	solisona_gatt_unlock();
+	(void)solisona_encode_dsp_state(&s, out, sizeof(out));
+	return bt_gatt_attr_read(conn, attr, buf, len, offset, out, sizeof(out));
+}
+
 /* ------------------------------------------------------------- writes */
 
 typedef uint8_t (*apply_fn)(struct solisona_device *d, const uint8_t *in, size_t len);
@@ -490,6 +522,7 @@ enum {
 	ATTR_RAW_VALUE = 15,
 	ATTR_BLEND_VALUE = 18,
 	ATTR_COMFORT_VALUE = 21,
+	ATTR_DSP_STATE_VALUE = 24,
 };
 
 BT_GATT_SERVICE_DEFINE(solisona_svc,
@@ -528,6 +561,10 @@ BT_GATT_SERVICE_DEFINE(solisona_svc,
 			       BT_GATT_CHRC_READ | BT_GATT_CHRC_WRITE | BT_GATT_CHRC_NOTIFY,
 			       PERM_READ_STATUS | PERM_WRITE_MITM, read_comfort, write_comfort, NULL),
 	BT_GATT_CCC(ccc_changed, BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT),
+	/* 0x0009 DSP Q1.23 register-bank version, CRC32 & IEC 711 lock state */
+	BT_GATT_CHARACTERISTIC(&uuid_dsp_state.uuid, BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
+			       PERM_READ_STATUS, read_dsp_state, NULL, NULL),
+	BT_GATT_CCC(ccc_changed, BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT),
 );
 
 void solisona_gatt_notify_all(void)
@@ -536,11 +573,13 @@ void solisona_gatt_notify_all(void)
 	struct solisona_status s;
 	struct solisona_blend b;
 	struct solisona_comfort c;
+	struct solisona_dsp_state dsp;
 
 	solisona_gatt_lock();
 	solisona_device_build_status(&dev, &s);
 	b = dev.blend;
 	c = dev.comfort;
+	solisona_device_build_dsp_state(&dev, &dsp);
 	solisona_gatt_unlock();
 
 	(void)solisona_encode_status(&s, out, sizeof(out));
@@ -551,6 +590,10 @@ void solisona_gatt_notify_all(void)
 
 	(void)solisona_encode_comfort(&c, out, SOLISONA_COMFORT_LEN);
 	(void)bt_gatt_notify(NULL, &solisona_svc.attrs[ATTR_COMFORT_VALUE], out, SOLISONA_COMFORT_LEN);
+
+	(void)solisona_encode_dsp_state(&dsp, out, SOLISONA_DSP_STATE_LEN);
+	(void)bt_gatt_notify(NULL, &solisona_svc.attrs[ATTR_DSP_STATE_VALUE], out,
+			     SOLISONA_DSP_STATE_LEN);
 }
 
 void solisona_gatt_init(uint8_t ear_side)

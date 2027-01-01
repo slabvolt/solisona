@@ -6,7 +6,7 @@ CORE = src/solisona_gatt_codec.c src/adau1787_loader.c src/imu_gestures.c
 
 .PHONY: test clean
 test:
-	$(CC) $(CFLAGS) -Isrc tests/test_nrf5340_codecs.c $(CORE) -o test_nrf5340_codecs
+	$(CC) $(CFLAGS) -Isrc -Iinclude tests/test_nrf5340_codecs.c $(CORE) -o test_nrf5340_codecs
 	./test_nrf5340_codecs
 
 clean:

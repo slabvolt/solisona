@@ -19,4 +19,4 @@ target_sources(app PRIVATE
   src/imu_gestures.c
 )
 
-target_include_directories(app PRIVATE src)
+target_include_directories(app PRIVATE src include)

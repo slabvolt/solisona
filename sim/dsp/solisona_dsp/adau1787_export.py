@@ -29,7 +29,10 @@ from typing import Any
 import numpy as np
 from scipy import signal
 
-from .audiogram import BandFit, Fitting, fitting_from_dict
+import math
+import zlib
+
+from .audiogram import BandFit, Fitting, fit_for_music, fitting_from_dict
 from .mpo import DEFAULT_MPO_DB_SPL, MAX_MPO_DB_SPL, RECEIVER_FULL_SCALE_SPL, MPOLimiter, spl_to_peak
 from .pipeline import HIGHPASS_HZ, SAMPLE_RATE, highpass_sos
 from .wdrc import CROSSOVERS_HZ, WDRC, _detect_power, gain_for_level, lr4
@@ -47,6 +50,143 @@ LEVEL_DB_SPL_FULL_SCALE = 128.0
 # ADAU1787 hardware register constants (matching firmware/nrf5340-wearable/src/adau1787_loader.h).
 ADAU1787_REG_DAC_VOL0 = 0xC03C
 ADAU1787_DAC_VOL_0DB = 0x40
+
+# Canonical register-map version and ADAU1787_RevA.pdf verified safeload addresses.
+SOLISONA_ADAU1787_REG_MAP_VERSION = 1
+SOLISONA_ADAU1787_NUM_PRESETS = 4
+SOLISONA_ADAU1787_MPO_MIN_DSPL = 600
+SOLISONA_ADAU1787_MPO_MAX_DSPL = 1100
+
+# ADAU1787 Rev. A Table 18 (p. 45): SigmaDSP Software Safeload Parameter RAM slots.
+ADAU1787_SDSP_SL_DATA0 = 0x0001
+ADAU1787_SDSP_SL_DATA4 = 0x0005
+ADAU1787_SDSP_SL_TARGET = 0x0006      # Target address with offset of -1
+ADAU1787_SDSP_SL_NUM_WORDS = 0x0007   # 1..5 words; triggers safeload on next frame
+
+# ADAU1787 Rev. A pp. 42, 169-174: FastDSP Hardware Safeload registers.
+ADAU1787_FDSP_SL_ADDR = 0xC06A        # Bits[5:0] instruction index 0..63
+ADAU1787_FDSP_SL_P0_3 = 0xC06B        # B0..A2 (20 bytes, 5 x 32-bit BE 5.23)
+ADAU1787_FDSP_SL_UPDATE = 0xC07F      # Write 0x01 to trigger atomic frame update
+
+# Canonical Solisona SigmaDSP Parameter RAM map (above 0x0000..0x0007 safeload slots).
+SOLISONA_ADAU1787_PARAM_HPF_BASE = 0x0010       # 5 words (1 biquad)
+SOLISONA_ADAU1787_PARAM_LR4_LP_BASE = 0x0015    # 70 words (7 x 2 x 5)
+SOLISONA_ADAU1787_PARAM_LR4_HP_BASE = 0x005B    # 70 words (7 x 2 x 5)
+SOLISONA_ADAU1787_PARAM_WDRC_BASE = 0x00A1      # 88 words (8 bands x 11 words)
+SOLISONA_ADAU1787_PARAM_WDRC_STRIDE = 11
+SOLISONA_ADAU1787_PARAM_MPO_PEAK = 0x00F9       # 1 word (broadband Q1.23 MPO peak)
+SOLISONA_ADAU1787_PARAM_PRESET_FLAGS = 0x00FA   # 1 word (preset id, flags, PGA backoff)
+
+# Preset bitflags matching firmware/nrf5340-wearable/src/adau1787_loader.h.
+SOLISONA_PRESET_FLAG_BEAM_CARDIOID = 1 << 0
+SOLISONA_PRESET_FLAG_EXPANSION = 1 << 1
+SOLISONA_PRESET_FLAG_FEEDBACK_FREEZE = 1 << 2
+SOLISONA_PRESET_FLAG_MUSIC_HEADROOM = 1 << 3
+
+# 8-band audiogram centre frequencies (Hz) for 2D Gain x Brightness tilt weights.
+BAND_CENTRES_HZ = (250.0, 500.0, 1000.0, 2000.0, 3000.0, 4000.0, 6000.0, 8000.0)
+
+
+def compute_tilt_weights_q1_23() -> list[int]:
+    """2D Gain x Brightness spectral tilt weights in Q1.23 matching app/src/dsp/acclimatisation.ts."""
+    log_min = math.log2(BAND_CENTRES_HZ[0])
+    log_max = math.log2(BAND_CENTRES_HZ[-1])
+    span = log_max - log_min
+    return [float_to_q1_23((2.0 * (math.log2(f) - log_min)) / span - 1.0) for f in BAND_CENTRES_HZ]
+
+
+def compute_mpo_peak_lut_q1_23() -> list[int]:
+    """Q1.23 linear peak amplitude LUT for integer MPO 60..110 dB SPL (51 entries)."""
+    return [
+        float_to_q1_23(spl_to_peak(float(spl), RECEIVER_FULL_SCALE_SPL))
+        for spl in range(60, int(MAX_MPO_DB_SPL) + 1)
+    ]
+
+
+def _preset_flags_word(preset_id: int, flags: int, pga_backoff_db_x10: int) -> int:
+    """Pack preset id, flags, and signed PGA backoff (0.1 dB) into a 32-bit word."""
+    return (
+        ((preset_id & 0xFF) << 24)
+        | ((flags & 0xFF) << 16)
+        | (pga_backoff_db_x10 & 0xFFFF)
+    )
+
+
+def compute_bank_crc32(
+    wdrc_bands: list[dict[str, Any]],
+    mpo_linear_peak_q1_23: int,
+    preset_id: int,
+    flags: int,
+    pga_backoff_db_x10: int,
+) -> int:
+    """Canonical IEEE 802.3 CRC32 over the exact big-endian 32-bit ADAU1787 parameter words."""
+    buf = bytearray()
+    for b in wdrc_bands:
+        for key in (
+            "gain_soft_db_norm_q1_23",
+            "gain_conv_db_norm_q1_23",
+            "gain_loud_db_norm_q1_23",
+            "kneepoint_norm_q1_23",
+            "expansion_threshold_norm_q1_23",
+            "compression_ratio_q5_23",
+            "expansion_ratio_q5_23",
+            "max_expansion_attenuation_norm_q1_23",
+            "mpo_linear_q1_23",
+            "alpha_attack_q1_23",
+            "alpha_release_q1_23",
+        ):
+            buf.extend(int32_to_be_bytes(int(b[key])))
+    buf.extend(int32_to_be_bytes(int(mpo_linear_peak_q1_23)))
+    buf.extend(int32_to_be_bytes(_preset_flags_word(preset_id, flags, pga_backoff_db_x10)))
+    return zlib.crc32(buf) & 0xFFFFFFFF
+
+
+def _export_presets(
+    base_fitting: Fitting,
+    fs: int,
+    default_mpo_db_spl: float,
+) -> list[dict[str, Any]]:
+    """Export all 4 HAP/Solisona presets (0=Quiet, 1=Restaurant, 2=Music, 3=Calls/Stream)."""
+    music_fitting = fit_for_music(base_fitting, "music_produced")
+    specs = [
+        (0, "quiet", base_fitting, 5.0, 80.0, True, 0.0, default_mpo_db_spl,
+         SOLISONA_PRESET_FLAG_EXPANSION),
+        (1, "restaurant", base_fitting, 5.0, 80.0, True, 0.0, default_mpo_db_spl,
+         SOLISONA_PRESET_FLAG_BEAM_CARDIOID | SOLISONA_PRESET_FLAG_EXPANSION),
+        (2, "music", music_fitting, 20.0, 500.0, False, -9.0, MAX_MPO_DB_SPL,
+         SOLISONA_PRESET_FLAG_FEEDBACK_FREEZE | SOLISONA_PRESET_FLAG_MUSIC_HEADROOM),
+        (3, "calls_stream", base_fitting, 5.0, 80.0, True, 0.0, default_mpo_db_spl,
+         SOLISONA_PRESET_FLAG_BEAM_CARDIOID | SOLISONA_PRESET_FLAG_EXPANSION),
+    ]
+    out: list[dict[str, Any]] = []
+    for pid, name, fit, att_ms, rel_ms, exp_en, pga_db, mpo_spl, flags in specs:
+        ear_exp = _export_ear(
+            fit,
+            fs=fs,
+            attack_ms=att_ms,
+            release_ms=rel_ms,
+            expansion_ratio=2.0,
+            max_expansion_attenuation_db=8.0,
+            expansion_enabled=exp_en,
+            mpo_db_spl=min(float(mpo_spl), MAX_MPO_DB_SPL),
+        )
+        pga_x10 = int(round(pga_db * 10.0))
+        mpo_peak_q23 = int(ear_exp["mpo_ceiling"]["mpo_linear_peak_q1_23"])
+        crc = compute_bank_crc32(ear_exp["wdrc_bands"], mpo_peak_q23, pid, flags, pga_x10)
+        out.append({
+            "preset_id": pid,
+            "name": name,
+            "flags": flags,
+            "adc_pga_backoff_db_x10": pga_x10,
+            "attack_ms": att_ms,
+            "release_ms": rel_ms,
+            "alpha_attack_q1_23": float_to_q1_23(float(np.exp(-1.0 / (att_ms * 1e-3 * fs)))),
+            "alpha_release_q1_23": float_to_q1_23(float(np.exp(-1.0 / (rel_ms * 1e-3 * fs)))),
+            "mpo_ceiling": ear_exp["mpo_ceiling"],
+            "wdrc_bands": ear_exp["wdrc_bands"],
+            "bank_crc32": crc,
+        })
+    return out
 
 
 def float_to_q1_23(value: float) -> int:
@@ -242,9 +382,15 @@ def export_adau1787_fitting(
         for ear, fit in fittings.items()
     }
 
+    base_fit = fittings.get("left") or next(iter(fittings.values()))
+    presets = _export_presets(base_fit, fs=fs, default_mpo_db_spl=min(float(mpo_db_spl), MAX_MPO_DB_SPL))
+    mpo_lut = compute_mpo_peak_lut_q1_23()
+    tilt_weights = compute_tilt_weights_q1_23()
+
     return {
         "metadata": {
             "target": "ADAU1787",
+            "reg_map_version": SOLISONA_ADAU1787_REG_MAP_VERSION,
             "sample_rate_hz": int(fs),
             "q23_scale": Q23_SCALE,
             "biquad_format": "SigmaDSP 5.23 (signed 28-bit in 32-bit BE word, LSB = 2^-23)",
@@ -253,12 +399,16 @@ def export_adau1787_fitting(
             "gain_db_full_scale": GAIN_DB_FULL_SCALE,
             "level_db_spl_full_scale": LEVEL_DB_SPL_FULL_SCALE,
             "receiver_full_scale_spl": RECEIVER_FULL_SCALE_SPL,
+            "mpo_max_db_spl": MAX_MPO_DB_SPL,
             "attack_ms": float(attack_ms),
             "release_ms": float(release_ms),
         },
         "highpass_100hz": hp_biquads,
         "filterbank_crossovers": crossovers,
         "ears": ears,
+        "presets": presets,
+        "mpo_peak_lut_q1_23": mpo_lut,
+        "tilt_weight_q1_23": tilt_weights,
     }
 
 
@@ -268,18 +418,25 @@ def render_c_header(payload: dict[str, Any]) -> str:
     hp = payload["highpass_100hz"]
     crossovers = payload["filterbank_crossovers"]
     ears = payload["ears"]
+    presets = payload.get("presets", [])
+    mpo_lut = payload.get("mpo_peak_lut_q1_23", compute_mpo_peak_lut_q1_23())
+    tilt_weights = payload.get("tilt_weight_q1_23", compute_tilt_weights_q1_23())
+    mpo_max_linear = float_to_q1_23(spl_to_peak(MAX_MPO_DB_SPL, RECEIVER_FULL_SCALE_SPL))
+    default_crc = int(presets[0]["bank_crc32"]) if presets else 0
 
     lines = [
         '/*',
         ' * Solisona ADAU1787 Q1.23 / 5.23 SigmaDSP fixed-point register tables.',
-        ' * Generated by sim/dsp/adau1787_export.py. Portable C11, no Zephyr dependency.',
+        ' * Generated by scripts/sync-adau1787-regs.py from sim/dsp/solisona_dsp/adau1787_export.py.',
+        ' * DO NOT EDIT BY HAND — run scripts/sync-adau1787-regs.py to regenerate.',
+        ' * Portable C11, stdint.h / stdbool.h only, zero Zephyr dependency.',
         ' * SPDX-License-Identifier: AGPL-3.0-or-later',
         ' *',
         ' * Fixed-point formats (both share fractional LSB = 2^-23 = 1 / 8388608):',
         ' *   Q1.23 : signed 24-bit [-1.0, +1.0 - 2^-23] for normalized params & MPO ceiling',
         ' *   Q5.23 : signed 28-bit [-16.0, +16.0 - 2^-23] in 32-bit BE SigmaDSP param RAM',
         ' *',
-        ' * SigmaDSP biquad feedback sign convention (NEGATED vs scipy/RBJ):',
+        ' * SigmaDSP biquad feedback sign convention (NEGATED vs scipy/RBJ, ADAU1787 Rev. A):',
         ' *   y[n] = b0*x[n] + b1*x[n-1] + b2*x[n-2] + a1_sigma*y[n-1] + a2_sigma*y[n-2]',
         ' *   where a1_sigma = -a1 and a2_sigma = -a2.',
         ' */',
@@ -293,12 +450,53 @@ def render_c_header(payload: dict[str, Any]) -> str:
         'extern "C" {',
         '#endif',
         '',
+        '#if defined(__GNUC__) || defined(__clang__)',
+        '#define SOLISONA_ADAU_UNUSED __attribute__((unused))',
+        '#else',
+        '#define SOLISONA_ADAU_UNUSED',
+        '#endif',
+        '',
+        f'#define SOLISONA_ADAU1787_REG_MAP_VERSION {int(meta.get("reg_map_version", SOLISONA_ADAU1787_REG_MAP_VERSION))}u',
         f'#define SOLISONA_ADAU1787_FS_HZ {int(meta["sample_rate_hz"])}u',
         f'#define SOLISONA_ADAU1787_Q23_SCALE {Q23_SCALE}L',
+        f'#define SOLISONA_ADAU1787_Q1_23_MIN ({Q1_23_MIN}L)',
+        f'#define SOLISONA_ADAU1787_Q1_23_MAX ({Q1_23_MAX}L)',
+        f'#define SOLISONA_ADAU1787_Q5_23_MIN ({Q5_23_MIN}L)',
+        f'#define SOLISONA_ADAU1787_Q5_23_MAX ({Q5_23_MAX}L)',
         '#define SOLISONA_ADAU1787_NUM_BANDS 8u',
         f'#define SOLISONA_ADAU1787_NUM_CROSSOVERS {len(crossovers)}u',
+        f'#define SOLISONA_ADAU1787_NUM_PRESETS {len(presets) if presets else SOLISONA_ADAU1787_NUM_PRESETS}u',
         f'#define SOLISONA_ADAU1787_GAIN_DB_FS {int(GAIN_DB_FULL_SCALE)}u',
         f'#define SOLISONA_ADAU1787_LEVEL_SPL_FS {int(LEVEL_DB_SPL_FULL_SCALE)}u',
+        f'#define SOLISONA_ADAU1787_MPO_MIN_DSPL {SOLISONA_ADAU1787_MPO_MIN_DSPL}u',
+        f'#define SOLISONA_ADAU1787_MPO_MAX_DSPL {SOLISONA_ADAU1787_MPO_MAX_DSPL}u',
+        f'#define SOLISONA_ADAU1787_MPO_MAX_LINEAR_Q1_23 {mpo_max_linear}L',
+        f'#define SOLISONA_ADAU1787_DEFAULT_BANK_CRC32 0x{default_crc:08X}u',
+        '',
+        '/* ADAU1787 Rev. A Table 18 (p. 45): SigmaDSP Software Safeload Parameter RAM slots. */',
+        f'#define ADAU1787_SDSP_SL_DATA0 0x{ADAU1787_SDSP_SL_DATA0:04X}u',
+        f'#define ADAU1787_SDSP_SL_DATA4 0x{ADAU1787_SDSP_SL_DATA4:04X}u',
+        f'#define ADAU1787_SDSP_SL_TARGET 0x{ADAU1787_SDSP_SL_TARGET:04X}u',
+        f'#define ADAU1787_SDSP_SL_NUM_WORDS 0x{ADAU1787_SDSP_SL_NUM_WORDS:04X}u',
+        '',
+        '/* ADAU1787 Rev. A pp. 42, 169-174: FastDSP Hardware Safeload registers. */',
+        f'#define ADAU1787_FDSP_SL_ADDR 0x{ADAU1787_FDSP_SL_ADDR:04X}u',
+        f'#define ADAU1787_FDSP_SL_P0_3 0x{ADAU1787_FDSP_SL_P0_3:04X}u',
+        f'#define ADAU1787_FDSP_SL_UPDATE 0x{ADAU1787_FDSP_SL_UPDATE:04X}u',
+        '',
+        '/* Canonical Solisona SigmaDSP Parameter RAM layout (above 0x0000..0x0007). */',
+        f'#define SOLISONA_ADAU1787_PARAM_HPF_BASE 0x{SOLISONA_ADAU1787_PARAM_HPF_BASE:04X}u',
+        f'#define SOLISONA_ADAU1787_PARAM_LR4_LP_BASE 0x{SOLISONA_ADAU1787_PARAM_LR4_LP_BASE:04X}u',
+        f'#define SOLISONA_ADAU1787_PARAM_LR4_HP_BASE 0x{SOLISONA_ADAU1787_PARAM_LR4_HP_BASE:04X}u',
+        f'#define SOLISONA_ADAU1787_PARAM_WDRC_BASE 0x{SOLISONA_ADAU1787_PARAM_WDRC_BASE:04X}u',
+        f'#define SOLISONA_ADAU1787_PARAM_WDRC_STRIDE {SOLISONA_ADAU1787_PARAM_WDRC_STRIDE}u',
+        f'#define SOLISONA_ADAU1787_PARAM_MPO_PEAK 0x{SOLISONA_ADAU1787_PARAM_MPO_PEAK:04X}u',
+        f'#define SOLISONA_ADAU1787_PARAM_PRESET_FLAGS 0x{SOLISONA_ADAU1787_PARAM_PRESET_FLAGS:04X}u',
+        '',
+        f'#define SOLISONA_PRESET_FLAG_BEAM_CARDIOID (1u << 0)',
+        f'#define SOLISONA_PRESET_FLAG_EXPANSION (1u << 1)',
+        f'#define SOLISONA_PRESET_FLAG_FEEDBACK_FREEZE (1u << 2)',
+        f'#define SOLISONA_PRESET_FLAG_MUSIC_HEADROOM (1u << 3)',
         '',
         'struct solisona_adau1787_biquad_q5_23 {',
         '    int32_t b0;',
@@ -331,15 +529,26 @@ def render_c_header(payload: dict[str, Any]) -> str:
         '    uint8_t dac_vol0_code;',
         '};',
         '',
+        'struct solisona_adau1787_preset_q23 {',
+        '    uint8_t preset_id;',
+        '    uint8_t flags;',
+        '    int16_t adc_pga_backoff_db_x10;',
+        '    int32_t alpha_attack_q1_23;',
+        '    int32_t alpha_release_q1_23;',
+        '    struct solisona_adau1787_mpo_cfg mpo;',
+        '    struct solisona_adau1787_wdrc_band_q23 bands[SOLISONA_ADAU1787_NUM_BANDS];',
+        '    uint32_t bank_crc32;',
+        '};',
+        '',
         '/* 100 Hz 2nd-order Butterworth high-pass filter (SigmaDSP 5.23). */',
-        'static const struct solisona_adau1787_biquad_q5_23 solisona_adau1787_hpf_100hz[1] = {',
+        'static const struct solisona_adau1787_biquad_q5_23 SOLISONA_ADAU_UNUSED solisona_adau1787_hpf_100hz[1] = {',
     ]
     q = hp[0]['q5_23']
     lines.append(f"    {{ {q['b0']}L, {q['b1']}L, {q['b2']}L, {q['a1_sigma']}L, {q['a2_sigma']}L }},")
     lines.append('};')
     lines.append('')
     lines.append('/* 7 LR4 crossover pairs (each pair: 2 LP biquads + 2 HP biquads = 28 biquads). */')
-    lines.append('static const struct solisona_adau1787_biquad_q5_23 solisona_adau1787_lr4_lp[SOLISONA_ADAU1787_NUM_CROSSOVERS][2] = {')
+    lines.append('static const struct solisona_adau1787_biquad_q5_23 SOLISONA_ADAU_UNUSED solisona_adau1787_lr4_lp[SOLISONA_ADAU1787_NUM_CROSSOVERS][2] = {')
     for c in crossovers:
         q0, q1 = c['lowpass'][0]['q5_23'], c['lowpass'][1]['q5_23']
         lines.append(f"    /* {c['crossover_hz']:.1f} Hz LP */ {{")
@@ -348,7 +557,7 @@ def render_c_header(payload: dict[str, Any]) -> str:
         lines.append('    },')
     lines.append('};')
     lines.append('')
-    lines.append('static const struct solisona_adau1787_biquad_q5_23 solisona_adau1787_lr4_hp[SOLISONA_ADAU1787_NUM_CROSSOVERS][2] = {')
+    lines.append('static const struct solisona_adau1787_biquad_q5_23 SOLISONA_ADAU_UNUSED solisona_adau1787_lr4_hp[SOLISONA_ADAU1787_NUM_CROSSOVERS][2] = {')
     for c in crossovers:
         q0, q1 = c['highpass'][0]['q5_23'], c['highpass'][1]['q5_23']
         lines.append(f"    /* {c['crossover_hz']:.1f} Hz HP */ {{")
@@ -358,10 +567,25 @@ def render_c_header(payload: dict[str, Any]) -> str:
     lines.append('};')
     lines.append('')
 
+    lines.append('/* 2D Gain x Brightness log-frequency spectral tilt weights in Q1.23 (250 Hz..8 kHz). */')
+    lines.append('static const int32_t SOLISONA_ADAU_UNUSED solisona_adau1787_tilt_weight_q1_23[SOLISONA_ADAU1787_NUM_BANDS] = {')
+    lines.append('    ' + ', '.join(f'{w}L' for w in tilt_weights) + ',')
+    lines.append('};')
+    lines.append('')
+
+    lines.append('/* Linear peak amplitude LUT in Q1.23 for MPO 60..110 dB SPL (rel. 118 dB SPL FS). */')
+    lines.append('#define SOLISONA_ADAU1787_MPO_LUT_LEN 51u')
+    lines.append('static const int32_t SOLISONA_ADAU_UNUSED solisona_adau1787_mpo_peak_lut_q1_23[SOLISONA_ADAU1787_MPO_LUT_LEN] = {')
+    for i in range(0, len(mpo_lut), 6):
+        chunk = mpo_lut[i:i + 6]
+        lines.append('    ' + ', '.join(f'{v}L' for v in chunk) + ',')
+    lines.append('};')
+    lines.append('')
+
     for ear_name, ear_data in ears.items():
         safe = ear_name.lower()
         lines.append(f'/* WDRC 8-band table ({safe} ear, audiogram: {ear_data["audiogram"]}). */')
-        lines.append(f'static const struct solisona_adau1787_wdrc_band_q23 solisona_adau1787_wdrc_{safe}[SOLISONA_ADAU1787_NUM_BANDS] = {{')
+        lines.append(f'static const struct solisona_adau1787_wdrc_band_q23 SOLISONA_ADAU_UNUSED solisona_adau1787_wdrc_{safe}[SOLISONA_ADAU1787_NUM_BANDS] = {{')
         for b in ear_data['wdrc_bands']:
             en = 'true' if b['expansion_enabled'] else 'false'
             lines.append(
@@ -372,8 +596,37 @@ def render_c_header(payload: dict[str, Any]) -> str:
             )
         lines.append('};')
         mpo = ear_data['mpo_ceiling']
-        lines.append(f'static const struct solisona_adau1787_mpo_cfg solisona_adau1787_mpo_{safe} = {{')
+        lines.append(f'static const struct solisona_adau1787_mpo_cfg SOLISONA_ADAU_UNUSED solisona_adau1787_mpo_{safe} = {{')
         lines.append(f"    {int(round(mpo['mpo_db_spl'] * 10))}u, {mpo['mpo_linear_peak_q1_23']}L, 0x{mpo['dac_vol0_reg']:04X}u, 0x{mpo['dac_vol0_code']:02X}u")
+        lines.append('};')
+        lines.append('')
+
+    if presets:
+        lines.append('/* All 4 HAP/Solisona presets: 0=Quiet, 1=Restaurant, 2=Music, 3=Calls/Stream. */')
+        lines.append('static const struct solisona_adau1787_preset_q23 SOLISONA_ADAU_UNUSED solisona_adau1787_presets[SOLISONA_ADAU1787_NUM_PRESETS] = {')
+        for p in presets:
+            mpo = p['mpo_ceiling']
+            lines.append(f"    /* Preset {p['preset_id']}: {p['name']} */ {{")
+            lines.append(
+                f"        {p['preset_id']}u, 0x{p['flags']:02X}u, {int(p['adc_pga_backoff_db_x10'])}, "
+                f"{p['alpha_attack_q1_23']}L, {p['alpha_release_q1_23']}L,"
+            )
+            lines.append(
+                f"        {{ {int(round(mpo['mpo_db_spl'] * 10))}u, {mpo['mpo_linear_peak_q1_23']}L, "
+                f"0x{mpo['dac_vol0_reg']:04X}u, 0x{mpo['dac_vol0_code']:02X}u }},"
+            )
+            lines.append('        {')
+            for b in p['wdrc_bands']:
+                en = 'true' if b['expansion_enabled'] else 'false'
+                lines.append(
+                    f"            {{ {int(b['centre_hz'])}u, {b['gain_soft_db_norm_q1_23']}L, {b['gain_conv_db_norm_q1_23']}L, "
+                    f"{b['gain_loud_db_norm_q1_23']}L, {b['kneepoint_norm_q1_23']}L, {b['expansion_threshold_norm_q1_23']}L, "
+                    f"{b['compression_ratio_q5_23']}L, {b['expansion_ratio_q5_23']}L, {b['max_expansion_attenuation_norm_q1_23']}L, "
+                    f"{b['mpo_linear_q1_23']}L, {b['alpha_attack_q1_23']}L, {b['alpha_release_q1_23']}L, {en} }},"
+                )
+            lines.append('        },')
+            lines.append(f"        0x{int(p['bank_crc32']):08X}u,")
+            lines.append('    },')
         lines.append('};')
         lines.append('')
 

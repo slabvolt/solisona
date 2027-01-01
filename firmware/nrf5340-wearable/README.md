@@ -44,8 +44,9 @@ firmware/nrf5340-wearable/
   src/hap_binaural.c                         HAS presets + CSIP set member (BT_SECURITY_L4 SIRK)
   src/imu_gestures.{h,c}                     BMI270 software tap detector + INT1 DRDY ISR->k_work
   src/solisona_zephyr.h                      shared Zephyr-side declarations
+  include/solisona_adau1787_regs.h           generated Q1.23/5.23 register map synced from sim/dsp
   src/main.c                                 boot sequence, I²C/SPI bus, MCUboot confirm, tickless idle
-  tests/test_nrf5340_codecs.c                host C11 test suite (272 checks)
+  tests/test_nrf5340_codecs.c                host C11 test suite (385 checks)
 ```
 
 ## Partition Layout (`pm_static.yml`)
@@ -62,7 +63,7 @@ Pinned for nRF5340 `cpuapp` **1024 KB (`0x100000`) internal flash** (Rev A.3 wea
 
 ## Protocol & Security Hardening
 
-- **Service & layouts:** `557397ea-0000-463c-8dcf-d3ef99a1577e`, characteristics `0x0001`–`0x0008` per [docs/ble-gatt-spec.md](../../docs/ble-gatt-spec.md) section 3 and `app/src/protocol/gatt.ts`.
+- **Service & layouts:** `557397ea-0000-463c-8dcf-d3ef99a1577e`, characteristics `0x0001`–`0x0009` (`0x0009` exposes live Q1.23 DSP state + IEEE 802.3 CRC32) per [docs/ble-gatt-spec.md](../../docs/ble-gatt-spec.md) section 3 and `app/src/protocol/gatt.ts`.
 - **Throughput & 256-byte fitting headroom:** `CONFIG_BT_L2CAP_TX_MTU=260`, `CONFIG_BT_BUF_ACL_RX/TX_SIZE=264`, `CONFIG_BT_AUTO_PHY_UPDATE=y` (2M PHY), `CONFIG_BT_AUTO_DATA_LEN_UPDATE=y` (`251 B` DLE on `cpunet`), plus bounded contiguous Long Write reassembly (`CONFIG_BT_ATT_PREPARE_COUNT=6`) cleared automatically on disconnect.
 - **LE Secure Connections & no release secrets:** `CONFIG_BT_SMP_SC_ONLY=y`, `CONFIG_BT_SMP_MIN_ENC_KEY_SIZE=16`, `BT_GATT_PERM_WRITE_AUTHEN`, and CSIP SIRK reads require `BT_SECURITY_L4`. Release `prj.conf` does **not** enable `CONFIG_BT_FIXED_PASSKEY` or a placeholder SIRK; both are Kconfig-gated (`CONFIG_SOLISONA_DEV_FIXED_PASSKEY`, `CONFIG_SOLISONA_DEV_PLACEHOLDER_SIRK`) and only enabled when explicitly passing `dev_bringup.conf`.
 - **Non-blocking callbacks & ISRs:** GATT writes and BMI270 `INT1` DRDY interrupts never perform flash, I²C, SPI, or mutex operations in BLE RX or ISR context — all hardware ramps, NVS saves, and GATT notifications are offloaded to `k_work` on the system workqueue.
@@ -74,7 +75,7 @@ Pinned for nRF5340 `cpuapp` **1024 KB (`0x100000`) internal flash** (Rev A.3 wea
 
 ```bash
 cd firmware/nrf5340-wearable
-gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc tests/test_nrf5340_codecs.c \
+gcc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude -Isrc tests/test_nrf5340_codecs.c \
   src/solisona_gatt_codec.c src/adau1787_loader.c src/imu_gestures.c -o test_nrf5340_codecs
 ./test_nrf5340_codecs
 ```
@@ -109,8 +110,8 @@ west build -t ram_report
 
 ## Bring-up checklist
 
-- Build with `west build --sysbuild` against the chosen NCS 2.7+ version and verify Kconfig symbols in `build/<image>/zephyr/.config` (app, `mcuboot`, `ipc_radio`).
+- Run a full `west build --sysbuild` on a host with an nRF Connect SDK 2.7+ toolchain installed (only portable C11 `-Werror` host tests and Zephyr stub/syntax checks have been run so far) and verify Kconfig symbols in `build/<image>/zephyr/.config` (app, `mcuboot`, `ipc_radio`).
 - Confirm `DSP_PD_N` (`P0.06`) and `BMI270 INT1` (`P0.07`) wiring on the Audio DK breakout before enabling `adau1787` / `bmi270`.
 - Provision per-pair random 16-byte CSIP SIRK into NVS (`solisona/sirk`) and supply a production ECDSA-P256 MCUboot key outside git.
-- Replace the placeholder ADAU1787 boot image in `src/main.c` with the SigmaStudio export for the Solisona DSP program.
+- Replace the placeholder ADAU1787 boot image in `src/main.c` with the SigmaStudio `.dspproj` export for the Solisona DSP program, pin the SigmaDSP parameter RAM addresses (`0x0010`–`0x00FA`) in `sim/dsp/solisona_dsp/adau1787_export.py` to match the exported map, and re-run `scripts/sync-adau1787-regs.py --check`.
 - Verify nRF5340 I²S TDM4 reception for the 3-channel diagnostic stream.

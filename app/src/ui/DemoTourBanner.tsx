@@ -10,6 +10,7 @@ interface DemoTourProps {
   stepIndex: number;
   currentScreen: AppScreenId;
   onStartTour: () => void;
+  onHearLive: () => void;
   onSkipWelcome: () => void;
   onStepChange: (nextIndex: number) => void;
   onCloseTour: () => void;
@@ -185,7 +186,7 @@ function ActiveTour({
 }
 
 export function DemoTourBanner(props: DemoTourProps) {
-  const { isDemo, dismissed, tourActive, stepIndex, onStartTour, onSkipWelcome } = props;
+  const { isDemo, dismissed, tourActive, stepIndex, onStartTour, onHearLive, onSkipWelcome } = props;
   const step = TOUR_STEPS[Math.max(0, Math.min(stepIndex, TOUR_STEPS.length - 1))];
 
   return (
@@ -207,12 +208,19 @@ export function DemoTourBanner(props: DemoTourProps) {
             <span className="demo-welcome-badge">{DEMO_WELCOME.badge}</span>
             <div>
               <strong className="demo-welcome-headline">{DEMO_WELCOME.headline}</strong>
+              <p className="demo-welcome-description">{DEMO_WELCOME.description}</p>
               <p className="demo-welcome-body">{DEMO_WELCOME.body}</p>
             </div>
           </div>
           <div className="demo-welcome-actions">
             <button type="button" className="btn small primary" onClick={onStartTour}>
               {DEMO_WELCOME.startLabel}
+            </button>
+            <button type="button" className="btn small demo-welcome-listen" onClick={onHearLive}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 9V8a5.5 5.5 0 0 1 11 0v1M2.5 8.5h2v5h-2zM11.5 8.5h2v5h-2z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+              {DEMO_WELCOME.hearLabel}
             </button>
             <button type="button" className="btn small" onClick={onSkipWelcome}>
               {DEMO_WELCOME.skipLabel}

@@ -4,6 +4,7 @@ import { appliedCeiling, MAX_MPO_DB_SPL } from "../dsp/mpo";
 import type { Profile } from "../dsp/profile";
 import { MICRO_SUBTITLES } from "../content/explainerCopy";
 import { Panel, Slider, Toggle } from "./common";
+import { PreviewGuide } from "./PreviewGuide";
 
 const SOURCE_LABELS: Record<AuditionSource, string> = {
   speech: "Speech",
@@ -139,13 +140,14 @@ export function AudioPreviewPanel({
             className={playing ? "btn warn small" : "btn primary small"}
             onClick={() => void togglePlay()}
           >
-            {playing ? "Stop preview" : "Start preview (-18 dB)"}
+            {playing ? "Stop preview" : "Play (-18 dB)"}
           </button>
         </div>
       }
     >
-      <p style={{ margin: "0 0 12px", fontSize: 13.5, color: "var(--ink-2)" }}>
-        100% offline browser audition with headphones. Starts safely at {SAFE_START_MASTER_DB} dB with a 300 ms ramp-in and hard peak limiter.
+      <PreviewGuide />
+      <p className="preview-volume-note">
+        Playback starts at {SAFE_START_MASTER_DB} dB, fades in over 300 ms and uses a hard peak limiter.
       </p>
 
       <div className="preview-grid">

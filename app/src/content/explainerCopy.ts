@@ -103,9 +103,20 @@ export const MICRO_SUBTITLES = {
 export const DEMO_WELCOME = {
   badge: "Demo Mode",
   headline: "Try simulated hearing aids",
+  description: "Explore the controls and listen live on headphones in your browser. Test clips are included.",
   body: "Pre-bench research only. Verify maximum volume (MPO) on a physical IEC 711 coupler before in-ear use.",
   startLabel: "Start 60-second tour",
+  hearLabel: "Hear it live",
   skipLabel: "Skip",
+} as const;
+
+export const PREVIEW_GUIDE = {
+  steps: [
+    { title: "Press Play.", detail: "Put on headphones and turn off Silent mode on phones." },
+    { title: "Compare Unaided and Fitted.", detail: "Drag the audiogram or 2D pad while listening." },
+    { title: "Turn on Hearing-loss simulation", detail: "if you have normal hearing." },
+  ],
+  note: "Your browser processes built-in Speech, Café and Music test clips, not your microphone.",
 } as const;
 
 export const TOUR_STEPS: readonly TourStep[] = [

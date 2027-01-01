@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getAlignedScroll, getDocumentTop, getStickyTop } from "./ui/tourLayout";
+import { openLiveAudio } from "./ui/PreviewGuide";
 import { DemoTransport } from "./transport/demo";
 import { SerialTransport, webSerialSupported } from "./transport/serial";
 import { BluetoothTransport, webBluetoothSupported } from "./transport/bluetooth";
@@ -175,8 +176,8 @@ export default function App() {
   }, []);
 
   const tourActiveRef = useRef(false);
-  const jumpRequestRef = useRef<{ screen: AppScreenId; targetId: string; seq: number } | null>(null);
-  const [jumpRequest, setJumpRequest] = useState<{ screen: AppScreenId; targetId: string; seq: number } | null>(null);
+  const jumpRequestRef = useRef<{ screen: AppScreenId; targetId: string; seq: number; focus?: boolean } | null>(null);
+  const [jumpRequest, setJumpRequest] = useState<{ screen: AppScreenId; targetId: string; seq: number; focus?: boolean } | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const jumpFramesRef = useRef<number[]>([]);
   const spacerRef = useRef<HTMLDivElement>(null);
@@ -220,13 +221,18 @@ export default function App() {
     if (mark) {
       clearHighlight();
       el.classList.add("tour-highlight");
-      if (!tourActiveRef.current) {
+      if (!tourActiveRef.current && !request.focus) {
         highlightTimerRef.current = window.setTimeout(() => {
           el.classList.remove("tour-highlight");
           highlightTimerRef.current = null;
         }, 1800);
       }
-    } else if (tourActiveRef.current) {
+      if (request.focus) {
+        const heading = el.querySelector<HTMLElement>("h2") ?? el;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    } else if (tourActiveRef.current || request.focus) {
       el.classList.add("tour-highlight");
     }
   }, [clearHighlight]);
@@ -243,12 +249,13 @@ export default function App() {
     jumpFramesRef.current = [first];
   }, [alignTarget, cancelJumpFrames]);
 
-  const jumpToTarget = useCallback((screen: AppScreenId, targetId: string) => {
+  const jumpToTarget = useCallback((screen: AppScreenId, targetId: string, focus = false) => {
     skipHelpFocusRef.current = true;
     const request = {
       screen,
       targetId,
       seq: (jumpRequestRef.current?.seq ?? 0) + 1,
+      focus,
     };
     jumpRequestRef.current = request;
     clearHighlight();
@@ -262,7 +269,7 @@ export default function App() {
 
   useEffect(() => {
     const onResize = () => {
-      if (jumpRequestRef.current && (tourActiveRef.current || highlightTimerRef.current !== null)) {
+      if (jumpRequestRef.current && (tourActiveRef.current || jumpRequestRef.current.focus || highlightTimerRef.current !== null)) {
         scheduleAlign("instant", false);
       }
     };
@@ -280,6 +287,10 @@ export default function App() {
     cancelJumpFrames();
     clearHighlight();
   }, [cancelJumpFrames, clearHighlight]);
+
+  const hearLive = useCallback(() => {
+    openLiveAudio((screen, targetId) => jumpToTarget(screen, targetId, true));
+  }, [jumpToTarget]);
 
   const startTour = useCallback(() => {
     tourActiveRef.current = true;
@@ -577,6 +588,7 @@ export default function App() {
 
         <main>
           <DemoTourBanner
+            onHearLive={hearLive}
             isDemo={kind === "demo"}
             dismissed={tourDismissed}
             tourActive={tourActive}
@@ -627,7 +639,7 @@ export default function App() {
         <span>Solisona companion. Offline-first. No account. No telemetry.</span>
         <span className="mono">github.com/slabvolt/solisona</span>
       </footer>
-      {tourActive && <div ref={spacerRef} className="demo-tour-spacer" aria-hidden="true" />}
+      {(tourActive || jumpRequest?.focus) && <div ref={spacerRef} className="demo-tour-spacer" aria-hidden="true" />}
 
       <nav className="mobile-nav" aria-label="Screens">
         {VIEWS.map((v) => (
